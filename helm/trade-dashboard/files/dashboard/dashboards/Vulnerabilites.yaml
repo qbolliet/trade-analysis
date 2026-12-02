@@ -1,0 +1,1008 @@
+dashboard_title: Vulnérabilités
+description: null
+css: ''
+slug: vulnerabilites
+certified_by: null
+certification_details: null
+published: true
+uuid: f5366e5e-79fd-4845-ad6f-afd2d8628158
+position:
+  DASHBOARD_VERSION_KEY: v2
+  ROOT_ID:
+    type: ROOT
+    id: ROOT_ID
+    children:
+    - GRID_ID
+  GRID_ID:
+    type: GRID
+    id: GRID_ID
+    parents:
+    - ROOT_ID
+    children:
+    - TABS-MAIN
+  TABS-MAIN:
+    type: TABS
+    id: TABS-MAIN
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    children:
+    - TAB-PAYS
+    - TAB-PRODUIT
+    meta: {}
+  TAB-PAYS:
+    type: TAB
+    id: TAB-PAYS
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-MAIN
+    children:
+    - ROW-PAYS-HELP
+    - ROW-PAYS-TABLE
+    - ROW-PAYS-PARTNERS
+    - ROW-PAYS-CURVES
+    meta:
+      text: Par pays
+      defaultText: Tab title
+      placeholder: Tab title
+  ROW-PAYS-HELP:
+    type: ROW
+    id: ROW-PAYS-HELP
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-MAIN
+    - TAB-PAYS
+    children:
+    - MARKDOWN-PAYS
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  MARKDOWN-PAYS:
+    type: MARKDOWN
+    id: MARKDOWN-PAYS
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-MAIN
+    - TAB-PAYS
+    - ROW-PAYS-HELP
+    children: []
+    meta:
+      width: 12
+      height: 66
+      code: |-
+        **Ce que montre la page.** Pour le pays, l'année et le flux choisis (import ou export) :
+        - le **tableau** classe les produits du plus vulnérable (rang 1) au moins vulnérable, au sein du niveau de nomenclature choisi (SH6 par défaut ; SH2 et SH4 n'ont pas de rang) ;
+        - le **diagramme des partenaires** montre de qui le pays dépend pour un produit : ses fournisseurs à l'import, ses clients à l'export, du plus important au moins important, puis « Autres pays » pour le reste. Couleur : pays de l'UE ou hors UE ;
+        - les **courbes** suivent dans le temps les échanges et un indicateur de vulnérabilité des produits choisis (au départ, les 5 premiers du tableau).
+
+        **Comment lire.** Pour chaque indicateur, plus la valeur est élevée, plus le produit est vulnérable ; une cellule rouge signale un seuil d'alerte dépassé. Les valeurs des indicateurs ne sont pas comparables d'une colonne à l'autre : elles n'ont ni la même échelle ni la même unité (part, indice de concentration, rapport, position parmi les produits). Pour situer un produit sur l'ensemble des indicateurs, lisez son rang ou son score. La **fourchette du rang** montre si les différentes façons de combiner les indicateurs s'accordent : étroite, le classement est robuste ; large, il dépend de la pondération retenue. Sa couleur rapporte sa largeur au nombre de produits classés : vert jusqu'à 5 %, vert clair jusqu'à 10 %, orange jusqu'à 20 %, rouge au-delà.
+
+        **Comment s'en servir.** Choisissez un pays ; repérez les produits en tête et en rouge ; regardez de qui le pays dépend pour l'un d'eux (par défaut le premier du tableau, sinon le filtre « Produit à détailler ») ; suivez son évolution dans les courbes (filtre « Produits des courbes » ; vide, les 5 premiers produits). Ce que mesurent les colonnes, pour un pays et un produit :
+        - **Score de vulnérabilité** : le rang ramené entre 0 et 1 ; 1 pour le produit le plus vulnérable, 0 pour le moins vulnérable.
+        - **Concentration des partenaires** : les échanges du pays reposent-ils sur quelques partenaires (fournisseurs à l'import, clients à l'export) ou sur beaucoup ? Indice tiré des parts de chaque partenaire dans ces échanges, entre 0 et 1 (1 : un seul partenaire).
+        - **Part des échanges hors UE** : part des échanges du pays réalisés avec des pays extérieurs à l'Union, entre 0 et 1.
+        - **Hors UE / flux de sens inverse** : à l'import, achats hors UE rapportés à l'ensemble des exportations du pays ; au-delà de 1, il achète hors UE plus qu'il n'exporte, signe qu'il pourrait difficilement remplacer ces achats par sa production. À l'export, ventes hors UE rapportées aux importations. Rapport sans borne supérieure.
+        - **Concentration mondiale** : le commerce mondial du produit est-il dominé par quelques pays ? Même indice que la concentration des partenaires, calculé sur les parts des pays exportateurs dans le monde (l'offre) à l'import, des pays importateurs (la demande) à l'export ; entre 0 et 1.
+        - **Poids des pays pivots** : quelques pays occupent-ils une place centrale dans le réseau mondial des échanges du produit, si bien qu'un choc chez l'un d'eux se propagerait aux autres ? Mesure l'écart d'importance entre les fournisseurs (à l'import) ou les acheteurs (à l'export) de ce réseau ; sans borne supérieure, le seuil de 2,5 correspond à un premier exportateur qui fournit environ les deux tiers du monde.
+        - **Cloisonnement du réseau** : les partenaires des pays commercent-ils aussi beaucoup entre eux ? Un marché organisé en blocs laisse peu de marge pour changer de partenaire après un choc. Moyenne sur les pays du réseau mondial du produit, entre 0 et 1, identique à l'import et à l'export.
+        - **Point de défaillance unique** : combine la concentration mondiale et le poids des pays pivots, en situant le produit sur chacun d'eux parmi les produits de même nomenclature la même année ; entre 0 et 1, 1 pour le produit le plus exposé.
+        - **Seuils d'alerte dépassés** : nombre des sept indicateurs au-delà de leur seuil d'alerte.
+
+        Méthode détaillée : documentation du projet, page « Tableaux de bord ». Sources : Eurostat Comext (DS-045409), CEPII BACI (réseau mondial).
+  CHART-PAYS-table:
+    type: CHART
+    id: CHART-PAYS-table
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-MAIN
+    - TAB-PAYS
+    - ROW-PAYS-TABLE
+    children: []
+    meta:
+      chartId: 20
+      uuid: 03e1d121-2a7b-4488-86b0-9eb770dbc108
+      width: 12
+      height: 90
+  ROW-PAYS-TABLE:
+    type: ROW
+    id: ROW-PAYS-TABLE
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-MAIN
+    - TAB-PAYS
+    children:
+    - CHART-PAYS-table
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-PAYS-trade:
+    type: CHART
+    id: CHART-PAYS-trade
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-MAIN
+    - TAB-PAYS
+    - ROW-PAYS-CURVES
+    children: []
+    meta:
+      chartId: 21
+      uuid: 0e9afb50-32b1-4f80-a09e-57dd402bfecf
+      width: 6
+      height: 70
+  CHART-PAYS-metric:
+    type: CHART
+    id: CHART-PAYS-metric
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-MAIN
+    - TAB-PAYS
+    - ROW-PAYS-CURVES
+    children: []
+    meta:
+      chartId: 22
+      uuid: 08f11d93-001e-4377-9488-8352b4c40b08
+      width: 6
+      height: 70
+  ROW-PAYS-CURVES:
+    type: ROW
+    id: ROW-PAYS-CURVES
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-MAIN
+    - TAB-PAYS
+    children:
+    - CHART-PAYS-trade
+    - CHART-PAYS-metric
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  TAB-PRODUIT:
+    type: TAB
+    id: TAB-PRODUIT
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-MAIN
+    children:
+    - ROW-PRODUIT-HELP
+    - ROW-PRODUIT-TABLE
+    - ROW-PRODUIT-SANKEY
+    - ROW-PRODUIT-CURVES
+    meta:
+      text: Par produit
+      defaultText: Tab title
+      placeholder: Tab title
+  ROW-PRODUIT-HELP:
+    type: ROW
+    id: ROW-PRODUIT-HELP
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-MAIN
+    - TAB-PRODUIT
+    children:
+    - MARKDOWN-PRODUIT
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  MARKDOWN-PRODUIT:
+    type: MARKDOWN
+    id: MARKDOWN-PRODUIT
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-MAIN
+    - TAB-PRODUIT
+    - ROW-PRODUIT-HELP
+    children: []
+    meta:
+      width: 12
+      height: 68
+      code: |-
+        **Ce que montre la page.** Pour le produit, l'année et le flux choisis (import ou export) :
+        - le **tableau** classe les pays de l'UE du plus vulnérable (rang 1) au moins vulnérable ;
+        - le **diagramme de flux** montre d'où viennent les importations de chaque pays de l'UE (à l'export : où vont ses exportations). Les principaux pays hors UE sont détaillés ; les échanges entre pays de l'UE sont regroupés en un seul bloc, pour faire ressortir la dépendance hors UE. L'épaisseur d'un flux est proportionnelle aux échanges ;
+        - les **courbes** suivent dans le temps les échanges et un indicateur de vulnérabilité des pays choisis (au départ, les 5 premiers du tableau).
+
+        **Comment lire.** Pour chaque indicateur, plus la valeur est élevée, plus le pays est vulnérable ; une cellule rouge signale un seuil d'alerte dépassé. Les valeurs des indicateurs ne sont pas comparables d'une colonne à l'autre : elles n'ont ni la même échelle ni la même unité (part, indice de concentration, rapport, position parmi les produits). Pour situer un pays sur l'ensemble des indicateurs, lisez son rang ou son score. La **fourchette du rang** montre si les différentes façons de combiner les indicateurs s'accordent : étroite, le classement est robuste ; large, il dépend de la pondération retenue. Sa couleur rapporte sa largeur au nombre de pays classés : vert jusqu'à 5 %, vert clair jusqu'à 10 %, orange jusqu'à 20 %, rouge au-delà.
+
+        **Comment s'en servir.** Choisissez un produit ; repérez les pays en tête et en rouge ; identifiez dans le diagramme les fournisseurs hors UE dont ils dépendent ; comparez l'évolution des pays dans les courbes (filtre « Pays des courbes » ; vide, les 5 premiers pays). Ce que mesurent les colonnes, pour un pays et un produit :
+        - **Score de vulnérabilité** : le rang ramené entre 0 et 1 ; 1 pour le pays le plus vulnérable, 0 pour le moins vulnérable.
+        - **Concentration des partenaires** : les échanges du pays reposent-ils sur quelques partenaires (fournisseurs à l'import, clients à l'export) ou sur beaucoup ? Indice tiré des parts de chaque partenaire dans ces échanges, entre 0 et 1 (1 : un seul partenaire).
+        - **Part des échanges hors UE** : part des échanges du pays réalisés avec des pays extérieurs à l'Union, entre 0 et 1.
+        - **Hors UE / flux de sens inverse** : à l'import, achats hors UE rapportés à l'ensemble des exportations du pays ; au-delà de 1, il achète hors UE plus qu'il n'exporte, signe qu'il pourrait difficilement remplacer ces achats par sa production. À l'export, ventes hors UE rapportées aux importations. Rapport sans borne supérieure.
+        - **Concentration mondiale** : le commerce mondial du produit est-il dominé par quelques pays ? Même indice que la concentration des partenaires, calculé sur les parts des pays exportateurs dans le monde (l'offre) à l'import, des pays importateurs (la demande) à l'export ; entre 0 et 1.
+        - **Poids des pays pivots** : quelques pays occupent-ils une place centrale dans le réseau mondial des échanges du produit, si bien qu'un choc chez l'un d'eux se propagerait aux autres ? Mesure l'écart d'importance entre les fournisseurs (à l'import) ou les acheteurs (à l'export) de ce réseau ; sans borne supérieure, le seuil de 2,5 correspond à un premier exportateur qui fournit environ les deux tiers du monde.
+        - **Cloisonnement du réseau** : les partenaires des pays commercent-ils aussi beaucoup entre eux ? Un marché organisé en blocs laisse peu de marge pour changer de partenaire après un choc. Moyenne sur les pays du réseau mondial du produit, entre 0 et 1, identique à l'import et à l'export.
+        - **Point de défaillance unique** : combine la concentration mondiale et le poids des pays pivots, en situant le produit sur chacun d'eux parmi les produits de même nomenclature la même année ; entre 0 et 1, 1 pour le produit le plus exposé.
+        - **Seuils d'alerte dépassés** : nombre des sept indicateurs au-delà de leur seuil d'alerte.
+
+        Les quatre indicateurs de réseau (concentration mondiale, poids des pays pivots, cloisonnement, point de défaillance unique) décrivent le commerce mondial du produit : ils ont la même valeur pour tous les pays du tableau et ne les départagent pas.
+
+        Méthode détaillée : documentation du projet, page « Tableaux de bord ». Sources : Eurostat Comext (DS-045409), CEPII BACI (réseau mondial).
+  CHART-PRODUIT-table:
+    type: CHART
+    id: CHART-PRODUIT-table
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-MAIN
+    - TAB-PRODUIT
+    - ROW-PRODUIT-TABLE
+    children: []
+    meta:
+      chartId: 23
+      uuid: a0a591a5-0fce-497b-b252-18ccb9f0400a
+      width: 12
+      height: 90
+  ROW-PRODUIT-TABLE:
+    type: ROW
+    id: ROW-PRODUIT-TABLE
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-MAIN
+    - TAB-PRODUIT
+    children:
+    - CHART-PRODUIT-table
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-PRODUIT-trade:
+    type: CHART
+    id: CHART-PRODUIT-trade
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-MAIN
+    - TAB-PRODUIT
+    - ROW-PRODUIT-CURVES
+    children: []
+    meta:
+      chartId: 24
+      uuid: 27e09fe7-5a5c-4c15-b6f3-34d433eabbd4
+      width: 6
+      height: 70
+  CHART-PRODUIT-metric:
+    type: CHART
+    id: CHART-PRODUIT-metric
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-MAIN
+    - TAB-PRODUIT
+    - ROW-PRODUIT-CURVES
+    children: []
+    meta:
+      chartId: 25
+      uuid: e2cf75f7-f581-41b3-bce7-bd0d0093e301
+      width: 6
+      height: 70
+  ROW-PRODUIT-CURVES:
+    type: ROW
+    id: ROW-PRODUIT-CURVES
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-MAIN
+    - TAB-PRODUIT
+    children:
+    - CHART-PRODUIT-trade
+    - CHART-PRODUIT-metric
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  ROW-PAYS-PARTNERS:
+    type: ROW
+    id: ROW-PAYS-PARTNERS
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-MAIN
+    - TAB-PAYS
+    children:
+    - CHART-PAYS-partners
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-PAYS-partners:
+    type: CHART
+    id: CHART-PAYS-partners
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-MAIN
+    - TAB-PAYS
+    - ROW-PAYS-PARTNERS
+    children: []
+    meta:
+      chartId: 26
+      uuid: 9a4c1e70-5d3b-4f28-8e61-c07b5f2d9a13
+      width: 12
+      height: 60
+  ROW-PRODUIT-SANKEY:
+    type: ROW
+    id: ROW-PRODUIT-SANKEY
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-MAIN
+    - TAB-PRODUIT
+    children:
+    - CHART-PRODUIT-sankey
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-PRODUIT-sankey:
+    type: CHART
+    id: CHART-PRODUIT-sankey
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-MAIN
+    - TAB-PRODUIT
+    - ROW-PRODUIT-SANKEY
+    children: []
+    meta:
+      chartId: 28
+      uuid: 6e2b8f19-0a7d-4c35-b4e8-1d93a6f05c72
+      width: 12
+      height: 100
+metadata:
+  native_filter_configuration:
+  - id: NATIVE_FILTER-PAYS-YEAR
+    name: Année
+    filterType: filter_select
+    type: NATIVE_FILTER
+    targets:
+    - column:
+        name: year
+      datasetUuid: 36728d1c-82e1-4659-9433-eb37ea4ce456
+    controlValues:
+      enableEmptyFilter: true
+      defaultToFirstItem: false
+      multiSelect: false
+      searchAllOptions: true
+      inverseSelection: false
+      sortAscending: false
+    defaultDataMask:
+      filterState:
+        value:
+        - 2021
+      ownState: {}
+      extraFormData:
+        filters:
+        - col: year
+          op: IN
+          val:
+          - 2021
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - TAB-PAYS
+      excluded: []
+    chartsInScope:
+    - 20
+    - 21
+    - 22
+    - 26
+    tabsInScope:
+    - TAB-PAYS
+    description: 'Année du classement (toujours renseignée : élagage des partitions).'
+  - id: NATIVE_FILTER-PAYS-FLOW
+    name: Flux
+    filterType: filter_select
+    type: NATIVE_FILTER
+    targets:
+    - column:
+        name: flow_label
+      datasetUuid: 36728d1c-82e1-4659-9433-eb37ea4ce456
+    controlValues:
+      enableEmptyFilter: true
+      defaultToFirstItem: false
+      multiSelect: false
+      searchAllOptions: true
+      inverseSelection: false
+      sortAscending: true
+    defaultDataMask:
+      filterState:
+        value:
+        - Import
+      ownState: {}
+      extraFormData:
+        filters:
+        - col: flow_label
+          op: IN
+          val:
+          - Import
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - TAB-PAYS
+      excluded: []
+    chartsInScope:
+    - 20
+    - 21
+    - 22
+    - 26
+    tabsInScope:
+    - TAB-PAYS
+    description: ''
+  - id: NATIVE_FILTER-PAYS-FOCUS
+    name: Pays
+    filterType: filter_select
+    type: NATIVE_FILTER
+    targets:
+    - column:
+        name: reporter_display
+      datasetUuid: 36728d1c-82e1-4659-9433-eb37ea4ce456
+    controlValues:
+      enableEmptyFilter: true
+      defaultToFirstItem: false
+      multiSelect: false
+      searchAllOptions: true
+      inverseSelection: false
+      sortAscending: true
+    defaultDataMask:
+      filterState:
+        value:
+        - FR — France (incl. Saint Barthélemy 'BL' -> 2012; incl. French Guiana 'GF', Guadeloupe 'GP',
+          Martinique 'MQ', Réunion 'RE' from 1997; incl. Mayotte 'YT' from 2014)
+      ownState: {}
+      extraFormData:
+        filters:
+        - col: reporter_display
+          op: IN
+          val:
+          - FR — France (incl. Saint Barthélemy 'BL' -> 2012; incl. French Guiana 'GF', Guadeloupe 'GP',
+            Martinique 'MQ', Réunion 'RE' from 1997; incl. Mayotte 'YT' from 2014)
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - TAB-PAYS
+      excluded: []
+    chartsInScope:
+    - 20
+    - 21
+    - 22
+    - 26
+    tabsInScope:
+    - TAB-PAYS
+    description: Recherche par code ou libellé.
+  - id: NATIVE_FILTER-PAYS-LEVEL
+    name: Niveau de nomenclature
+    filterType: filter_select
+    type: NATIVE_FILTER
+    targets:
+    - column:
+        name: product_level_label
+      datasetUuid: 36728d1c-82e1-4659-9433-eb37ea4ce456
+    controlValues:
+      enableEmptyFilter: true
+      defaultToFirstItem: false
+      multiSelect: false
+      searchAllOptions: true
+      inverseSelection: false
+      sortAscending: true
+    defaultDataMask:
+      filterState:
+        value:
+        - SH6
+      ownState: {}
+      extraFormData:
+        filters:
+        - col: product_level_label
+          op: IN
+          val:
+          - SH6
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - TAB-PAYS
+      excluded: []
+    chartsInScope:
+    - 20
+    - 21
+    - 22
+    - 26
+    tabsInScope:
+    - TAB-PAYS
+    description: Produits classés au sein de ce niveau (SH2, SH4, SH6, NC8).
+  - id: NATIVE_FILTER-PAYS-INFORCE
+    name: Nomenclature en vigueur
+    filterType: filter_select
+    type: NATIVE_FILTER
+    targets:
+    - column:
+        name: in_force
+      datasetUuid: 36728d1c-82e1-4659-9433-eb37ea4ce456
+    controlValues:
+      enableEmptyFilter: true
+      defaultToFirstItem: false
+      multiSelect: false
+      searchAllOptions: true
+      inverseSelection: false
+      sortAscending: true
+    defaultDataMask:
+      filterState:
+        value:
+        - true
+      ownState: {}
+      extraFormData:
+        filters:
+        - col: in_force
+          op: IN
+          val:
+          - true
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - TAB-PAYS
+      excluded: []
+    chartsInScope:
+    - 20
+    - 21
+    - 22
+    - 26
+    tabsInScope:
+    - TAB-PAYS
+    description: ''
+  - id: NATIVE_FILTER-PAYS-DETAIL
+    name: Produit à détailler
+    filterType: filter_select
+    type: NATIVE_FILTER
+    targets:
+    - column:
+        name: detail_product
+      datasetUuid: 36728d1c-82e1-4659-9433-eb37ea4ce456
+    controlValues:
+      enableEmptyFilter: false
+      defaultToFirstItem: false
+      multiSelect: false
+      searchAllOptions: true
+      inverseSelection: false
+      sortAscending: true
+    defaultDataMask:
+      filterState:
+        value: &id001
+        - 850760 — Lithium-ion accumulators (excl. spent)
+      ownState: {}
+      extraFormData:
+        filters:
+        - col: detail_product
+          op: IN
+          val: *id001
+    cascadeParentIds:
+    - NATIVE_FILTER-PAYS-FOCUS
+    - NATIVE_FILTER-PAYS-FLOW
+    - NATIVE_FILTER-PAYS-LEVEL
+    scope:
+      rootPath:
+      - TAB-PAYS
+      excluded:
+      - 20
+      - 21
+      - 22
+    chartsInScope:
+    - 26
+    tabsInScope:
+    - TAB-PAYS
+    description: 'Produit du diagramme des partenaires ; vide : le premier produit du tableau.'
+  - id: NATIVE_FILTER-PAYS-EXTRA
+    name: Produits des courbes
+    filterType: filter_select
+    type: NATIVE_FILTER
+    targets:
+    - column:
+        name: product_display
+      datasetUuid: 36728d1c-82e1-4659-9433-eb37ea4ce456
+    controlValues:
+      enableEmptyFilter: false
+      defaultToFirstItem: false
+      multiSelect: true
+      searchAllOptions: true
+      inverseSelection: false
+      sortAscending: true
+    defaultDataMask:
+      filterState:
+        value: &id002
+        - 850760 — Lithium-ion accumulators (excl. spent)
+        - 850780 — Electric accumulators (excl. spent and lead-acid, nickel-cadmium, nickel-iron, nickel-metal
+          hydride and lithium-ion accumulators)
+        - 854140 — Photosensitive semiconductor devices, incl. photovoltaic cells whether or not assembled
+          in modules or made up into panels; light emitting diodes (excl. photovoltaic generators)
+        - 811219 — Articles of beryllium, n.e.s.
+        - 854110 — Diodes (excl. photosensitive or light emitting diodes "LED")
+      ownState: {}
+      extraFormData:
+        filters:
+        - col: product_display
+          op: IN
+          val: *id002
+    cascadeParentIds:
+    - NATIVE_FILTER-PAYS-FOCUS
+    - NATIVE_FILTER-PAYS-FLOW
+    - NATIVE_FILTER-PAYS-LEVEL
+    scope:
+      rootPath:
+      - TAB-PAYS
+      excluded:
+      - 20
+      - 26
+    chartsInScope:
+    - 21
+    - 22
+    tabsInScope:
+    - TAB-PAYS
+    description: 'Produits tracés dans les courbes ; vide : les 5 premiers du tableau.'
+  - id: NATIVE_FILTER-PAYS-MEASURE
+    name: Grandeur (échanges)
+    filterType: filter_select
+    type: NATIVE_FILTER
+    targets:
+    - column:
+        name: measure
+      datasetUuid: c07b2147-4ab0-4807-a7c2-922b67e1964f
+    controlValues:
+      enableEmptyFilter: true
+      defaultToFirstItem: false
+      multiSelect: false
+      searchAllOptions: true
+      inverseSelection: false
+      sortAscending: true
+    defaultDataMask:
+      filterState:
+        value:
+        - Valeur (€)
+      ownState: {}
+      extraFormData:
+        filters:
+        - col: measure
+          op: IN
+          val:
+          - Valeur (€)
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - TAB-PAYS
+      excluded:
+      - 20
+      - 22
+    chartsInScope:
+    - 21
+    - 26
+    tabsInScope:
+    - TAB-PAYS
+    description: 'Valeur en euros ou quantité en 100 kg : courbe des échanges et diagramme des partenaires.'
+  - id: NATIVE_FILTER-PAYS-METRIC
+    name: Indicateur (courbe des indicateurs)
+    filterType: filter_select
+    type: NATIVE_FILTER
+    targets:
+    - column:
+        name: metric
+      datasetUuid: c07b2147-4ab0-4807-a7c2-922b67e1964f
+    controlValues:
+      enableEmptyFilter: true
+      defaultToFirstItem: false
+      multiSelect: false
+      searchAllOptions: true
+      inverseSelection: false
+      sortAscending: true
+    defaultDataMask:
+      filterState:
+        value:
+        - Rang (1 = le plus vulnérable)
+      ownState: {}
+      extraFormData:
+        filters:
+        - col: metric
+          op: IN
+          val:
+          - Rang (1 = le plus vulnérable)
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - TAB-PAYS
+      excluded:
+      - 20
+      - 21
+      - 26
+    chartsInScope:
+    - 22
+    tabsInScope:
+    - TAB-PAYS
+    description: ''
+  - id: NATIVE_FILTER-PRODUIT-YEAR
+    name: Année
+    filterType: filter_select
+    type: NATIVE_FILTER
+    targets:
+    - column:
+        name: year
+      datasetUuid: 36728d1c-82e1-4659-9433-eb37ea4ce456
+    controlValues:
+      enableEmptyFilter: true
+      defaultToFirstItem: false
+      multiSelect: false
+      searchAllOptions: true
+      inverseSelection: false
+      sortAscending: false
+    defaultDataMask:
+      filterState:
+        value:
+        - 2021
+      ownState: {}
+      extraFormData:
+        filters:
+        - col: year
+          op: IN
+          val:
+          - 2021
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - TAB-PRODUIT
+      excluded: []
+    chartsInScope:
+    - 23
+    - 24
+    - 25
+    - 28
+    tabsInScope:
+    - TAB-PRODUIT
+    description: 'Année du classement (toujours renseignée : élagage des partitions).'
+  - id: NATIVE_FILTER-PRODUIT-FLOW
+    name: Flux
+    filterType: filter_select
+    type: NATIVE_FILTER
+    targets:
+    - column:
+        name: flow_label
+      datasetUuid: 36728d1c-82e1-4659-9433-eb37ea4ce456
+    controlValues:
+      enableEmptyFilter: true
+      defaultToFirstItem: false
+      multiSelect: false
+      searchAllOptions: true
+      inverseSelection: false
+      sortAscending: true
+    defaultDataMask:
+      filterState:
+        value:
+        - Import
+      ownState: {}
+      extraFormData:
+        filters:
+        - col: flow_label
+          op: IN
+          val:
+          - Import
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - TAB-PRODUIT
+      excluded: []
+    chartsInScope:
+    - 23
+    - 24
+    - 25
+    - 28
+    tabsInScope:
+    - TAB-PRODUIT
+    description: ''
+  - id: NATIVE_FILTER-PRODUIT-FOCUS
+    name: Produit
+    filterType: filter_select
+    type: NATIVE_FILTER
+    targets:
+    - column:
+        name: product_display
+      datasetUuid: 36728d1c-82e1-4659-9433-eb37ea4ce456
+    controlValues:
+      enableEmptyFilter: true
+      defaultToFirstItem: false
+      multiSelect: false
+      searchAllOptions: true
+      inverseSelection: false
+      sortAscending: true
+    defaultDataMask:
+      filterState:
+        value:
+        - 850760 — Lithium-ion accumulators (excl. spent)
+      ownState: {}
+      extraFormData:
+        filters:
+        - col: product_display
+          op: IN
+          val:
+          - 850760 — Lithium-ion accumulators (excl. spent)
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - TAB-PRODUIT
+      excluded: []
+    chartsInScope:
+    - 23
+    - 24
+    - 25
+    - 28
+    tabsInScope:
+    - TAB-PRODUIT
+    description: Recherche par code ou libellé.
+  - id: NATIVE_FILTER-PRODUIT-INFORCE
+    name: Nomenclature en vigueur
+    filterType: filter_select
+    type: NATIVE_FILTER
+    targets:
+    - column:
+        name: in_force
+      datasetUuid: 36728d1c-82e1-4659-9433-eb37ea4ce456
+    controlValues:
+      enableEmptyFilter: true
+      defaultToFirstItem: false
+      multiSelect: false
+      searchAllOptions: true
+      inverseSelection: false
+      sortAscending: true
+    defaultDataMask:
+      filterState:
+        value:
+        - true
+      ownState: {}
+      extraFormData:
+        filters:
+        - col: in_force
+          op: IN
+          val:
+          - true
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - TAB-PRODUIT
+      excluded: []
+    chartsInScope:
+    - 23
+    - 24
+    - 25
+    - 28
+    tabsInScope:
+    - TAB-PRODUIT
+    description: ''
+  - id: NATIVE_FILTER-PRODUIT-EXTRA
+    name: Pays des courbes
+    filterType: filter_select
+    type: NATIVE_FILTER
+    targets:
+    - column:
+        name: reporter_display
+      datasetUuid: 36728d1c-82e1-4659-9433-eb37ea4ce456
+    controlValues:
+      enableEmptyFilter: false
+      defaultToFirstItem: false
+      multiSelect: true
+      searchAllOptions: true
+      inverseSelection: false
+      sortAscending: true
+    defaultDataMask:
+      filterState:
+        value: &id003
+        - NL — Netherlands
+        - EE — Estonia
+        - ES — Spain (incl. Canary Islands 'XB' from 1997)
+        - SK — Slovakia
+        - PT — Portugal
+      ownState: {}
+      extraFormData:
+        filters:
+        - col: reporter_display
+          op: IN
+          val: *id003
+    cascadeParentIds:
+    - NATIVE_FILTER-PRODUIT-FOCUS
+    - NATIVE_FILTER-PRODUIT-FLOW
+    scope:
+      rootPath:
+      - TAB-PRODUIT
+      excluded:
+      - 23
+      - 28
+    chartsInScope:
+    - 24
+    - 25
+    tabsInScope:
+    - TAB-PRODUIT
+    description: 'Pays tracés dans les courbes ; vide : les 5 premiers du tableau.'
+  - id: NATIVE_FILTER-PRODUIT-MEASURE
+    name: Grandeur (échanges)
+    filterType: filter_select
+    type: NATIVE_FILTER
+    targets:
+    - column:
+        name: measure
+      datasetUuid: c07b2147-4ab0-4807-a7c2-922b67e1964f
+    controlValues:
+      enableEmptyFilter: true
+      defaultToFirstItem: false
+      multiSelect: false
+      searchAllOptions: true
+      inverseSelection: false
+      sortAscending: true
+    defaultDataMask:
+      filterState:
+        value:
+        - Valeur (€)
+      ownState: {}
+      extraFormData:
+        filters:
+        - col: measure
+          op: IN
+          val:
+          - Valeur (€)
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - TAB-PRODUIT
+      excluded:
+      - 23
+      - 25
+    chartsInScope:
+    - 24
+    - 28
+    tabsInScope:
+    - TAB-PRODUIT
+    description: 'Valeur en euros ou quantité en 100 kg : courbe des échanges et diagramme des partenaires.'
+  - id: NATIVE_FILTER-PRODUIT-METRIC
+    name: Indicateur (courbe des indicateurs)
+    filterType: filter_select
+    type: NATIVE_FILTER
+    targets:
+    - column:
+        name: metric
+      datasetUuid: c07b2147-4ab0-4807-a7c2-922b67e1964f
+    controlValues:
+      enableEmptyFilter: true
+      defaultToFirstItem: false
+      multiSelect: false
+      searchAllOptions: true
+      inverseSelection: false
+      sortAscending: true
+    defaultDataMask:
+      filterState:
+        value:
+        - Rang (1 = le plus vulnérable)
+      ownState: {}
+      extraFormData:
+        filters:
+        - col: metric
+          op: IN
+          val:
+          - Rang (1 = le plus vulnérable)
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - TAB-PRODUIT
+      excluded:
+      - 23
+      - 24
+      - 28
+    chartsInScope:
+    - 25
+    tabsInScope:
+    - TAB-PRODUIT
+    description: ''
+  cross_filters_enabled: false
+  chart_configuration: {}
+  global_chart_configuration:
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded: []
+  color_scheme: supersetColors
+  refresh_frequency: 0
+  timed_refresh_immune_slices: []
+  expanded_slices: {}
+  label_colors: {}
+  shared_label_colors: {}
+  color_scheme_domain: []
+version: 1.0.0

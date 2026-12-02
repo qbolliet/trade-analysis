@@ -1,0 +1,75 @@
+# Ordonnancement Argo du pipeline : configuration lue par argo-kedro (DAG, types de
+# machines, runner des tâches fusionnées) et par le rendu des données du DAG du chart Helm
+# `trade-pipeline` (`kedro trade render-argo`, bloc `workflow`).
+#
+# Seul ce qui façonne le DAG est ici. Tout ce qui relève du déploiement (étiquette d'image,
+# namespace, compte de service, délais, parallélisme, TTL, variables et secrets des pods,
+# suspension des planifications) est une valeur du chart (helm/trade-pipeline/values.yaml).
+# Les fichiers rendus (helm/trade-pipeline/files/dag-<env>.yaml) sont versionnés et
+# vérifiés en CI : toute modification de ce fichier se répercute par
+# `uv run kedro trade render-argo`.
+
+# Namespace et image : exigés par le schéma de configuration d'argo-kedro (commande
+# `kedro argo submit`), sans effet sur le chart, dont ce sont des valeurs
+namespace: user-qbollietdgddi
+deployment:
+  image: ghcr.io/qbolliet/trade-analysis
+  tag: qb-vulnerabilities
+  target_platform: linux/amd64
+  context: ./
+  dockerfile: docker/Dockerfile
+
+# Runner des tâches fusionnées (téléchargements) : jeux intermédiaires en mémoire,
+# uniquement à l'intérieur d'une tâche fusionnée
+runner:
+  use_memory_datasets: true
+
+# Types de machine des tâches (`machine_type` des nœuds). Limites par pod constatées sur
+# Onyxia : au plus 100 pods simultanés, de 0,1 à 30 CPU et de 1 à 200 Gi par pod, délai de
+# démarrage croissant avec la demande → tailles modestes. `mem` et `emph_storage` en Gi.
+# `emph_storage` n'est pas rendu dans les manifestes (aucun volume de travail local : les
+# fichiers de travail BACI sont sur S3) ; il reste requis par le schéma d'argo-kedro.
+# BACI : une tranche annuelle tient en quelques Gi, mémoire à relever ici si le pic mesuré
+# (`memory/peak_mb` dans MLflow) s'approche de la limite.
+machine_types:
+  io-small:       {mem: 2,  cpu: 1, num_gpu: 0, emph_storage: 5}
+  # Téléchargements : les lots écrits (centaines de milliers de lignes) et les réponses
+  # d'API tiennent en mémoire ; 2 Gi a causé un arrêt OOM de Comtrade sur base vierge
+  download:       {mem: 8,  cpu: 1, num_gpu: 0, emph_storage: 5}
+  compute-medium: {mem: 16, cpu: 4, num_gpu: 0, emph_storage: 20}
+  baci-large:     {mem: 32, cpu: 4, num_gpu: 0, emph_storage: 80}
+  synthesis-cpu:  {mem: 32, cpu: 8, num_gpu: 0, emph_storage: 20}
+default_machine_type: io-small
+
+# Rendu des données du DAG (bloc propre au projet, ignoré par argo-kedro)
+workflow:
+  # Environnements Kedro rendus pour le chart (un fichier dag-<env>.yaml chacun) : le
+  # nombre de tâches BACI suit les millésimes cibles de l'environnement, le chart choisit
+  # le fichier par sa valeur `kedroEnv`
+  chart_environments: [cloud, demo]
+  # Reprises sur erreur d'infrastructure (pod évincé, nœud perdu), par motif de nom de
+  # nœud ; aucune pour les téléchargements, dont une reprise dépasserait le budget horaire
+  retries:
+    default: 1
+    nodes:
+      "download_*": 0
+  # Dépendances strictes (Succeeded) : sans périmètre BACI valide, aucun millésime n'est
+  # calculable. Toutes les autres sont tolérantes à l'échec amont (Succeeded || Failed) :
+  # les étapes ne lisent que des données commitées et décident seules, par leurs
+  # registres de fraîcheur, de ce qui est à recalculer
+  strict_dependencies:
+    "process_baci_*": [prepare_baci]
+  # Points d'entrée : tag de cadence des nœuds et planification par défaut (heure locale
+  # du fuseau du chart ; surchargeable par la valeur `schedules.<point d'entrée>.cron`).
+  # `weekly: true` → jour de la semaine lu dans runtime.WEEKLY_DAY (0 = lundi)
+  entry_points:
+    daily:
+      tag: cadence.daily
+      minute: 0
+      hour: 1
+      weekly: false
+    weekly:
+      tag: cadence.weekly
+      minute: 0
+      hour: 2
+      weekly: true
