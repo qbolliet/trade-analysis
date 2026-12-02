@@ -1,4 +1,4 @@
-# Architecture du découpage en trois dépôts — `tradestat` · `armature` · `trade-vulnerabilities`
+# Architecture du découpage en trois dépôts — `tradestat` · `armature` · `trade-analysis`
 
 > **Statut** : référence de conception, rédigée le 2026-12-02 à partir de la branche
 > `qb-vulnerabilities` (commit `0c5f8b8`), après exécution des prompts K-01 à K-17d de
@@ -21,6 +21,7 @@
 |---|---|---|
 | 2026-12-02 | Version initiale | — |
 | 2026-12-02 | Socle renommé `armature` (squelette de mise en production de tout pipeline, pas seulement statistique) ; publication PyPI non décidée ; aucun prompt ne commite, chacun propose ses messages de commit | RD-01, RQ-01, RQ-03, RQ-14, RS-12 |
+| 2026-12-02 | Dépôt de méthodologie renommé `tradestat` ; le projet de production prend le nom `trade-analysis` (paquet `trade_analysis`) à la place de `trade-vulnerabilities` ; l'image GHCR et le chart du projet gardent leur nom `trade-analysis` | tout le document, RD-01, RD-08, RR-10, RQ-01, RQ-13, M-00, M-06 |
 
 ## Sommaire
 
@@ -124,9 +125,9 @@ que la méthodologie.
 ```mermaid
 flowchart LR
   SF[statflows<br/>acquisition, stockage]
-  TS[trade-analysis<br/>paquet tradestat<br/>méthodologie commerce]
+  TS[tradestat<br/>méthodologie commerce]
   SO[armature<br/>socle Kedro · Argo · MLflow<br/>DuckLake · Superset · Helm<br/>+ template copier]
-  TV[trade-vulnerabilities<br/>projet Kedro<br/>étapes, pipelines, config,<br/>chart, tableau de bord]
+  TV[trade-analysis<br/>projet Kedro<br/>étapes, pipelines, config,<br/>chart, tableau de bord]
   GF[futur : projet PIB /<br/>finances publiques]
   TSF[ts-forecast<br/>tsforecast]
   TS --> SF
@@ -141,9 +142,9 @@ flowchart LR
 
 | Dépôt (dossier frère) | Rôle | Paquet(s) | Publie | Dépend de |
 |---|---|---|---|---|
-| `trade-analysis` (existant) | méthodologie du commerce international, **sans orchestration** | `tradestat` | tags `vX.Y.Z` (release-please) | `statflows` (léger), pandas, scikit-learn… |
+| `tradestat` (existant) | méthodologie du commerce international, **sans orchestration** | `tradestat` | tags `vX.Y.Z` (release-please) | `statflows` (léger), pandas, scikit-learn… |
 | `armature` (nouveau) | squelette de mise en production de tout pipeline Kedro (ML, statistique, règles métier) : intégration Kedro, fraîcheur, DuckLake, suivi MLflow, rendu Argo, maintenance, publication de service, outillage Superset, charts Helm **bibliothèques**, workflows GitHub réutilisables, **template copier** de projet | `armature` | tags `vX.Y.Z`, charts OCI `ghcr.io/qbolliet/charts/armature-*`, workflows `uses: qbolliet/armature/.github/workflows/…@vX.Y.Z` | `statflows`, kedro, argo-kedro, duckdb ; extras `mlflow`, `reports`, `docs`, `superset` |
-| `trade-vulnerabilities` (nouveau) | projet de production : étapes et pipelines du commerce, configuration, chart du projet, tableau de bord, documentation, runbooks | `trade_vulnerabilities` | image `ghcr.io/qbolliet/trade-vulnerabilities`, chart OCI du projet, site de documentation | `armature`, `tradestat`, `statflows` (tags git) |
+| `trade-analysis` (nouveau) | projet de production : étapes et pipelines du commerce, configuration, chart du projet, tableau de bord, documentation, runbooks | `trade_analysis` | image `ghcr.io/qbolliet/trade-analysis`, chart OCI du projet, site de documentation | `armature`, `tradestat`, `statflows` (tags git) |
 
 Les trois dépôts sont clonés dans le même dossier parent (`…/COD Code/`), à côté de
 `statflows` et `ts-forecast`.
@@ -157,7 +158,7 @@ Les trois dépôts sont clonés dans le même dossier parent (`…/COD Code/`), 
 ### 2.2 Arborescences cibles
 
 ```
-trade-analysis/                      # dépôt existant, recentré
+tradestat/                      # dépôt existant, recentré
 ├── tradestat/
 │   ├── trade/                       # inchangé (processing, vulnerabilities, aggregation, methodology.py)
 │   ├── storage/                     # Loader / Saver tabulaires (inchangé)
@@ -193,8 +194,8 @@ armature/                             # nouveau
 ├── docs/                             # concepts (fraîcheur, curseurs, rapport de run, rendu Argo, charts, maintenance)
 └── pyproject.toml
 
-trade-vulnerabilities/               # nouveau, historique de kedro_pipeline conservé
-├── trade_vulnerabilities/            # ex-kedro_pipeline, sans le générique
+trade-analysis/               # nouveau, historique de kedro_pipeline conservé
+├── trade_analysis/            # ex-kedro_pipeline, sans le générique
 │   ├── settings.py, pipeline_registry.py, cli.py, __main__.py
 │   ├── config.py                     # millésimes de nomenclature, macros SQL
 │   ├── methodology_sources.py, methodology.lock   # déclarations du verrou (modules tradestat)
@@ -204,7 +205,7 @@ trade-vulnerabilities/               # nouveau, historique de kedro_pipeline con
 │   │             network, synthesis, coherence, serving (fragments SQL)}.py
 │   └── pipelines/{downloads, baci, vulnerabilities, synthesis, serving}/
 ├── config/{base, cloud, local, test, demo}/   # demo retiré en K-18
-├── helm/trade-vulnerabilities/       # chart du projet : templates minces appelant les bibliothèques,
+├── helm/trade-analysis/       # chart du projet : templates minces appelant les bibliothèques,
 │                                     # files/dag-<env>.yaml, files/dashboard/, files/armature/ (synchronisés)
 ├── superset/                         # README + export versionné « Vulnérabilités »
 ├── docs/, mkdocs.yml
@@ -232,8 +233,9 @@ contrôlé par les références de R-01 (RS-08) :
 
 **Changements admis** (listés dans `tests/golden/split/allowed_changes.yml`, chacun
 justifié) : module de la commande des pods (`python -m kedro_pipeline` →
-`python -m trade_vulnerabilities`), dépôt de l'image, chemins d'import Python, chaînes
-`type:` des datasets du catalogue Kedro, labels `helm.sh/chart` et nom du chart, `code_hash`
+`python -m trade_analysis`), chemins d'import Python, chaînes `type:` des datasets du
+catalogue Kedro, version dans le label `helm.sh/chart` (le nom du chart et le nom de l'image
+ne changent pas), `code_hash`
 du verrou s'il dépend de chemins (jamais `revision`).
 
 ---
@@ -242,8 +244,9 @@ du verrou s'il dépend de chemins (jamais `revision`).
 
 ### RD-01 — Trois dépôts : méthodologie, socle, projet
 
-**Décision.** `trade-analysis` garde son nom et ne contient plus que `tradestat`. Deux
-dépôts sont créés : `armature` (socle) et `trade-vulnerabilities` (projet).
+**Décision.** Le dépôt actuel est **renommé `tradestat`** (M-00) et ne contient plus que le
+paquet du même nom. Deux dépôts sont créés : `armature` (socle) et `trade-analysis` (projet),
+ce dernier reprenant l'ancien nom du dépôt.
 
 **Justification.** La demande distingue trois responsabilités qui évoluent à des rythmes
 différents : la méthodologie (publications, révisions de formules), le socle (réutilisé par
@@ -252,11 +255,16 @@ pas propre à la statistique. C'est un **squelette de mise en production** pour 
 pipeline Kedro : apprentissage automatique, statistique, règles métier. D'où `armature`, la
 structure porteuse sur laquelle on coule n'importe quel ouvrage. Le mot est le même en
 français et en anglais et n'évoque aucun domaine. Noms écartés : `statops` (connotation
-statistique), `chassis`, `shipyard`, `launchpad`. `trade-vulnerabilities` décrit le produit
-(scores de vulnérabilité et tableau de bord), et non la boîte à outils.
+statistique), `chassis`, `shipyard`, `launchpad`. `trade-analysis` désigne le produit
+(analyse du commerce : scores de vulnérabilité et tableau de bord) et reprend le nom sous
+lequel la production est déjà connue (image, chart, labels) ; `tradestat` désigne la boîte à
+outils méthodologique.
 
-**Note.** « `trade_analysis` » dans la demande désigne le paquet de méthodologie, nommé
-`tradestat` depuis PD-25 (nom de dépôt `trade-analysis`).
+**Note.** Avant le 2026-12-02, `trade-analysis` désignait le dépôt unique, dont le paquet de
+méthodologie s'appelle `tradestat` depuis PD-25. Le nom passe au **projet** (dépôt
+`trade-analysis`, paquet `trade_analysis`) ; le dépôt de méthodologie devient `tradestat`.
+Attention à la lecture des documents antérieurs (ARCH, `PIPELINE_PROMPTS.md`) : un
+`trade-analysis` y désigne l'ancien dépôt unique.
 
 ### RD-02 — Le socle est un paquet versionné, accompagné d'un template copier
 
@@ -277,7 +285,7 @@ squelette à la main). Monorepo des trois (pas de cycle de vie séparé pour la 
 
 ### RD-03 — Découplage en place d'abord, extraction mécanique ensuite
 
-**Décision.** Les frontières sont d'abord construites **dans `trade-analysis`** (R-02 à
+**Décision.** Les frontières sont d'abord construites **dans `tradestat`** (R-02 à
 R-06). Le paquet `armature/` est créé à la racine du dépôt **sous son nom définitif**, et les
 charts bibliothèques sous `helm/armature-*`. La suite de tests complète et les références de
 R-01 restent vertes à chaque prompt. L'extraction (R-07, R-09, R-10) n'est plus alors qu'un
@@ -338,18 +346,20 @@ second projet en a besoin (RQ-08).
 
 ### RD-07 — Historique git : conservé par `git filter-repo`
 
-**Décision.** `trade-analysis` garde tout son historique et reçoit le tag `pre-split` avant
-d'être recentré. `trade-vulnerabilities` et `armature` sont créés par `git filter-repo` sur un
-clone de `trade-analysis`, en retenant les **anciens et nouveaux chemins** des fichiers
+**Décision.** `tradestat` garde tout son historique et reçoit le tag `pre-split` avant
+d'être recentré. `trade-analysis` et `armature` sont créés par `git filter-repo` sur un
+clone de `tradestat`, en retenant les **anciens et nouveaux chemins** des fichiers
 qu'ils reçoivent (liste tirée du manifeste de R-01). `git log --follow` reste donc utile.
 
 ### RD-08 — Continuité de production : même release, mêmes noms, nouvelle image
 
 **Décision.** La bascule (R-12) fait un `helm upgrade` de la **même release** avec le chart
-du projet et la nouvelle image `ghcr.io/qbolliet/trade-vulnerabilities:sha-…`. Les noms de
+du projet et la nouvelle image `ghcr.io/qbolliet/trade-analysis:sha-…`. Les noms de
 ressources sont préservés par valeurs explicites (`workflow.name: trade-pipeline`,
-`nameOverride`, alias `pipeline` / `dashboard`). L'ancienne image `trade-analysis` reste dans
-GHCR pour le retour arrière (`helm rollback`).
+`nameOverride`, alias `pipeline` / `dashboard`). L'image garde le nom de
+paquet GHCR `ghcr.io/qbolliet/trade-analysis` : les anciens tags `sha-…` restent disponibles pour
+le retour arrière (`helm rollback`). Le dépôt `trade-analysis` doit recevoir l'accès en
+épriture à ce paquet (M-06).
 
 **Preuve d'équivalence.** Avant de basculer, une release de recette **temporaire** exécute
 le nouveau code en environnement `demo`, sur les bases demo déjà calculées par l'ancien code
@@ -362,7 +372,7 @@ nouvelles) prouve que les empreintes et les décisions sont identiques.
 `library`. Ils exposent des templates nommés (`armature-pipeline.workflowtemplate`,
 `.cronworkflows`, `.serviceaccount`, `.secrets`, `.preflight-test`,
 `armature-dashboard.configmaps`, `.import-job`, …). Le chart du projet
-(`helm/trade-vulnerabilities`) contient des templates d'**une ligne** qui les incluent avec
+(`helm/trade-analysis`) contient des templates d'**une ligne** qui les incluent avec
 le contexte du projet. `.Files` désigne alors les fichiers **du projet** : DAG rendus,
 exports Superset. Les scripts que le socle doit embarquer dans un ConfigMap (pré-vol, import
 Superset) sont copiés depuis le paquet installé vers `files/armature/` par
@@ -379,7 +389,7 @@ release. Un chart bibliothèque évalué dans le contexte du parent n'a pas ce p
 
 ### RD-10 — L'environnement `demo` survit jusqu'à K-18
 
-**Décision.** `config/demo/` est migré dans `trade-vulnerabilities` pour la recette R-12,
+**Décision.** `config/demo/` est migré dans `trade-analysis` pour la recette R-12,
 puis supprimé par K-18 après K-17b. Le code fictif (`synthetic/`, scripts) n'est **pas**
 migré : rien n'en dépend en production (`tests/test_synthetic_isolation.py` le prouve), et il
 reste lisible au tag `pre-split`. K-17b s'y réfère pour l'inventaire.
@@ -397,17 +407,17 @@ tags publiés.
 **Décision.** `armature` publie quatre workflows `on: workflow_call` (`reusable-tests`,
 `reusable-image`, `reusable-helm`, `reusable-docs`). Les workflows du projet et ceux générés
 par le template les appellent, épinglés par tag. Ils sont mis au point en place
-(R-06 : les workflows de `trade-analysis` les appellent par `./.github/workflows/…`).
+(R-06 : les workflows de `tradestat` les appellent par `./.github/workflows/…`).
 
 ### RD-13 — Documentation répartie
 
 **Décision.** Les décisions **génériques** d'ARCH sont réécrites en pages « concepts » de
 `armature` sans exemple propre au commerce : PD-04, PD-10, PD-13, PD-14, PD-16, PD-18, PD-23,
 PD-28, PS-06, PS-10, PS-11, PS-18, PS-19, PS-21, PS-24, PS-31. `PIPELINE_ARCHITECTURE.md` et
-`PIPELINE_PROMPTS.md` partent avec leur historique dans `trade-vulnerabilities`, où ARCH reste
+`PIPELINE_PROMPTS.md` partent avec leur historique dans `trade-analysis`, où ARCH reste
 la référence du projet et renvoie à `armature` pour les concepts. `AGREGATION_*.md`, les `.tex`
-et la bibliographie restent dans `trade-analysis`. `REFACTORING_*.md` sont archivés dans
-`trade-vulnerabilities/docs/history/` par K-18.
+et la bibliographie restent dans `tradestat`. `REFACTORING_*.md` sont archivés dans
+`trade-analysis/docs/history/` par K-18.
 
 ### RD-14 — Gel fonctionnel et correctifs pendant le découpage
 
@@ -426,7 +436,7 @@ Principe : **un test va où va le code qu'il teste**. Le manifeste exhaustif fic
 fichier (`refactoring/split-manifest.yml`, produit par R-01) fait foi. La table ci-dessous
 en est le pré-remplissage, que R-01 corrige et complète.
 
-| Source (`trade-analysis@pre-split`) | Destination | Remarque |
+| Source (`tradestat@pre-split`) | Destination | Remarque |
 |---|---|---|
 | `tradestat/trade/**`, `tradestat/storage/**`, `tradestat/__init__.py` | **tradestat** (reste) | |
 | `tradestat/tracking/base.py` (4 noms) | **tradestat** `tracking.py` | RD-04 |
@@ -457,7 +467,7 @@ en est le pré-remplissage, que R-01 corrige et complète.
 | `config/{base, cloud, local, test, demo}/` | **projet** | `demo` retiré en K-18 |
 | `helm/trade-pipeline/templates/**`, `files/preflight.py` | **armature** `charts/armature-pipeline` | bibliothèque |
 | `helm/trade-dashboard/templates/**`, `files/{import_dashboard, superset_bundle, superset_serving}.py` | **armature** `charts/armature-dashboard`, `armature/superset/` | bibliothèque |
-| `helm/trade-pipeline/files/dag-*.yaml`, `helm/trade-dashboard/files/dashboard/**`, `helm/trade-analysis/**` | **projet** `helm/trade-vulnerabilities/` | |
+| `helm/trade-pipeline/files/dag-*.yaml`, `helm/trade-dashboard/files/dashboard/**`, `helm/trade-analysis/**` | **projet** `helm/trade-analysis/` | |
 | `superset/**` | **projet** | |
 | `tools/{superset_bundle, sync_chart_files}.py`, `tools/build_docs.sh` | **armature** (console `armature`) | |
 | `tools/api_snapshot.py` | **tradestat** | garde-fou d'API |
@@ -512,10 +522,10 @@ commerce.
 ### RS-04 — Settings d'un projet `armature` (forme cible)
 
 ```python
-# trade_vulnerabilities/settings.py
+# trade_analysis/settings.py
 from armature.kedro import project_settings
 
-from trade_vulnerabilities.reporting.figures import SECTIONS
+from trade_analysis.reporting.figures import SECTIONS
 
 _PROJECT = project_settings(
     namespace="trade",                 # résolveurs `trade.env`, `trade.test_root`, groupe CLI
@@ -546,7 +556,7 @@ invariants documentés dans ARCH PS-03 et testés dans `armature`.
   projet lu dans `files/dashboard/`, scripts du socle dans `files/armature/`), Job d'import,
   test de santé. Le Superset d'Onyxia reste une dépendance **du chart du projet** (même
   alias, donc mêmes noms de ressources).
-- **Chart du projet** (`helm/trade-vulnerabilities`, ex-parapluie `trade-analysis`) :
+- **Chart du projet** (`helm/trade-analysis`, ex-parapluie du même nom : le nom ne change pas) :
   dépendances `armature-pipeline`, `armature-dashboard` (OCI, version épinglée), `superset`,
   `argo-workflows`, `mlflow` (facultatives). Templates minces. Préréglages
   `values-{onyxia,generic,demo}.yaml` **aux mêmes chemins de valeurs** (`pipeline.*`,
@@ -628,9 +638,9 @@ des premières exécutions `cloud`, de MLflow et du tableau de bord. Mise à jou
 
 | Dépôt | `README.md` | `CLAUDE.md` | `docs/` |
 |---|---|---|---|
-| `trade-analysis` | méthodologie, installation, API | méthodologie seule, frontière avec `statflows` et `armature`, aucune valeur en dur, API sklearn | (facultatif) API |
+| `tradestat` | méthodologie, installation, API | méthodologie seule, frontière avec `statflows` et `armature`, aucune valeur en dur, API sklearn | (facultatif) API |
 | `armature` | promesse, installation, création de projet (copier), compatibilité des versions | conventions, règle « aucun nom de domaine », points d'extension de RS-03 | concepts, guides, référence |
-| `trade-vulnerabilities` | exécution locale, production, configuration, maintenance | règles d'ARCH (verrou, `render-argo`, `parameters_serving.yml`, `parameters_tracking.yml`) | site actuel (pipeline, tableaux de bord, supervision, exploitation) |
+| `trade-analysis` | exécution locale, production, configuration, maintenance | règles d'ARCH (verrou, `render-argo`, `parameters_serving.yml`, `parameters_tracking.yml`) | site actuel (pipeline, tableaux de bord, supervision, exploitation) |
 
 ### RS-12 — Validation de la généricité : projet PIB et finances publiques
 
@@ -671,7 +681,7 @@ Un téléchargement `statflows` n'est qu'un point d'extension parmi d'autres (RQ
 | RR-07 | Perte d'historique git | `filter-repo` sur anciens et nouveaux chemins (RD-07) ; tag `pre-split` |
 | RR-08 | `.Files` d'un chart bibliothèque mal compris ; scripts du socle désynchronisés dans le chart du projet | `armature chart sync --check` en CI ; test `helm template` du projet d'exemple dans `armature` |
 | RR-09 | Fichiers sensibles copiés vers un nouveau dépôt public | `filter-repo` limité aux chemins du manifeste ; fichiers non suivis exclus ; revue avant le premier push |
-| RR-10 | Liens morts (site de documentation, image, URL de MLflow dans les descriptions Superset) | recherche des URL `qbolliet/trade-analysis` et `qbolliet.github.io/trade-analysis` en R-10 / R-11 ; redirection ou mise à jour |
+| RR-10 | Liens morts (site de documentation, image, URL de MLflow dans les descriptions Superset) | recherche des URL `qbolliet/trade-analysis` et `qbolliet.github.io/trade-analysis` en R-10 / R-11. Le renommage en `tradestat` (M-00) fait rediriger l'ancienne URL du dépôt, mais la création du nouveau dépôt `trade-analysis` (M-02) rompt cette redirection : les liens qui visent la méthodologie passent à `qbolliet/tradestat`, ceux de l'image et du site du pipeline restent valides pour le projet une fois ses Pages publiées (M-06) |
 | RR-11 | Contexte insuffisant dans les gros prompts (R-03, R-04, R-10) | prompts découpés par couche, commits intermédiaires suggérés, effort `xhigh` |
 | RR-12 | Session Claude Code sans droit sur un dossier frère | lancer avec `claude --add-dir <dossier>` (indiqué pour chaque prompt) |
 
@@ -681,7 +691,7 @@ Un téléchargement `statflows` n'est qu'un point d'extension parmi d'autres (RQ
 
 | ID | Question | Hypothèse retenue par défaut |
 |---|---|---|
-| RQ-01 | Noms des dépôts et paquets | **Décidé le 2026-12-02** : `armature` (paquet, console, charts `armature-*`) ; `trade-vulnerabilities` (paquet `trade_vulnerabilities`) ; `trade-analysis` / `tradestat` inchangés. Disponibilité sur PyPI non vérifiée (RQ-03) |
+| RQ-01 | Noms des dépôts et paquets | **Décidé le 2026-12-02** : `armature` (paquet, console, charts `armature-*`) ; `tradestat` (dépôt renommé depuis `trade-analysis` en M-00 ; paquet `tradestat` inchangé) ; `trade-analysis` (nouveau dépôt du projet, qui reprend l'ancien nom du dépôt ; paquet `trade_analysis`). Disponibilité sur PyPI non vérifiée (RQ-03) |
 | RQ-02 | Paquet + copier, ou dépôt template GitHub | paquet + copier (RD-02) |
 | RQ-03 | Publication PyPI | non décidée ; tags git comme `statflows` en attendant. Une publication imposerait de vérifier la disponibilité des noms (`armature` peut être pris) et, au besoin, un nom de distribution distinct du nom d'import |
 | RQ-04 | Branche de référence | `qb-vulnerabilities` fusionnée dans `main` avant R-01 (M-00) ; `refacto/split` issue de `main` |
@@ -689,11 +699,11 @@ Un téléchargement `statflows` n'est qu'un point d'extension parmi d'autres (RQ
 | RQ-06 | Charts | bibliothèques (RD-09) ; alternative : applicatifs + DAG en fichier de valeurs |
 | RQ-07 | Espace de noms CLI | `kedro trade` conservé (runbooks inchangés) |
 | RQ-08 | `registry_views`, `coverage`, `reference` | restent au projet ; extraction vers `armature` ou `statflows` quand un second projet en a besoin |
-| RQ-09 | Dépôt du projet PIB / finances publiques (R-13) | nouveau dépôt `gdp-forecast` ; alternative : réutiliser `macro-forecast` |
+| RQ-09 | Dépôt du projet PIB / finances publiques (R-13) | dépôt `macro-forecast` |
 | RQ-10 | `demo` pendant la recette | conservé jusqu'à K-18 (RD-10) |
 | RQ-11 | Dépendance `tradestat` → `statflows` (`S3Connection`, `vintage_year`) | conservée |
 | RQ-12 | Publication PostgreSQL native dans `armature` | non (aucun besoin avéré) ; à rouvrir avec R-13 |
-| RQ-13 | Nom du chart du projet | `trade-vulnerabilities`, noms de ressources préservés par valeurs ; alternative : garder `trade-analysis` |
+| RQ-13 | Nom du chart du projet | garder `trade-analysis` (nom du projet) |
 | RQ-14 | Dépendance d'`armature` à `statflows` (stockage JSON des registres, écritures DuckLake, téléchargements) | conservée en R-07 pour ne rien réécrire pendant le découpage. Le cœur n'importe `statflows` que par les modules qui en ont besoin, et l'étape de téléchargement est isolée (RS-03). Passer `statflows` en extra facultatif sera réexaminé quand un projet sans données statistiques adoptera `armature` |
 
 ---
@@ -704,13 +714,13 @@ Détail et ordre dans `REFACTORING_PROMPTS.md` (blocs « 🖐 M-xx »). En résu
 
 | ID | Quand | Où | Action |
 |---|---|---|---|
-| M-00 | avant R-01 | local, GitHub | valider RQ-01 / RQ-04 ; PR `qb-vulnerabilities` → `main` et fusion ; branche `refacto/split` ; outils `helm`, `git-filter-repo`, `copier` |
-| M-01 | après R-06 | GitHub, local | CI verte ; fusion de `refacto/split` ; tag `pre-split` ; arbre de travail `../trade-analysis-pre-split` |
-| M-02 | avant R-07 | GitHub, local | créer `qbolliet/armature` et `qbolliet/trade-vulnerabilities` (vides, publics) ; réglages Actions et Pages ; clones dans le dossier parent |
+| M-00 | avant R-01 | local, GitHub | valider RQ-01 / RQ-04 ; PR `qb-vulnerabilities` → `main` et fusion ; renommer le dépôt et le dossier en `tradestat` ; branche `refacto/split` ; outils `helm`, `git-filter-repo`, `copier` |
+| M-01 | après R-06 | GitHub, local | CI verte ; fusion de `refacto/split` ; tag `pre-split` ; arbre de travail `../tradestat-pre-split` |
+| M-02 | avant R-07 | GitHub, local | créer `qbolliet/armature` et `qbolliet/trade-analysis` (vides, publics) ; réglages Actions et Pages ; clones dans le dossier parent |
 | M-03 | après R-07 | GitHub | CI verte, fusion, PR de release → `armature` v0.1.0 ; paquets OCI des charts publics |
 | M-04 | après R-08 | GitHub | release `armature` v0.2.0 |
-| M-05 | après R-09 | GitHub | fusion, release `tradestat` (tag `v0.2.0` de `trade-analysis`) ; désactiver Pages de `trade-analysis` ou le réaffecter |
-| M-06 | après R-11 | GitHub, Onyxia | image `trade-vulnerabilities` publique ; Pages ; clones de `trade-vulnerabilities`, `trade-analysis` et `trade-analysis-pre-split` dans le service VSCode Onyxia ; noter le tag `sha-…` |
+| M-05 | après R-09 | GitHub | fusion, release `tradestat` (tag `v0.2.0`) ; désactiver Pages de `tradestat` ou le réaffecter |
+| M-06 | après R-11 | GitHub, Onyxia | image `trade-analysis` publique, avec accès du dépôt `trade-analysis` au paquet GHCR existant ; Pages ; clones de `trade-analysis`, `tradestat` et `tradestat-pre-split` dans le service VSCode Onyxia ; noter le tag `sha-…` |
 | M-07 | après R-12 | Onyxia | surveiller une semaine de production (deux `weekly`) |
 | M-08 | avant K-17b | — | données réelles complètes (PQ-20) ; présentation passée |
-| M-09 | après K-18 | local, GitHub | commits ; suppression de l'arbre `../trade-analysis-pre-split` (le tag reste) ; descriptions et sujets des dépôts |
+| M-09 | après K-18 | local, GitHub | commits ; suppression de l'arbre `../tradestat-pre-split` (le tag reste) ; descriptions et sujets des dépôts |

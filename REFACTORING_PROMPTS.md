@@ -12,16 +12,17 @@
 > `PIPELINE_PROMPTS.md`.
 >
 > Dépôts, tous clonés dans le même dossier parent (`…\COD Code\`) :
-> **`trade-analysis`** (existant ; ne gardera que `tradestat`), **`armature`** (nouveau,
+> **`tradestat`** (existant, renommé depuis `trade-analysis` en M-00 ; ne gardera que la
+> méthodologie), **`armature`** (nouveau,
 > squelette de mise en production réutilisable par tout pipeline Kedro : ML, statistique,
-> règles métier), **`trade-vulnerabilities`** (nouveau, projet de production), plus
-> l'arbre de travail en lecture seule **`trade-analysis-pre-split`** (tag `pre-split`, créé
+> règles métier), **`trade-analysis`** (nouveau, projet de production), plus
+> l'arbre de travail en lecture seule **`tradestat-pre-split`** (tag `pre-split`, créé
 > en M-01).
 
 ## Mode d'emploi
 
 1. Respecter l'ordre du tableau ci-dessous et les **actions manuelles** 🖐 placées entre les
-   prompts. R-07 → R-08 (dépôt `armature`) et R-09 (dépôt `trade-analysis`) peuvent tourner
+   prompts. R-07 → R-08 (dépôt `armature`) et R-09 (dépôt `tradestat`) peuvent tourner
    en parallèle.
 2. Avant de coller un prompt : `/model` pour le modèle, `/effort` pour le niveau d'effort,
    et `Shift+Tab` jusqu'à « plan mode » quand c'est indiqué. Relire et valider le plan avant
@@ -50,28 +51,28 @@
 | ID | Titre | Phase | Dépôt de la session | Modèle | Effort | Mode plan | Dépend de |
 |---|---|---|---|---|---|---|---|
 | 🖐 M-00 | Décisions, branche de référence, outils | 0 | — | — | — | — | — |
-| R-01 | Inventaire, manifeste et références de non-régression | 0 | trade-analysis | **Opus** | high | **Oui** | M-00 |
-| R-02 | Frontière de `tradestat` : protocole de suivi, verrou méthodologique, contrats d'import | 1 | trade-analysis | **Opus** | high | **Oui** | R-01 |
-| R-03 | Socle en place (1/3) : DuckLake, fraîcheur, curseurs, service, maintenance, résultat d'étape | 1 | trade-analysis | **Opus** | xhigh | **Oui** | R-02 |
-| R-04 | Socle en place (2/3) : intégration Kedro, MLflow, Argo, commandes d'administration | 1 | trade-analysis | **Opus** | xhigh | **Oui** | R-03 |
-| R-05 | Socle en place (3/3) : étapes génériques de téléchargement et de publication | 1 | trade-analysis | **Opus** | high | **Oui** | R-04 |
-| R-06 | Déploiement réutilisable en place : charts bibliothèques, console `armature`, CI réutilisable | 1 | trade-analysis | **Opus** | high | **Oui** | R-05 |
+| R-01 | Inventaire, manifeste et références de non-régression | 0 | tradestat | **Opus** | high | **Oui** | M-00 |
+| R-02 | Frontière de `tradestat` : protocole de suivi, verrou méthodologique, contrats d'import | 1 | tradestat | **Opus** | high | **Oui** | R-01 |
+| R-03 | Socle en place (1/3) : DuckLake, fraîcheur, curseurs, service, maintenance, résultat d'étape | 1 | tradestat | **Opus** | xhigh | **Oui** | R-02 |
+| R-04 | Socle en place (2/3) : intégration Kedro, MLflow, Argo, commandes d'administration | 1 | tradestat | **Opus** | xhigh | **Oui** | R-03 |
+| R-05 | Socle en place (3/3) : étapes génériques de téléchargement et de publication | 1 | tradestat | **Opus** | high | **Oui** | R-04 |
+| R-06 | Déploiement réutilisable en place : charts bibliothèques, console `armature`, CI réutilisable | 1 | tradestat | **Opus** | high | **Oui** | R-05 |
 | 🖐 M-01 | Fusion, tag `pre-split`, arbre de travail | — | — | — | — | — | R-06 |
-| 🖐 M-02 | Création des dépôts GitHub `armature` et `trade-vulnerabilities` | — | — | — | — | — | M-01 |
+| 🖐 M-02 | Création des dépôts GitHub `armature` et `trade-analysis` | — | — | — | — | — | M-01 |
 | R-07 | Création du dépôt `armature` (historique, paquet, CI, charts, docs) | 2 | **armature** | **Opus** | high | **Oui** | M-02 |
 | 🖐 M-03 | Push, release `armature` v0.1.0, charts publics | — | — | — | — | — | R-07 |
 | R-08 | Template copier et exemple « prévision » | 2 | **armature** | **Opus** | high | **Oui** | M-03 |
 | 🖐 M-04 | Release `armature` v0.2.0 | — | — | — | — | — | R-08 |
-| R-09 | Recentrage de `trade-analysis` sur `tradestat` | 2 | trade-analysis | Sonnet | high | **Oui** | M-01 |
+| R-09 | Recentrage du dépôt `tradestat` sur son paquet | 2 | tradestat | Sonnet | high | **Oui** | M-01 |
 | 🖐 M-05 | Fusion, release `tradestat` v0.2.0 | — | — | — | — | — | R-09 |
-| R-10 | Création du dépôt `trade-vulnerabilities` | 2 | **trade-vulnerabilities** | **Opus** | xhigh | **Oui** | M-04, M-05 |
-| R-11 | CI, image, chart et documentation du projet | 2 | **trade-vulnerabilities** | Sonnet | medium | Non | R-10 |
+| R-10 | Création du dépôt `trade-analysis` | 2 | **trade-analysis** | **Opus** | xhigh | **Oui** | M-04, M-05 |
+| R-11 | CI, image, chart et documentation du projet | 2 | **trade-analysis** | Sonnet | medium | Non | R-10 |
 | 🖐 M-06 | Push, image publique, Pages, clone sur Onyxia | — | — | — | — | — | R-11 |
-| R-12 🔌 | Recette post-découpage (zéro recalcul) et bascule de la production | 3 | **trade-vulnerabilities** | **Opus** | high | **Oui** | M-06 |
+| R-12 🔌 | Recette post-découpage (zéro recalcul) et bascule de la production | 3 | **trade-analysis** | **Opus** | high | **Oui** | M-06 |
 | 🖐 M-07 | Surveillance d'une semaine de production | — | — | — | — | — | R-12 |
 | 🖐 M-08 | Données réelles complètes, présentation passée | — | — | — | — | — | M-07 |
-| K-17b 🔌 | Retrait des données de démonstration et fictives sur le cluster (réécrit) | 4 | **trade-vulnerabilities** | Sonnet | high | **Oui** | M-08 |
-| K-18 | Nettoyage final des trois dépôts (réécrit) | 4 | **trade-vulnerabilities** (+ frères) | Sonnet | high | **Oui** | K-17b |
+| K-17b 🔌 | Retrait des données de démonstration et fictives sur le cluster (réécrit) | 4 | **trade-analysis** | Sonnet | high | **Oui** | M-08 |
+| K-18 | Nettoyage final des trois dépôts (réécrit) | 4 | **trade-analysis** (+ frères) | Sonnet | high | **Oui** | K-17b |
 | 🖐 M-09 | Commits, releases, nettoyage local | — | — | — | — | — | K-18 |
 | R-13 | *(facultatif)* Amorçage du projet PIB / finances publiques depuis le template | 5 | **gdp-forecast** | Sonnet | high | **Oui** | M-04 |
 
@@ -107,26 +108,41 @@ et réversible.
 
 ## 🖐 M-00 — Avant R-01 : décisions, branche de référence, outils
 
-1. **Décisions** : relire RARCH §6. RQ-01 est tranché (`armature` ; `trade-vulnerabilities`,
-   paquet `trade_vulnerabilities`). Valider au minimum RQ-02 (paquet + copier), RQ-05 (verrou
+1. **Décisions** : relire RARCH §6. RQ-01 est tranché (`armature` ; `trade-analysis`,
+   paquet `trade_analysis`). Valider au minimum RQ-02 (paquet + copier), RQ-05 (verrou
    dans le projet) et RQ-06 (charts bibliothèques). Pour changer un nom, faire un
    rechercher-remplacer dans `REFACTORING_ARCHITECTURE.md` **et** `REFACTORING_PROMPTS.md`
    avant R-01.
 2. **Branche de référence** (RQ-04) : sur GitHub, PR `qb-vulnerabilities` → `main`, fusion
    par *merge commit* (historique conservé). Puis, en local :
    `git switch main; git pull; git switch -c refacto/split`.
-3. **Outils** (poste local) : `helm` (`winget install Helm.Helm`),
+3. **Renommage du dépôt actuel en `tradestat`** (le nom `trade-analysis` est réservé au
+   projet de production, créé en M-02) :
+   - GitHub : **Settings → General → Repository name** → `tradestat`. Mettre à jour la
+     description (« International trade statistics toolkit (methodology) »). L'image
+     `ghcr.io/qbolliet/trade-analysis` garde son nom (déclaré en dur dans `image.yml`) : les
+     correctifs de production (RD-14) continuent de se construire depuis ce dépôt.
+   - Local : fermer l'IDE et les sessions Claude Code, puis depuis le dossier parent
+     `Rename-Item trade-analysis tradestat`. Dans le dossier renommé :
+     `git remote set-url origin https://github.com/qbolliet/tradestat.git`,
+     `git fetch`, `uv sync` (l'environnement virtuel contient des chemins absolus).
+     À partir de R-01, **toutes les sessions se lancent depuis `tradestat`**.
+   - L'ancienne URL du dépôt redirige vers `tradestat` jusqu'à la création du nouveau dépôt
+     `trade-analysis` (M-02). Les liens internes (`mkdocs.yml`, README, `Chart.yaml`) ne sont
+     pas modifiés avant R-09 à R-11 (RARCH RR-10) : le site Pages migre vers
+     `qbolliet.github.io/tradestat` jusqu'à ce que le projet reprenne l'ancienne adresse (M-06).
+4. **Outils** (poste local) : `helm` (`winget install Helm.Helm`),
    `uv tool install git-filter-repo`, `uv tool install copier`. Vérifier
    `helm version`, `git filter-repo --version`, `copier --version`. Facultatif :
    `actionlint`.
-4. **Gel fonctionnel** (RD-14) : rien ne change sur le cluster jusqu'à R-12.
+5. **Gel fonctionnel** (RD-14) : rien ne change sur le cluster jusqu'à R-12.
 
 ---
 
 ## R-01 — Inventaire, manifeste et références de non-régression
 
 - **Modèle** : Opus · **Effort** : high · **Mode plan** : Oui · **Phase** : 0 · **Dépend de** : M-00
-- **Dépôt** : `trade-analysis`, branche `refacto/split` · **Lancement** : `claude` depuis `trade-analysis`
+- **Dépôt** : `tradestat`, branche `refacto/split` · **Lancement** : `claude` depuis `tradestat`
 - **Après** : relire le diff, commiter avec le message proposé
 
 ````text
@@ -141,16 +157,16 @@ CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifi
   d'un document d'architecture ou de spécification : décris explicitement toute
   l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
 
-Dépôt `trade-analysis`, branche `refacto/split`. Lis `CLAUDE.md`,
+Dépôt `tradestat`, branche `refacto/split`. Lis `CLAUDE.md`,
 `REFACTORING_ARCHITECTURE.md` en entier (ci-après RARCH), puis dans
 `PIPELINE_ARCHITECTURE.md` (ARCH) : §2, PD-01, PD-02, PD-10, PD-13, PD-14, PD-24, PD-25,
 PD-28, PS-01, PS-10, PS-21, PS-29. Parcours `pyproject.toml`, `kedro_pipeline/`,
 `tradestat/tracking/`, `helm/`, `tests/`.
 
-CONTEXTE : je vais découper ce dépôt en trois (RARCH §2) : `trade-analysis` (méthodologie
+CONTEXTE : je vais découper ce dépôt en trois (RARCH §2) : `tradestat` (méthodologie
 `tradestat` seule), `armature` (squelette de mise en production réutilisable par tout
 pipeline Kedro — apprentissage automatique, statistique, règles métier : intégration
-Kedro, Argo, MLflow, DuckLake, Superset, Helm) et `trade-vulnerabilities`
+Kedro, Argo, MLflow, DuckLake, Superset, Helm) et `trade-analysis`
 (projet de production). La production tourne en environnement `cloud` et devra basculer sans
 recalcul ni changement visible. Ce prompt ne modifie AUCUN code de production : il établit
 l'inventaire et les références qui prouveront la non-régression à chaque étape suivante.
@@ -230,7 +246,7 @@ COMMITS
 ## R-02 — Frontière de `tradestat` : protocole de suivi, verrou méthodologique, contrats d'import
 
 - **Modèle** : Opus · **Effort** : high · **Mode plan** : Oui · **Phase** : 1 · **Dépend de** : R-01
-- **Dépôt** : `trade-analysis`, branche `refacto/split` · **Lancement** : `claude` depuis `trade-analysis`
+- **Dépôt** : `tradestat`, branche `refacto/split` · **Lancement** : `claude` depuis `tradestat`
 
 ````text
 CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifié)
@@ -256,7 +272,7 @@ RÈGLES DU DÉCOUPAGE
 - `uv run pytest` complet (slow compris) vert avant de rendre la main.
 - Si une hypothèse de RARCH est fausse : mets RARCH à jour (section + journal) et signale-le.
 
-Dépôt `trade-analysis`, branche `refacto/split`. Lis `CLAUDE.md`,
+Dépôt `tradestat`, branche `refacto/split`. Lis `CLAUDE.md`,
 `REFACTORING_ARCHITECTURE.md` (RARCH : §1, §2, RD-03 à RD-06, RS-01 à RS-04, RS-08),
 `refactoring/coupling-report.md` (section R-02), ARCH PS-19 et PS-31 (suivi et rapport de
 run), puis `tradestat/tracking/` et `kedro_pipeline/methodology.py`.
@@ -326,7 +342,7 @@ COMMITS
 ## R-03 — Socle en place (1/3) : DuckLake, fraîcheur, curseurs, service, maintenance, résultat d'étape
 
 - **Modèle** : Opus · **Effort** : xhigh · **Mode plan** : Oui · **Phase** : 1 · **Dépend de** : R-02
-- **Dépôt** : `trade-analysis`, branche `refacto/split` · **Lancement** : `claude` depuis `trade-analysis`
+- **Dépôt** : `tradestat`, branche `refacto/split` · **Lancement** : `claude` depuis `tradestat`
 
 ````text
 CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifié)
@@ -352,7 +368,7 @@ RÈGLES DU DÉCOUPAGE
 - `uv run pytest` complet (slow compris) vert avant de rendre la main.
 - Si une hypothèse de RARCH est fausse : mets RARCH à jour (section + journal) et signale-le.
 
-Dépôt `trade-analysis`, branche `refacto/split`. Lis `CLAUDE.md`, RARCH (§2.3, RD-03,
+Dépôt `tradestat`, branche `refacto/split`. Lis `CLAUDE.md`, RARCH (§2.3, RD-03,
 RD-06, RS-01, RS-02, RS-03), `refactoring/coupling-report.md` (section R-03), ARCH PD-04,
 PD-10, PD-16, PD-21, PS-06, PS-10, PS-18, PS-24, PS-29.1.
 
@@ -412,7 +428,7 @@ COMMITS
 ## R-04 — Socle en place (2/3) : intégration Kedro, MLflow, Argo, commandes d'administration
 
 - **Modèle** : Opus · **Effort** : xhigh · **Mode plan** : Oui · **Phase** : 1 · **Dépend de** : R-03
-- **Dépôt** : `trade-analysis`, branche `refacto/split` · **Lancement** : `claude` depuis `trade-analysis`
+- **Dépôt** : `tradestat`, branche `refacto/split` · **Lancement** : `claude` depuis `tradestat`
 
 ````text
 CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifié)
@@ -438,7 +454,7 @@ RÈGLES DU DÉCOUPAGE
 - `uv run pytest` complet (slow compris) vert avant de rendre la main.
 - Si une hypothèse de RARCH est fausse : mets RARCH à jour (section + journal) et signale-le.
 
-Dépôt `trade-analysis`, branche `refacto/split`. Lis `CLAUDE.md`, RARCH (§2.3, RD-03, RD-05,
+Dépôt `tradestat`, branche `refacto/split`. Lis `CLAUDE.md`, RARCH (§2.3, RD-03, RD-05,
 RD-06, RS-02, RS-03, RS-04), `refactoring/coupling-report.md` (section R-04), ARCH PD-01,
 PD-03, PD-13, PD-14, PD-23, PS-03, PS-07, PS-11, PS-19, PS-20, PS-21, puis `tests/deploy/`.
 
@@ -515,7 +531,7 @@ COMMITS
 ## R-05 — Socle en place (3/3) : étapes génériques de téléchargement et de publication
 
 - **Modèle** : Opus · **Effort** : high · **Mode plan** : Oui · **Phase** : 1 · **Dépend de** : R-04
-- **Dépôt** : `trade-analysis`, branche `refacto/split` · **Lancement** : `claude` depuis `trade-analysis`
+- **Dépôt** : `tradestat`, branche `refacto/split` · **Lancement** : `claude` depuis `tradestat`
 
 ````text
 CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifié)
@@ -541,7 +557,7 @@ RÈGLES DU DÉCOUPAGE
 - `uv run pytest` complet (slow compris) vert avant de rendre la main.
 - Si une hypothèse de RARCH est fausse : mets RARCH à jour (section + journal) et signale-le.
 
-Dépôt `trade-analysis`, branche `refacto/split`. Lis `CLAUDE.md`, RARCH (RD-06, RS-03,
+Dépôt `tradestat`, branche `refacto/split`. Lis `CLAUDE.md`, RARCH (RD-06, RS-03,
 RS-12), `refactoring/coupling-report.md` (section R-05), ARCH PD-06, PD-07, PS-12, PS-13,
 PS-28, PS-29, puis `kedro_pipeline/steps/{downloads,serving,coverage,reference}.py`.
 
@@ -589,7 +605,7 @@ COMMITS
 ## R-06 — Déploiement réutilisable en place : charts bibliothèques, console `armature`, CI réutilisable
 
 - **Modèle** : Opus · **Effort** : high · **Mode plan** : Oui · **Phase** : 1 · **Dépend de** : R-05
-- **Dépôt** : `trade-analysis`, branche `refacto/split` · **Lancement** : `claude` depuis `trade-analysis`
+- **Dépôt** : `tradestat`, branche `refacto/split` · **Lancement** : `claude` depuis `tradestat`
 - **Après** : M-01 (push, CI GitHub verte, fusion, tag)
 
 ````text
@@ -616,7 +632,7 @@ RÈGLES DU DÉCOUPAGE
 - `uv run pytest` complet (slow compris) vert avant de rendre la main.
 - Si une hypothèse de RARCH est fausse : mets RARCH à jour (section + journal) et signale-le.
 
-Dépôt `trade-analysis`, branche `refacto/split`. Lis `CLAUDE.md`, RARCH (§2.3, RD-08, RD-09,
+Dépôt `tradestat`, branche `refacto/split`. Lis `CLAUDE.md`, RARCH (§2.3, RD-08, RD-09,
 RD-12, RS-05, RS-06), ARCH PD-15, PD-28, PS-22, PS-23, PS-30, `helm/README.md`,
 `superset/README.md`, `.github/workflows/*`, `tools/sync_chart_files.py`,
 `tools/superset_bundle.py`.
@@ -688,27 +704,28 @@ COMMITS
 2. PR `refacto/split` → `main`, fusion.
 3. Tag de la fusion : `git switch main; git pull; git tag pre-split; git push origin pre-split`.
 4. Arbre de travail en lecture seule pour les sessions des nouveaux dépôts :
-   `git worktree add ../trade-analysis-pre-split pre-split`.
+   `git worktree add ../tradestat-pre-split pre-split`.
 5. À partir d'ici, un correctif de production part de `pre-split` (branche `hotfix/*`), et
    l'image est construite par les workflows de cette branche (RD-14).
 
 ## 🖐 M-02 — Avant R-07 : création des dépôts GitHub
 
 1. Sur GitHub (ou `gh repo create qbolliet/<nom> --public`) : créer `qbolliet/armature` et
-   `qbolliet/trade-vulnerabilities`, **publics et vides** (sans README, licence ni
-   `.gitignore`), pour recevoir l'historique extrait.
+   `qbolliet/trade-analysis`, **publics et vides** (sans README, licence ni
+   `.gitignore`), pour recevoir l'historique extrait. Le nom `trade-analysis` n'est libre
+   que depuis le renommage de M-00 : vérifier que l'ancien dépôt s'appelle bien `tradestat`.
 2. Dans chacun, **Settings → Actions → General** : *Workflow permissions* = « Read and
    write permissions » et cocher « Allow GitHub Actions to create and approve pull
    requests » (release-please). **Settings → Pages** : *Source* = « GitHub Actions ».
 3. Clones dans le dossier parent :
-   `cd "…\COD Code"; git clone https://github.com/qbolliet/armature.git; git clone https://github.com/qbolliet/trade-vulnerabilities.git`.
+   `cd "…\COD Code"; git clone https://github.com/qbolliet/armature.git; git clone https://github.com/qbolliet/trade-analysis.git`.
 
 ---
 
 ## R-07 — Création du dépôt `armature`
 
 - **Modèle** : Opus · **Effort** : high · **Mode plan** : Oui · **Phase** : 2 · **Dépend de** : M-02
-- **Dépôt** : `armature` (clone vide) · **Lancement** : `claude --add-dir ../trade-analysis-pre-split --add-dir ../statflows` depuis `armature`
+- **Dépôt** : `armature` (clone vide) · **Lancement** : `claude --add-dir ../tradestat-pre-split --add-dir ../statflows` depuis `armature`
 - **Après** : M-03
 
 ````text
@@ -723,13 +740,13 @@ CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifi
   d'un document d'architecture ou de spécification : décris explicitement toute
   l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
 
-Dépôt `armature` (clone vide de `qbolliet/armature`), dossier frère de `trade-analysis`.
-Sources : `../trade-analysis-pre-split` (arbre de travail au tag `pre-split`, à ne pas
+Dépôt `armature` (clone vide de `qbolliet/armature`), dossier frère de `tradestat`.
+Sources : `../tradestat-pre-split` (arbre de travail au tag `pre-split`, à ne pas
 modifier). Modèle d'outillage de dépôt : `../statflows` (release-please, CI, mkdocs,
-CONTRIBUTING). Lis `../trade-analysis-pre-split/REFACTORING_ARCHITECTURE.md` (RARCH, en
-entier), `../trade-analysis-pre-split/refactoring/split-manifest.yml`, le `CLAUDE.md` de
-`../trade-analysis` (conventions), puis ARCH
-(`../trade-analysis-pre-split/PIPELINE_ARCHITECTURE.md`) aux sections listées en RARCH RD-13.
+CONTRIBUTING). Lis `../tradestat-pre-split/REFACTORING_ARCHITECTURE.md` (RARCH, en
+entier), `../tradestat-pre-split/refactoring/split-manifest.yml`, le `CLAUDE.md` de
+`../tradestat` (conventions), puis ARCH
+(`../tradestat-pre-split/PIPELINE_ARCHITECTURE.md`) aux sections listées en RARCH RD-13.
 
 OBJECTIF : créer le dépôt `armature` à partir du paquet mis au point en place, avec son
 historique, ses tests, sa CI, sa documentation et sa publication, prêt pour une release
@@ -737,7 +754,7 @@ v0.1.0.
 
 TRAVAIL
 1. Extraction avec historique (RARCH RD-07). Dans le scratchpad de la session : clone de
-   `../trade-analysis-pre-split` à la ref `pre-split`, puis `git filter-repo` en retenant les
+   `../tradestat-pre-split` à la ref `pre-split`, puis `git filter-repo` en retenant les
    chemins de destination `armature` du manifeste ET leurs anciens chemins (avant les
    déplacements de R-02 à R-06), avec `--path-rename` : `helm/armature-pipeline/` →
    `charts/armature-pipeline/`, `helm/armature-dashboard/` → `charts/armature-dashboard/`,
@@ -754,9 +771,9 @@ TRAVAIL
    duckdb, pandas, pyyaml, jinja2, joblib, threadpoolctl, etc. Extras : `mlflow`
    (kedro-mlflow, kedro-datasets, mlflow, psutil), `reports` (plotly), `docs`
    (mkdocs-material, kedro-viz, ruamel.yaml), `viz`. Console `armature`. Versions alignées
-   sur `../trade-analysis-pre-split/uv.lock`. `uv lock`, `uv sync --all-extras`.
+   sur `../tradestat-pre-split/uv.lock`. `uv lock`, `uv sync --all-extras`.
 3. Tests : suite autonome verte, projet jouet de R-04 compris. `.importlinter` : `armature`
-   n'importe aucun paquet de domaine (`tradestat`, `trade_vulnerabilities`,
+   n'importe aucun paquet de domaine (`tradestat`, `trade_analysis`,
    `kedro_pipeline`).
 4. Charts : `charts/armature-{pipeline,dashboard}` versionnés avec le paquet, plus un chart
    d'exemple de test (`charts/tests/example`) qui inclut les deux bibliothèques et que la CI
@@ -813,7 +830,7 @@ COMMITS
 ## R-08 — Template copier et exemple « prévision »
 
 - **Modèle** : Opus · **Effort** : high · **Mode plan** : Oui · **Phase** : 2 · **Dépend de** : M-03
-- **Dépôt** : `armature`, branche `feat/template` · **Lancement** : `claude --add-dir ../trade-analysis-pre-split --add-dir ../ts-forecast --add-dir ../statflows` depuis `armature`
+- **Dépôt** : `armature`, branche `feat/template` · **Lancement** : `claude --add-dir ../tradestat-pre-split --add-dir ../ts-forecast --add-dir ../statflows` depuis `armature`
 - **Après** : M-04
 
 ````text
@@ -829,8 +846,8 @@ CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifi
   l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
 
 Dépôt `armature`, branche `feat/template`. Lis `CLAUDE.md`, `docs/`, RARCH
-(`../trade-analysis-pre-split/REFACTORING_ARCHITECTURE.md` : RS-04 à RS-07, RS-12). Pour la
-forme d'un projet réel : `../trade-analysis-pre-split/kedro_pipeline/{settings,pipeline_registry,cli,__main__}.py`,
+(`../tradestat-pre-split/REFACTORING_ARCHITECTURE.md` : RS-04 à RS-07, RS-12). Pour la
+forme d'un projet réel : `../tradestat-pre-split/kedro_pipeline/{settings,pipeline_registry,cli,__main__}.py`,
 `config/`, `helm/trade-analysis/`, `docker/Dockerfile`, `.github/workflows/`, `mkdocs.yml`.
 Pour l'exemple de branchement : `../ts-forecast/README.md` et `../statflows/README.md`.
 
@@ -895,10 +912,10 @@ charts OCI publiés.
 
 ---
 
-## R-09 — Recentrage de `trade-analysis` sur `tradestat`
+## R-09 — Recentrage du dépôt `tradestat` sur son paquet
 
 - **Modèle** : Sonnet · **Effort** : high · **Mode plan** : Oui · **Phase** : 2 · **Dépend de** : M-01 (peut tourner en parallèle de R-07 / R-08)
-- **Dépôt** : `trade-analysis`, branche `refacto/tradestat-only` (issue de `main` au tag `pre-split`) · **Lancement** : `claude --add-dir ../statflows` depuis `trade-analysis`
+- **Dépôt** : `tradestat`, branche `refacto/tradestat-only` (issue de `main` au tag `pre-split`) · **Lancement** : `claude --add-dir ../statflows` depuis `tradestat`
 - **Après** : M-05
 
 ````text
@@ -913,7 +930,7 @@ CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifi
   d'un document d'architecture ou de spécification : décris explicitement toute
   l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
 
-Dépôt `trade-analysis`, branche `refacto/tradestat-only`. Lis `CLAUDE.md`, RARCH (§2.1,
+Dépôt `tradestat`, branche `refacto/tradestat-only`. Lis `CLAUDE.md`, RARCH (§2.1,
 §2.2, RD-01, RD-04, RD-05, RD-11, RD-13, RS-01, RS-11), `refactoring/split-manifest.yml`,
 `pyproject.toml`.
 
@@ -950,7 +967,7 @@ TRAVAIL
    réutilisables (ils vivent dans `armature`).
 5. `README.md` et `CLAUDE.md` réécrits (RARCH RS-11). La description du projet ne mentionne
    plus Kedro, les scripts ni le stockage générique. Elle situe `tradestat` par rapport à
-   `statflows`, `armature` et `trade-vulnerabilities`, garde les conventions de code
+   `statflows`, `armature` et `trade-analysis`, garde les conventions de code
    inchangées et cite les références méthodologiques (`Methodologie synthese
    multicritere.tex`, bibliographie). `AGREGATION_*.md`, `.tex`, `notebooks/` restent ; un
    notebook qui importait `kedro_pipeline` est signalé (pas réécrit).
@@ -977,18 +994,18 @@ COMMITS
 ## 🖐 M-05 — Après R-09 : release `tradestat` v0.2.0
 
 1. Relire le diff, commiter avec les messages proposés, pousser `refacto/tradestat-only`, PR vers `main`, CI verte, fusion.
-2. Fusionner la PR de release-please : tag `v0.2.0` de `trade-analysis` (= `tradestat`
-   0.2.0).
-3. **Settings → Pages** de `trade-analysis` : laisser l'ancien site du pipeline en ligne
+2. Fusionner la PR de release-please : tag `v0.2.0` de `tradestat`
+   (= paquet `tradestat` 0.2.0).
+3. **Settings → Pages** de `tradestat` : laisser l'ancien site du pipeline en ligne
    jusqu'à M-06, puis le désactiver. Mettre à jour la description du dépôt (« International
    trade statistics toolkit (methodology) »).
 
 ---
 
-## R-10 — Création du dépôt `trade-vulnerabilities`
+## R-10 — Création du dépôt `trade-analysis`
 
 - **Modèle** : Opus · **Effort** : xhigh · **Mode plan** : Oui · **Phase** : 2 · **Dépend de** : M-04, M-05
-- **Dépôt** : `trade-vulnerabilities` (clone vide) · **Lancement** : `claude --add-dir ../trade-analysis-pre-split --add-dir ../armature --add-dir ../trade-analysis` depuis `trade-vulnerabilities`
+- **Dépôt** : `trade-analysis` (clone vide) · **Lancement** : `claude --add-dir ../tradestat-pre-split --add-dir ../armature --add-dir ../tradestat` depuis `trade-analysis`
 
 ````text
 CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifié)
@@ -1008,26 +1025,26 @@ RÈGLES DU DÉCOUPAGE
   entrent dans `allowed_changes.yml`, justifiées.
 - Renommage franc : aucun module de compatibilité, aucun ré-export d'ancien chemin.
 - Si une hypothèse de RARCH est fausse : mets RARCH à jour (dans
-  `../trade-analysis/REFACTORING_ARCHITECTURE.md` : section + journal) et signale-le.
+  `../tradestat/REFACTORING_ARCHITECTURE.md` : section + journal) et signale-le.
 
-Dépôt `trade-vulnerabilities` (clone vide de `qbolliet/trade-vulnerabilities`). Sources :
-`../trade-analysis-pre-split` (tag `pre-split`) ; `../armature` (tag `v0.2.0`) ;
-`../trade-analysis` (`tradestat`, tag `v0.2.0`). Lis RARCH
-(`../trade-analysis/REFACTORING_ARCHITECTURE.md`, en entier),
-`../trade-analysis-pre-split/refactoring/split-manifest.yml`, ARCH
-(`../trade-analysis-pre-split/PIPELINE_ARCHITECTURE.md` : §2, PD-01 à PD-03, PD-13, PD-14,
+Dépôt `trade-analysis` (clone vide de `qbolliet/trade-analysis`). Sources :
+`../tradestat-pre-split` (tag `pre-split`) ; `../armature` (tag `v0.2.0`) ;
+`../tradestat` (méthodologie, tag `v0.2.0`). Lis RARCH
+(`../tradestat/REFACTORING_ARCHITECTURE.md`, en entier),
+`../tradestat-pre-split/refactoring/split-manifest.yml`, ARCH
+(`../tradestat-pre-split/PIPELINE_ARCHITECTURE.md` : §2, PD-01 à PD-03, PD-13, PD-14,
 PD-24, PD-28, PS-01 à PS-07, §5, §12), `../armature/README.md`, les guides d'intégration de
 `../armature/docs/` et `../armature/template/` (forme attendue d'un projet).
 
 OBJECTIF : créer le projet de production à partir de `kedro_pipeline` et de sa
-configuration, avec leur historique, renommé `trade_vulnerabilities` et branché sur
+configuration, avec leur historique, renommé `trade_analysis` et branché sur
 `armature` et `tradestat` publiés, sans aucun changement du contrat externe.
 
 TRAVAIL
 1. Extraction avec historique (RARCH RD-07) : `git filter-repo` sur un clone de `pre-split`
    (dans le scratchpad), en retenant les chemins `project` du manifeste ET leurs anciens
-   chemins. Renommages : `kedro_pipeline/` → `trade_vulnerabilities/`, `helm/trade-analysis/`
-   → `helm/trade-vulnerabilities/`. Contrôle l'historique (aucun fichier hors manifeste,
+   chemins. Renommage : `kedro_pipeline/` → `trade_analysis/` (le chart `helm/trade-analysis/`
+   garde son nom). Contrôle l'historique (aucun fichier hors manifeste,
    aucun fichier d'accès). Présente-moi pour relecture le nombre de commits,
    `git log --oneline | head -20`, la liste des chemins retenus et le chemin du clone
    réécrit. N'importe dans `main` qu'après mon accord EXPLICITE donné après cette
@@ -1041,9 +1058,9 @@ TRAVAIL
    `tests/tracking/test_scripts_report_e2e.py`, …) est réécrit sur la fonction d'étape ou
    le nœud Kedro correspondant, AVEC LES MÊMES ASSERTIONS. Donne la table de
    correspondance dans ton rapport.
-4. Renommage du paquet : `trade_vulnerabilities` partout (imports, `[tool.kedro]
-   package_name`, `project_name = "trade-vulnerabilities"`, `python -m
-   trade_vulnerabilities` dans le DAG rendu, docs). Le groupe CLI reste `kedro trade`
+4. Renommage du paquet : `trade_analysis` partout (imports, `[tool.kedro]
+   package_name`, `project_name = "trade-analysis"`, `python -m
+   trade_analysis` dans le DAG rendu, docs). Le groupe CLI reste `kedro trade`
    (RARCH RQ-07). Plus aucune mention de `kedro_pipeline` hors historique : dans ARCH,
    ajoute une ligne au journal plutôt que de réécrire les entrées passées.
 5. Dépendances : `armature` et `tradestat` par tag git (`[tool.uv.sources]`), `statflows`,
@@ -1058,7 +1075,7 @@ TRAVAIL
    Liste les écarts conservés dans une page `docs/` (« écarts au template »).
 7. Références : `tests/golden/split/` et `test_split_golden.py` adaptés aux nouveaux
    imports. `allowed_changes.yml` gagne le module de la commande des pods et le nom de
-   chart. Verrou : `trade_vulnerabilities/methodology_sources.py` et `methodology.lock` ;
+   chart. Verrou : `trade_analysis/methodology_sources.py` et `methodology.lock` ;
    test du verrou vert avec `tradestat` v0.2.0, sans AUCUNE `revision` modifiée.
 8. `CLAUDE.md` du projet (RARCH RS-11) : description, frontières avec `tradestat` et
    `armature`, aucune valeur méthodologique en dur, conventions de code, règles
@@ -1092,7 +1109,7 @@ COMMITS
 ## R-11 — CI, image, chart et documentation du projet
 
 - **Modèle** : Sonnet · **Effort** : medium · **Mode plan** : Non · **Phase** : 2 · **Dépend de** : R-10
-- **Dépôt** : `trade-vulnerabilities` · **Lancement** : `claude --add-dir ../armature --add-dir ../trade-analysis-pre-split` depuis `trade-vulnerabilities`
+- **Dépôt** : `trade-analysis` · **Lancement** : `claude --add-dir ../armature --add-dir ../tradestat-pre-split` depuis `trade-analysis`
 - **Après** : M-06
 
 ````text
@@ -1107,10 +1124,10 @@ CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifi
   d'un document d'architecture ou de spécification : décris explicitement toute
   l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
 
-Dépôt `trade-vulnerabilities`. Lis `CLAUDE.md`, RARCH (RD-08, RD-12, RS-06, RR-10 dans
-`../trade-analysis/REFACTORING_ARCHITECTURE.md`), ARCH (`PIPELINE_ARCHITECTURE.md` : PD-15,
+Dépôt `trade-analysis`. Lis `CLAUDE.md`, RARCH (RD-08, RD-12, RS-06, RR-10 dans
+`../tradestat/REFACTORING_ARCHITECTURE.md`), ARCH (`PIPELINE_ARCHITECTURE.md` : PD-15,
 PD-17, PS-22, PS-23, PS-25), la page de `../armature/docs` sur l'appel des workflows
-réutilisables, et `../trade-analysis-pre-split/.github/workflows/`.
+réutilisables, et `../tradestat-pre-split/.github/workflows/`.
 
 OBJECTIF : intégration continue, image, chart et documentation du projet publiés depuis ce
 dépôt.
@@ -1119,7 +1136,7 @@ TRAVAIL
 1. Workflows appelant ceux de `armature` (épinglés au tag) :
    - `ci.yml` : tests sans slow, références, `lint-imports`, `render-argo --check`,
      `config-check`, `armature chart sync --check` ;
-   - `image.yml` : image `ghcr.io/qbolliet/trade-vulnerabilities`, tags `sha-<court>` et
+   - `image.yml` : image `ghcr.io/qbolliet/trade-analysis`, tags `sha-<court>` et
      branche, `GIT_SHA` ;
    - `helm.yml` : dépendances OCI, lint, préréglages, kubeconform, publication OCI sur tag ;
    - `docs.yml` : mkdocs + kedro-viz + page de configuration, Pages ;
@@ -1132,9 +1149,11 @@ TRAVAIL
    `optimal-transport`), extensions DuckDB préinstallées, `postgresql-client` pour les
    sauvegardes, utilisateur 1000. Construction locale si Docker est disponible, sinon dans
    la CI.
-4. Liens (RARCH RR-10) : remplace les liens vers `qbolliet/trade-analysis` (image, site de
-   documentation, dépôt) dans la doc, les valeurs, les descriptions des tableaux de bord et
-   des rapports de run. Liste ceux qui doivent rester (historique).
+4. Liens (RARCH RR-10) : l'ancien dépôt unique s'appelait `qbolliet/trade-analysis`, nom
+   repris par le projet. Dans la doc, les valeurs, les descriptions des tableaux de bord et
+   des rapports de run, les liens qui visent la méthodologie ou le code d'avant le découpage
+   passent à `qbolliet/tradestat` ; ceux de l'image, du site et du dépôt du pipeline restent
+   valides. Liste ceux qui doivent rester (historique).
 5. `README.md` : badges et liens.
 
 CRITÈRES D'ACCEPTATION
@@ -1156,13 +1175,15 @@ COMMITS
 
 1. Relire le diff de R-10 et de R-11, commiter avec les messages proposés, `git push -u origin main`. **Actions** : `ci`, `image`, `helm`, `docs` verts.
    Noter le tag d'image `sha-<court>` du dernier commit (pour R-12).
-2. **Packages → trade-vulnerabilities → Package settings** : visibilité **Public**, lien au
-   dépôt. Même chose pour le chart OCI du projet s'il est publié.
-3. **Pages** : vérifier le site du projet, puis désactiver celui de `trade-analysis` (M-05).
+2. **Packages → trade-analysis → Package settings** : visibilité **Public**. Ce paquet a été
+   créé par l'ancien dépôt (aujourd'hui `tradestat`) : lier le paquet au dépôt `trade-analysis`
+   et, sous **Manage Actions access**, lui accorder le rôle **Write** pour que `image.yml`
+   puisse y pousser. Même chose pour le chart OCI du projet s'il est publié.
+3. **Pages** : vérifier le site du projet, puis désactiver celui de `tradestat` (M-05).
 4. Sur **Onyxia**, dans un service VSCode avec rôle `admin` sur le namespace :
-   `git clone https://github.com/qbolliet/trade-vulnerabilities.git`,
-   `git clone https://github.com/qbolliet/trade-analysis.git` (RARCH à jour) et
-   `git clone --branch pre-split https://github.com/qbolliet/trade-analysis.git trade-analysis-pre-split`
+   `git clone https://github.com/qbolliet/trade-analysis.git`,
+   `git clone https://github.com/qbolliet/tradestat.git` (RARCH à jour) et
+   `git clone --branch pre-split https://github.com/qbolliet/tradestat.git tradestat-pre-split`
    (ancien chart, pour le retour arrière), dans le même dossier parent. Vérifier que
    `kubectl`, `helm` et `uv` sont disponibles.
 
@@ -1171,7 +1192,7 @@ COMMITS
 ## R-12 🔌 — Recette post-découpage (zéro recalcul) et bascule de la production
 
 - **Modèle** : Opus · **Effort** : high · **Mode plan** : Oui · **Phase** : 3 · **Dépend de** : M-06
-- **Dépôt** : `trade-vulnerabilities` — **session lancée depuis le service VSCode Onyxia**, `claude --add-dir ../trade-analysis --add-dir ../trade-analysis-pre-split`
+- **Dépôt** : `trade-analysis` — **session lancée depuis le service VSCode Onyxia**, `claude --add-dir ../tradestat --add-dir ../tradestat-pre-split`
 - **Après** : M-07
 
 ````text
@@ -1186,9 +1207,9 @@ CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifi
   d'un document d'architecture ou de spécification : décris explicitement toute
   l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
 
-Dépôt `trade-vulnerabilities`, depuis un service VSCode Onyxia (accès `kubectl`, `helm`,
+Dépôt `trade-analysis`, depuis un service VSCode Onyxia (accès `kubectl`, `helm`,
 PostgreSQL, S3, MLflow, Superset). Lis `CLAUDE.md`, RARCH (§2.3, RD-08, RD-09, RS-05, RS-10,
-RR-01 à RR-03 ; fichier `../trade-analysis/REFACTORING_ARCHITECTURE.md`), ARCH
+RR-01 à RR-03 ; fichier `../tradestat/REFACTORING_ARCHITECTURE.md`), ARCH
 (`PIPELINE_ARCHITECTURE.md` : §5, PD-14, PD-23, PD-28, §12), `helm/README.md`,
 `superset/README.md`.
 
@@ -1201,7 +1222,7 @@ import Superset) est annoncée en entier et CONFIRMÉE par moi avant exécution.
 `kubectl create -f` avec `workflowTemplateRef`, `entrypoint` et `activeDeadlineSeconds`.
 
 OBJECTIF : prouver sur le cluster que le nouveau code est équivalent à l'ancien, puis
-basculer la production vers l'image et le chart de `trade-vulnerabilities`, sans recalcul ni
+basculer la production vers l'image et le chart de `trade-analysis`, sans recalcul ni
 interruption.
 
 ÉTAPES
@@ -1225,7 +1246,7 @@ interruption.
    - mêmes expériences MLflow demo, rapports de run lisibles ;
    - objets picklés relus ou régénérés sans erreur (RARCH RR-03).
 3. Retour arrière testé sur la recette : `helm upgrade` de `trade-recette` vers l'ANCIEN
-   chart (`../trade-analysis-pre-split/helm/trade-analysis`, ancienne image), puis
+   chart (`../tradestat-pre-split/helm/trade-analysis`, ancienne image), puis
    `helm rollback` vers la nouvelle révision. Vérifie l'état des ressources et consigne les
    commandes exactes. Puis `helm uninstall trade-recette` (après confirmation), en
    vérifiant qu'aucune ressource partagée n'est supprimée.
@@ -1265,14 +1286,14 @@ COMMITS
 Pendant une semaine (sept `daily`, deux `weekly`) : tag `health` des runs MLflow, durées
 comparables à celles relevées en K-17d, aucune unité planifiée hors données nouvelles,
 tableau de bord à jour. En cas d'anomalie : `helm rollback` selon le runbook de R-12. Garder
-l'ancienne image `ghcr.io/qbolliet/trade-analysis` dans GHCR (retour arrière).
+les anciens tags de l'image `ghcr.io/qbolliet/trade-analysis` dans GHCR (retour arrière).
 
 ## 🖐 M-08 — Avant K-17b
 
 1. **Données réelles complètes** (ARCH PQ-20) : rattrapage Comtrade terminé (ce délai peut
    se compter en semaines).
 2. Présentation passée : le tableau de bord `demo_dashboard` n'est plus nécessaire.
-3. Service VSCode Onyxia avec `trade-vulnerabilities` et `trade-analysis-pre-split` clonés
+3. Service VSCode Onyxia avec `trade-analysis` et `tradestat-pre-split` clonés
    (M-06).
 
 ---
@@ -1280,9 +1301,9 @@ l'ancienne image `ghcr.io/qbolliet/trade-analysis` dans GHCR (retour arrière).
 ## K-17b 🔌 — Retrait des données de démonstration et fictives sur le cluster (réécrit)
 
 - **Modèle** : Sonnet · **Effort** : high · **Mode plan** : Oui · **Phase** : 4 · **Dépend de** : M-08 (production basculée et surveillée, données réelles complètes)
-- **Dépôt** : `trade-vulnerabilities` — **session lancée depuis le service VSCode Onyxia**, `claude --add-dir ../trade-analysis-pre-split`. **Toutes les suppressions sont irréversibles.**
+- **Dépôt** : `trade-analysis` — **session lancée depuis le service VSCode Onyxia**, `claude --add-dir ../tradestat-pre-split`. **Toutes les suppressions sont irréversibles.**
 - **Changements par rapport à la version de `PIPELINE_PROMPTS.md`** : dépôt et chemins
-  (`trade-vulnerabilities`, fabrique de connecteur `armature.ducklake.build_connector`, code
+  (`trade-analysis`, fabrique de connecteur `armature.ducklake.build_connector`, code
   fictif lu au tag `pre-split`), soumission par `kubectl create` (pas de CLI `argo`),
   contrôle de l'absence de la release de recette de R-12, conservation de l'ancienne image.
 
@@ -1298,14 +1319,14 @@ CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifi
   d'un document d'architecture ou de spécification : décris explicitement toute
   l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
 
-Dépôt `trade-vulnerabilities`. Lis `CLAUDE.md`, puis dans `PIPELINE_ARCHITECTURE.md`
+Dépôt `trade-analysis`. Lis `CLAUDE.md`, puis dans `PIPELINE_ARCHITECTURE.md`
 (ARCH) : PD-24 (en entier), PQ-20, PR-22, PR-01, PD-16, PD-19, PS-04.4, PS-30.5, §5, §12.
 Lis `config/demo/` (dont `catalog.yml`) et, pour savoir ce qui a pu être écrit par le monde
 fictif, le code retiré lors du découpage, lisible au tag `pre-split` :
-`../trade-analysis-pre-split/kedro_pipeline/synthetic/`,
-`../trade-analysis-pre-split/scripts/{seed_synthetic_comtrade,complete_synthetic_comext}.py`,
-`../trade-analysis-pre-split/config/profiles/demo/synthetic.yaml`,
-`../trade-analysis-pre-split/kubernetes/transition/README.md` (section « Données
+`../tradestat-pre-split/kedro_pipeline/synthetic/`,
+`../tradestat-pre-split/scripts/{seed_synthetic_comtrade,complete_synthetic_comext}.py`,
+`../tradestat-pre-split/config/profiles/demo/synthetic.yaml`,
+`../tradestat-pre-split/kubernetes/transition/README.md` (section « Données
 fictives »). Connexion aux catalogues : `armature.ducklake.build_connector` (identifiants lus
 dans l'environnement, chargés depuis les secrets `trade-*` sans être affichés).
 
@@ -1328,7 +1349,8 @@ RÈGLES
   exécution.
 - Pas de CLI `argo` : soumission par `kubectl create -f` d'un `Workflow`
   (`workflowTemplateRef: {name: trade-pipeline}`, `entrypoint`, `activeDeadlineSeconds`).
-- Ne supprime PAS l'image `ghcr.io/qbolliet/trade-analysis` (retour arrière).
+- Ne supprime PAS les anciens tags de l'image `ghcr.io/qbolliet/trade-analysis` (retour
+  arrière).
 
 ÉTAPE 0 — PRÉCONDITION « DONNÉES RÉELLES COMPLÈTES » (PQ-20). Rapporte, puis ARRÊTE-TOI si un
 critère n'est pas rempli (et ne supprime alors RIEN).
@@ -1427,7 +1449,7 @@ COMMITS
 ## K-18 — Nettoyage final des trois dépôts (réécrit)
 
 - **Modèle** : Sonnet · **Effort** : high · **Mode plan** : Oui · **Phase** : 4 · **Dépend de** : K-17b
-- **Dépôt** : `trade-vulnerabilities` (principal) · **Lancement** : `claude --add-dir ../trade-analysis --add-dir ../armature` depuis `trade-vulnerabilities`, en local
+- **Dépôt** : `trade-analysis` (principal) · **Lancement** : `claude --add-dir ../tradestat --add-dir ../armature` depuis `trade-analysis`, en local
 - **Changements par rapport à la version de `PIPELINE_PROMPTS.md`** : la suppression des
   scripts, du code fictif, de `kubernetes/` et des profils `config/profiles/` est déjà
   faite par le découpage (non migrés), et les tests de scripts ont été réécrits en R-10. Il
@@ -1447,10 +1469,10 @@ CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifi
   d'un document d'architecture ou de spécification : décris explicitement toute
   l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
 
-Dépôt principal `trade-vulnerabilities` ; dépôts frères modifiés : `../trade-analysis` et
+Dépôt principal `trade-analysis` ; dépôts frères modifiés : `../tradestat` et
 `../armature`. Lis les `CLAUDE.md` et `README.md` des trois dépôts,
 `PIPELINE_ARCHITECTURE.md` (ARCH, survol ; PD-02, PD-24), `PIPELINE_PROMPTS.md` (tableau de
-synthèse), `../trade-analysis/REFACTORING_ARCHITECTURE.md` (RARCH, en entier).
+synthèse), `../tradestat/REFACTORING_ARCHITECTURE.md` (RARCH, en entier).
 
 OBJECTIF : laisser les trois dépôts dans un état final cohérent après la migration Kedro et
 le découpage : plus aucun environnement `demo`, plus aucune référence au code fictif ni aux
@@ -1460,9 +1482,9 @@ que la présentation est passée ; demande-le explicitement. Sans confirmation, 
 fichiers obsolètes au lieu de les supprimer.
 
 TRAVAIL
-1. `trade-vulnerabilities`, environnement demo.
+1. `trade-analysis`, environnement demo.
    - À retirer : `config/demo/` ; `demo` de `workflow.chart_environments` (`argo.yml`) ;
-     `helm/trade-vulnerabilities/files/dag-demo.yaml` et `values-demo.yaml` ; références
+     `helm/trade-analysis/files/dag-demo.yaml` et `values-demo.yaml` ; références
      `demo_*` dans les paramètres.
    - Gardes d'écriture `demo` devenues sans objet : vérifie d'abord qu'aucune ne protège la
      production avant de la retirer.
@@ -1473,11 +1495,11 @@ TRAVAIL
      retirer le test des références au profit des tests ordinaires (ou de n'en garder que
      le contrat externe de `cloud` comme test de régression), puis applique après mon
      accord.
-2. `trade-vulnerabilities`, documentation.
+2. `trade-analysis`, documentation.
    - `README.md` :
-     - structure : `trade_vulnerabilities/`, `config/` Kedro, `helm/trade-vulnerabilities/`,
+     - structure : `trade_analysis/`, `config/` Kedro, `helm/trade-analysis/`,
        `superset/`, dépendances `armature` et `tradestat` ;
-     - exécution locale : `python -m trade_vulnerabilities --env local --pipeline <nom>
+     - exécution locale : `python -m trade_analysis --env local --pipeline <nom>
        --nodes <nœud>` ;
      - production : Argo et ses deux cadences, MLflow pour la supervision (un rapport de
        contrôle par run), Superset (lecture DuckDB du catalogue `serving`) ;
@@ -1487,15 +1509,15 @@ TRAVAIL
    - ARCH : statut « implémenté » et date, questions résolues déplacées dans une
      sous-section « Réponses », constats C-xx marqués résolus avec leur prompt, PD-24
      « retiré (code) le <date> », §12 mis à jour.
-   - Archivage : `../trade-analysis/REFACTORING_ARCHITECTURE.md` et
-     `../trade-analysis/REFACTORING_PROMPTS.md` sont déplacés dans `docs/history/`, avec
+   - Archivage : `../tradestat/REFACTORING_ARCHITECTURE.md` et
+     `../tradestat/REFACTORING_PROMPTS.md` sont déplacés dans `docs/history/`, avec
      `PIPELINE_PROMPTS.md`. RARCH reçoit le statut « réalisé » et la date. Les liens
      internes sont corrigés.
-3. `trade-analysis` : suppression de `refactoring/`, `PIPELINE_*.md` (l'historique est
+3. `tradestat` : suppression de `refactoring/`, `PIPELINE_*.md` (l'historique est
    dans le projet) et `REFACTORING_*.md` (archivés dans le projet). Vérification de
    `README.md` et `CLAUDE.md` : aucune mention du pipeline hors renvoi aux autres dépôts.
 4. `armature` : aucune mention propre au projet commerce (dont `demo`), aucune référence à
-   `trade-analysis` hors historique ; la doc cite le projet comme exemple de déploiement en
+   `tradestat` hors historique ; la doc cite le projet comme exemple de déploiement en
    production.
 5. Vérifications dans chaque dépôt : `uv run pytest` complet et `lint-imports`.
    - Projet : `kedro trade render-argo --check`, `kedro trade config-check` (base, cloud,
@@ -1527,7 +1549,7 @@ COMMITS
 
 1. Dans chacun des trois dépôts : relecture du diff, commit avec les messages proposés par K-18 sur une branche, PR, CI verte, fusion. Fusionner
    ensuite les PR de release-please (versions de correctif).
-2. `git worktree remove ../trade-analysis-pre-split` (le tag `pre-split` reste sur GitHub).
+2. `git worktree remove ../tradestat-pre-split` (le tag `pre-split` reste sur GitHub).
 3. GitHub : descriptions et sujets (*topics*) des trois dépôts, lien croisé dans les README.
 
 ---
