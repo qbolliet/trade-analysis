@@ -222,31 +222,8 @@ __marimo__/
 .streamlit/secrets.toml
 
 # Claude
-CLAUDE.md
 .claude/
-MIGRATION_PLAN.md
-TODO
 
-# Temp trade files
-BACI - Méthodologie détaillée succinte.tex
-Documentation_scores_vulnérabilités_missing.tex
-Documentation_scores_vulnerabilité_full.tex
-*.pdf
-Methodologie synthese multicritere*
-!Methodologie synthese multicritere.tex
-
-# Artefacts de compilation LaTeX (*.log déjà ignoré ci-dessus)
-*.aux
-*.bbl
-*.blg
-*.fdb_latexmk
-*.fls
-*.synctex.gz
-*.toc
-*.out
-
-sspcloud_access_script.txt
-Trade deployment.md
 # Configuration Kedro locale (surcharges de poste, secrets éventuels) : seul le
 # .gitkeep est versionné
 config/local/*
