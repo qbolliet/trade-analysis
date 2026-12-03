@@ -1,0 +1,2369 @@
+# Manifeste du découpage du dépôt : sort de chaque fichier.
+#
+# Le dépôt est découpé en trois dépôts de code : `tradestat` (paquet de méthodologie),
+# `armature` (socle générique de production : DuckLake, fraîcheur, suivi, intégration Kedro,
+# MLflow et Argo, chart bibliothèque backend) et le projet `trade-analysis` (pipeline du
+# commerce, configuration, charts applicatifs, tableau de bord). Certains fichiers ne sont
+# pas migrés : ils restent consultables au tag `pre-split`.
+#
+# Chaque fichier du dépôt (suivi, ou nouveau et non ignoré) figure exactement une fois :
+#   path         chemin actuel
+#   destination  tradestat | armature | project | split | not-migrated
+#   target       chemin cible dans le dépôt de destination (null si non migré ou scindé)
+#   prompt       première étape qui déplace ou scinde le fichier (null : reste en place)
+#   note         explication ; obligatoire pour un fichier scindé (ce qui va où)
+#   parts        pour un fichier scindé : destination (une ou plusieurs si copié), target,
+#                et symbols (noms de premier niveau d'un fichier Python), rest (tout nom
+#                non listé ailleurs) ou content (fichier non Python), prompt facultatif
+#
+# Contrôle : `uv run python refactoring/check_manifest.py --check` (exhaustivité, schéma,
+# imports) ; rapport des couplages restants : `refactoring/coupling-report.md`.
+files:
+- path: .dockerignore
+  destination: project
+  target: .dockerignore
+  prompt: R-11
+- path: .github/workflows/ci.yml
+  destination: split
+  target: null
+  prompt: R-07
+  note: 'Tests et lint des imports : workflow réutilisable dans armature, appelants dans chaque dépôt.'
+  parts:
+  - destination: tradestat
+    target: .github/workflows/ci.yml
+    content: 'appelant : tests de méthodologie et lint-imports'
+  - destination: armature
+    target: .github/workflows/reusable-tests.yml
+    content: 'workflow réutilisable (on: workflow_call)'
+  - destination: project
+    target: .github/workflows/ci.yml
+    content: 'appelant : tests du projet'
+- path: .github/workflows/docs.yml
+  destination: split
+  target: null
+  prompt: R-07
+  note: 'Construction du site : réutilisable dans armature, appelant dans le projet.'
+  parts:
+  - destination: armature
+    target: .github/workflows/reusable-docs.yml
+    content: workflow réutilisable
+  - destination: project
+    target: .github/workflows/docs.yml
+    content: appelant du site du projet
+    prompt: R-11
+- path: .github/workflows/helm.yml
+  destination: split
+  target: null
+  prompt: R-06
+  note: 'Rendu et validation des charts : réutilisable dans armature, appelant dans le projet.'
+  parts:
+  - destination: armature
+    target: .github/workflows/reusable-helm.yml
+    content: workflow réutilisable
+  - destination: project
+    target: .github/workflows/helm.yml
+    content: 'appelant : charts du projet'
+    prompt: R-11
+- path: .github/workflows/image.yml
+  destination: split
+  target: null
+  prompt: R-07
+  note: 'Construction de l''image : réutilisable dans armature, appelant dans le projet.'
+  parts:
+  - destination: armature
+    target: .github/workflows/reusable-image.yml
+    content: workflow réutilisable
+  - destination: project
+    target: .github/workflows/image.yml
+    content: 'appelant : image du projet'
+    prompt: R-11
+- path: .gitignore
+  destination: split
+  target: null
+  prompt: R-07
+  note: Chaque dépôt garde les motifs qui le concernent.
+  parts:
+  - destination: tradestat
+    target: .gitignore
+    content: motifs Python, données, notebooks
+  - destination: armature
+    target: .gitignore
+    content: motifs Python et charts téléchargés
+  - destination: project
+    target: .gitignore
+    content: motifs Python, Kedro (config/local), charts téléchargés, site
+- path: CLAUDE.md
+  destination: tradestat
+  target: CLAUDE.md
+  prompt: R-09
+  note: Réécrit pour le paquet seul en R-09.
+- path: LICENSE
+  destination: split
+  target: null
+  prompt: R-07
+  note: Licence copiée telle quelle dans chaque dépôt.
+  parts:
+  - destination: &id001
+    - tradestat
+    - armature
+    - project
+    target: LICENSE
+    content: copie intégrale
+- path: README.md
+  destination: split
+  target: null
+  prompt: R-07
+  note: Chaque dépôt écrit son propre README à sa création ; celui-ci reste celui de tradestat.
+  parts:
+  - destination: tradestat
+    target: README.md
+    content: README réduit au paquet de méthodologie (R-09).
+  - destination: armature
+    target: README.md
+    content: README du socle, écrit en R-07.
+  - destination: project
+    target: README.md
+    content: README du projet, écrit en R-10.
+- path: REFACTORING_ARCHITECTURE.md
+  destination: project
+  target: docs/history/REFACTORING_ARCHITECTURE.md
+  prompt: K-18
+  note: 'Documentation du découpage : reste à la racine pendant le découpage, archivée dans docs/history/ du projet
+    en K-18.'
+- path: REFACTORING_PROMPTS.md
+  destination: project
+  target: docs/history/REFACTORING_PROMPTS.md
+  prompt: K-18
+  note: 'Documentation du découpage : reste à la racine pendant le découpage, archivée dans docs/history/ du projet
+    en K-18.'
+- path: config/base/argo.yml
+  destination: project
+  target: config/base/argo.yml
+  prompt: R-10
+- path: config/base/catalog.yml
+  destination: project
+  target: config/base/catalog.yml
+  prompt: R-10
+- path: config/base/credentials.yml
+  destination: project
+  target: config/base/credentials.yml
+  prompt: R-10
+- path: config/base/experiments.yml
+  destination: not-migrated
+  target: null
+  prompt: R-10
+  note: Expériences historiques des scripts ; les nœuds portent leurs propres tags.
+- path: config/base/mlflow.yml
+  destination: project
+  target: config/base/mlflow.yml
+  prompt: R-10
+- path: config/base/parameters_baci.yml
+  destination: project
+  target: config/base/parameters_baci.yml
+  prompt: R-10
+- path: config/base/parameters_comtrade.yml
+  destination: project
+  target: config/base/parameters_comtrade.yml
+  prompt: R-10
+- path: config/base/parameters_eurostat.yml
+  destination: project
+  target: config/base/parameters_eurostat.yml
+  prompt: R-10
+- path: config/base/parameters_maintenance.yml
+  destination: project
+  target: config/base/parameters_maintenance.yml
+  prompt: R-10
+- path: config/base/parameters_oecd.yml
+  destination: project
+  target: config/base/parameters_oecd.yml
+  prompt: R-10
+- path: config/base/parameters_runtime.yml
+  destination: project
+  target: config/base/parameters_runtime.yml
+  prompt: R-10
+- path: config/base/parameters_serving.yml
+  destination: project
+  target: config/base/parameters_serving.yml
+  prompt: R-10
+- path: config/base/parameters_synthesis.yml
+  destination: project
+  target: config/base/parameters_synthesis.yml
+  prompt: R-10
+- path: config/base/parameters_tracking.yml
+  destination: project
+  target: config/base/parameters_tracking.yml
+  prompt: R-10
+- path: config/base/parameters_vulnerabilities.yml
+  destination: project
+  target: config/base/parameters_vulnerabilities.yml
+  prompt: R-10
+- path: config/cloud/parameters_runtime.yml
+  destination: project
+  target: config/cloud/parameters_runtime.yml
+  prompt: R-10
+- path: config/demo/catalog.yml
+  destination: project
+  target: config/demo/catalog.yml
+  prompt: R-10
+  note: Environnement demo retiré en K-18.
+- path: config/demo/experiments.yml
+  destination: not-migrated
+  target: null
+  prompt: R-10
+  note: Expériences historiques des scripts ; les nœuds portent leurs propres tags.
+- path: config/demo/parameters_baci.yml
+  destination: project
+  target: config/demo/parameters_baci.yml
+  prompt: R-10
+  note: Environnement demo retiré en K-18.
+- path: config/demo/parameters_comtrade.yml
+  destination: project
+  target: config/demo/parameters_comtrade.yml
+  prompt: R-10
+  note: Environnement demo retiré en K-18.
+- path: config/demo/parameters_eurostat.yml
+  destination: project
+  target: config/demo/parameters_eurostat.yml
+  prompt: R-10
+  note: Environnement demo retiré en K-18.
+- path: config/demo/parameters_maintenance.yml
+  destination: project
+  target: config/demo/parameters_maintenance.yml
+  prompt: R-10
+  note: Environnement demo retiré en K-18.
+- path: config/demo/parameters_serving.yml
+  destination: project
+  target: config/demo/parameters_serving.yml
+  prompt: R-10
+  note: Environnement demo retiré en K-18.
+- path: config/demo/parameters_synthesis.yml
+  destination: project
+  target: config/demo/parameters_synthesis.yml
+  prompt: R-10
+  note: Environnement demo retiré en K-18.
+- path: config/demo/parameters_vulnerabilities.yml
+  destination: project
+  target: config/demo/parameters_vulnerabilities.yml
+  prompt: R-10
+  note: Environnement demo retiré en K-18.
+- path: config/local/.gitkeep
+  destination: project
+  target: config/local/.gitkeep
+  prompt: R-10
+- path: config/profiles/demo/synthetic.yaml
+  destination: not-migrated
+  target: null
+  prompt: R-10
+  note: Profil du monde fictif.
+- path: config/test/catalog.yml
+  destination: project
+  target: config/test/catalog.yml
+  prompt: R-10
+- path: config/test/credentials.yml
+  destination: project
+  target: config/test/credentials.yml
+  prompt: R-10
+- path: config/test/mlflow.yml
+  destination: project
+  target: config/test/mlflow.yml
+  prompt: R-10
+- path: config/test/parameters_baci.yml
+  destination: project
+  target: config/test/parameters_baci.yml
+  prompt: R-10
+- path: config/test/parameters_comtrade.yml
+  destination: project
+  target: config/test/parameters_comtrade.yml
+  prompt: R-10
+- path: config/test/parameters_eurostat.yml
+  destination: project
+  target: config/test/parameters_eurostat.yml
+  prompt: R-10
+- path: config/test/parameters_maintenance.yml
+  destination: project
+  target: config/test/parameters_maintenance.yml
+  prompt: R-10
+- path: config/test/parameters_runtime.yml
+  destination: project
+  target: config/test/parameters_runtime.yml
+  prompt: R-10
+- path: config/test/parameters_serving.yml
+  destination: project
+  target: config/test/parameters_serving.yml
+  prompt: R-10
+- path: config/test/parameters_synthesis.yml
+  destination: project
+  target: config/test/parameters_synthesis.yml
+  prompt: R-10
+- path: config/test/parameters_vulnerabilities.yml
+  destination: project
+  target: config/test/parameters_vulnerabilities.yml
+  prompt: R-10
+- path: docker/Dockerfile
+  destination: project
+  target: docker/Dockerfile
+  prompt: R-11
+  note: Modèle repris dans le template d'armature.
+- path: docs/architecture.md
+  destination: project
+  target: docs/architecture.md
+  prompt: R-11
+  note: Les pages de concepts génériques sont reprises dans le site d'armature (R-07).
+- path: docs/dashboards.md
+  destination: project
+  target: docs/dashboards.md
+  prompt: R-11
+- path: docs/exploitation.md
+  destination: project
+  target: docs/exploitation.md
+  prompt: R-11
+  note: Les pages de concepts génériques sont reprises dans le site d'armature (R-07).
+- path: docs/index.md
+  destination: project
+  target: docs/index.md
+  prompt: R-11
+- path: docs/pipeline.md
+  destination: project
+  target: docs/pipeline.md
+  prompt: R-11
+- path: docs/supervision.md
+  destination: project
+  target: docs/supervision.md
+  prompt: R-11
+  note: Les pages de concepts génériques sont reprises dans le site d'armature (R-07).
+- path: helm/README.md
+  destination: project
+  target: helm/README.md
+  prompt: R-06
+- path: helm/trade-analysis/.helmignore
+  destination: not-migrated
+  target: null
+  prompt: R-06
+  note: Chart parapluie remplacé par les Applications de platform ; préréglages répartis entre les deux charts du
+    projet.
+- path: helm/trade-analysis/Chart.lock
+  destination: not-migrated
+  target: null
+  prompt: R-06
+  note: Chart parapluie remplacé par les Applications de platform ; préréglages répartis entre les deux charts du
+    projet.
+- path: helm/trade-analysis/Chart.yaml
+  destination: not-migrated
+  target: null
+  prompt: R-06
+  note: Chart parapluie remplacé par les Applications de platform ; préréglages répartis entre les deux charts du
+    projet.
+- path: helm/trade-analysis/templates/NOTES.txt
+  destination: not-migrated
+  target: null
+  prompt: R-06
+  note: Chart parapluie remplacé par les Applications de platform ; préréglages répartis entre les deux charts du
+    projet.
+- path: helm/trade-analysis/values-demo.yaml
+  destination: not-migrated
+  target: null
+  prompt: R-06
+  note: Chart parapluie remplacé par les Applications de platform ; préréglages répartis entre les deux charts du
+    projet.
+- path: helm/trade-analysis/values-generic.yaml
+  destination: not-migrated
+  target: null
+  prompt: R-06
+  note: Chart parapluie remplacé par les Applications de platform ; préréglages répartis entre les deux charts du
+    projet.
+- path: helm/trade-analysis/values-onyxia.yaml
+  destination: not-migrated
+  target: null
+  prompt: R-06
+  note: Chart parapluie remplacé par les Applications de platform ; préréglages répartis entre les deux charts du
+    projet.
+- path: helm/trade-analysis/values.yaml
+  destination: not-migrated
+  target: null
+  prompt: R-06
+  note: Chart parapluie remplacé par les Applications de platform ; préréglages répartis entre les deux charts du
+    projet.
+- path: helm/trade-dashboard/.helmignore
+  destination: project
+  target: helm/trade-analysis-dashboard/.helmignore
+  prompt: R-06
+- path: helm/trade-dashboard/Chart.lock
+  destination: project
+  target: helm/trade-analysis-dashboard/Chart.lock
+  prompt: R-06
+- path: helm/trade-dashboard/Chart.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/Chart.yaml
+  prompt: R-06
+- path: helm/trade-dashboard/files/dashboard/charts/Echanges_avec_le_monde.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/charts/Echanges_avec_le_monde.yaml
+  prompt: R-06
+- path: helm/trade-dashboard/files/dashboard/charts/Echanges_avec_le_monde_des_pays.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/charts/Echanges_avec_le_monde_des_pays.yaml
+  prompt: R-06
+- path: helm/trade-dashboard/files/dashboard/charts/Evolution_dun_indicateur_de_vulnerabilite_des_pays.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/charts/Evolution_dun_indicateur_de_vulnerabilite_des_pays.yaml
+  prompt: R-06
+- path: helm/trade-dashboard/files/dashboard/charts/Evolution_dun_indicateur_de_vulnerabilite_des_produits.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/charts/Evolution_dun_indicateur_de_vulnerabilite_des_produits.yaml
+  prompt: R-06
+- path: helm/trade-dashboard/files/dashboard/charts/Par_pays_principaux_partenaires.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/charts/Par_pays_principaux_partenaires.yaml
+  prompt: R-06
+- path: helm/trade-dashboard/files/dashboard/charts/Par_pays_produits_classes.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/charts/Par_pays_produits_classes.yaml
+  prompt: R-06
+- path: helm/trade-dashboard/files/dashboard/charts/Par_produit_flux_entre_pays_de_lUE_et_partenaires.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/charts/Par_produit_flux_entre_pays_de_lUE_et_partenaires.yaml
+  prompt: R-06
+- path: helm/trade-dashboard/files/dashboard/charts/Par_produit_pays_classes.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/charts/Par_produit_pays_classes.yaml
+  prompt: R-06
+- path: helm/trade-dashboard/files/dashboard/dashboards/Vulnerabilites.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/dashboards/Vulnerabilites.yaml
+  prompt: R-06
+- path: helm/trade-dashboard/files/dashboard/databases/serving.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/databases/serving.yaml
+  prompt: R-06
+- path: helm/trade-dashboard/files/dashboard/datasets/serving/cell_scores.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/cell_scores.yaml
+  prompt: R-06
+- path: helm/trade-dashboard/files/dashboard/datasets/serving/metric_series_by_product.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/metric_series_by_product.yaml
+  prompt: R-06
+- path: helm/trade-dashboard/files/dashboard/datasets/serving/metric_series_by_reporter.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/metric_series_by_reporter.yaml
+  prompt: R-06
+- path: helm/trade-dashboard/files/dashboard/datasets/serving/partner_flows_by_product.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/partner_flows_by_product.yaml
+  prompt: R-06
+- path: helm/trade-dashboard/files/dashboard/datasets/serving/partners_by_reporter.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/partners_by_reporter.yaml
+  prompt: R-06
+- path: helm/trade-dashboard/files/dashboard/datasets/serving/series_options.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/series_options.yaml
+  prompt: R-06
+- path: helm/trade-dashboard/files/dashboard/datasets/serving/trade_series_by_product.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/trade_series_by_product.yaml
+  prompt: R-06
+- path: helm/trade-dashboard/files/dashboard/datasets/serving/trade_series_by_reporter.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/trade_series_by_reporter.yaml
+  prompt: R-06
+- path: helm/trade-dashboard/files/dashboard/metadata.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/metadata.yaml
+  prompt: R-06
+- path: helm/trade-dashboard/files/import_dashboard.py
+  destination: project
+  target: helm/trade-analysis-dashboard/files/import_dashboard.py
+  prompt: R-06
+- path: helm/trade-dashboard/files/superset_bundle.py
+  destination: project
+  target: helm/trade-analysis-dashboard/files/superset_bundle.py
+  prompt: R-06
+- path: helm/trade-dashboard/files/superset_serving.py
+  destination: project
+  target: helm/trade-analysis-dashboard/files/superset_serving.py
+  prompt: R-06
+- path: helm/trade-dashboard/templates/NOTES.txt
+  destination: project
+  target: helm/trade-analysis-dashboard/templates/NOTES.txt
+  prompt: R-06
+- path: helm/trade-dashboard/templates/_helpers.tpl
+  destination: project
+  target: helm/trade-analysis-dashboard/templates/_helpers.tpl
+  prompt: R-06
+- path: helm/trade-dashboard/templates/configmap-dashboard.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/templates/configmap-dashboard.yaml
+  prompt: R-06
+- path: helm/trade-dashboard/templates/configmap-serving.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/templates/configmap-serving.yaml
+  prompt: R-06
+- path: helm/trade-dashboard/templates/job-import.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/templates/job-import.yaml
+  prompt: R-06
+- path: helm/trade-dashboard/templates/secret-credentials.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/templates/secret-credentials.yaml
+  prompt: R-06
+- path: helm/trade-dashboard/templates/tests/health.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/templates/tests/health.yaml
+  prompt: R-06
+- path: helm/trade-dashboard/values.schema.json
+  destination: project
+  target: helm/trade-analysis-dashboard/values.schema.json
+  prompt: R-06
+- path: helm/trade-dashboard/values.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/values.yaml
+  prompt: R-06
+- path: helm/trade-pipeline/.helmignore
+  destination: project
+  target: helm/trade-analysis-pipeline/.helmignore
+  prompt: R-06
+- path: helm/trade-pipeline/Chart.yaml
+  destination: project
+  target: helm/trade-analysis-pipeline/Chart.yaml
+  prompt: R-06
+  note: Chart backend mince du projet, appelant le chart bibliothèque.
+- path: helm/trade-pipeline/files/dag-cloud.yaml
+  destination: project
+  target: helm/trade-analysis-pipeline/files/dag-cloud.yaml
+  prompt: R-06
+- path: helm/trade-pipeline/files/dag-demo.yaml
+  destination: project
+  target: helm/trade-analysis-pipeline/files/dag-demo.yaml
+  prompt: R-06
+- path: helm/trade-pipeline/files/preflight.py
+  destination: armature
+  target: charts/armature-pipeline/files/preflight.py
+  prompt: R-06
+- path: helm/trade-pipeline/templates/NOTES.txt
+  destination: armature
+  target: charts/armature-pipeline/templates/NOTES.txt
+  prompt: R-06
+- path: helm/trade-pipeline/templates/_helpers.tpl
+  destination: armature
+  target: charts/armature-pipeline/templates/_helpers.tpl
+  prompt: R-06
+- path: helm/trade-pipeline/templates/cronworkflows.yaml
+  destination: armature
+  target: charts/armature-pipeline/templates/cronworkflows.yaml
+  prompt: R-06
+- path: helm/trade-pipeline/templates/secrets.yaml
+  destination: armature
+  target: charts/armature-pipeline/templates/secrets.yaml
+  prompt: R-06
+- path: helm/trade-pipeline/templates/serviceaccount.yaml
+  destination: armature
+  target: charts/armature-pipeline/templates/serviceaccount.yaml
+  prompt: R-06
+- path: helm/trade-pipeline/templates/tests/preflight.yaml
+  destination: armature
+  target: charts/armature-pipeline/templates/tests/preflight.yaml
+  prompt: R-06
+- path: helm/trade-pipeline/templates/workflowtemplate.yaml
+  destination: armature
+  target: charts/armature-pipeline/templates/workflowtemplate.yaml
+  prompt: R-06
+  note: Chart bibliothèque backend.
+- path: helm/trade-pipeline/values.schema.json
+  destination: armature
+  target: charts/armature-pipeline/values.schema.json
+  prompt: R-06
+- path: helm/trade-pipeline/values.yaml
+  destination: project
+  target: helm/trade-analysis-pipeline/values.yaml
+  prompt: R-06
+- path: kedro_pipeline/__init__.py
+  destination: project
+  target: trade_analysis/__init__.py
+  prompt: R-10
+- path: kedro_pipeline/__main__.py
+  destination: project
+  target: trade_analysis/__main__.py
+  prompt: R-10
+  note: Point d'entrée des pods ; module de la commande renommé (trade_analysis) à la création du dépôt.
+- path: kedro_pipeline/cli.py
+  destination: split
+  target: null
+  prompt: R-04
+  note: 'Commande run des pods et groupe de commandes d''administration (config-check, render-argo, docs-config)
+    : armature/kedro/cli.py (fabrique make_cli). Le groupe `trade` et ses liaisons au projet : projet (trade_analysis/cli.py).'
+  parts:
+  - destination: project
+    target: trade_analysis/cli.py
+    symbols:
+    - trade
+  - destination: armature
+    target: armature/kedro/cli.py
+    rest: true
+- path: kedro_pipeline/config.py
+  destination: split
+  target: null
+  prompt: R-04
+  note: 'Chargement de la configuration, résolveurs (environnement, racine de test, variables de suivi), nom d''expérience
+    et cibles actives : armature/kedro/config.py. Millésimes de nomenclature et macros SQL de classification : projet
+    (trade_analysis/config.py).'
+  parts:
+  - destination: project
+    target: trade_analysis/config.py
+    symbols:
+    - _sorted_vintages
+    - classification_of
+    - first_historical_year
+    - historical_vintages
+    - hs_vintage_of
+    - nomenclature_macros_sql
+    - product_code
+    - requested_vintages
+    - vintage_in_force
+  - destination: armature
+    target: armature/kedro/config.py
+    rest: true
+- path: kedro_pipeline/config_check.py
+  destination: split
+  target: null
+  prompt: R-04
+  note: 'Mécanisme de comparaison du catalogue aux attentes (catalog_mismatches, _designated) : armature. Attentes
+    propres au projet (expected_datasets et ses types) : projet.'
+  parts:
+  - destination: project
+    target: trade_analysis/config_check.py
+    symbols:
+    - ExpectedRegistry
+    - ExpectedServing
+    - _location
+    - expected_datasets
+  - destination: armature
+    target: armature/kedro/config_check.py
+    rest: true
+- path: kedro_pipeline/deploy/__init__.py
+  destination: armature
+  target: armature/deploy/__init__.py
+  prompt: R-04
+- path: kedro_pipeline/deploy/config.py
+  destination: armature
+  target: armature/deploy/config.py
+  prompt: R-04
+- path: kedro_pipeline/deploy/render.py
+  destination: armature
+  target: armature/deploy/render.py
+  prompt: R-04
+  note: Fichier de sortie et labels paramétrés.
+- path: kedro_pipeline/docs_config.py
+  destination: armature
+  target: armature/kedro/docs_config.py
+  prompt: R-04
+- path: kedro_pipeline/hooks.py
+  destination: armature
+  target: armature/kedro/hooks.py
+  prompt: R-04
+  note: RunHooks paramétrable ; TradeRunHooks disparaît (paramètres du projet passés par ses réglages).
+- path: kedro_pipeline/io/__init__.py
+  destination: armature
+  target: armature/__init__.py
+  prompt: R-03
+  note: 'Façade des entrées-sorties : tous les noms réexportés partent dans armature.'
+- path: kedro_pipeline/io/cursors.py
+  destination: armature
+  target: armature/ducklake/cursors.py
+  prompt: R-03
+- path: kedro_pipeline/io/datasets.py
+  destination: split
+  target: null
+  prompt: R-04
+  note: 'Datasets Kedro génériques (tables DuckLake, registre de fraîcheur, catalogue de service, catalogues et
+    fabriques de clients) : armature/kedro/datasets.py. Le cache des tables de correspondance UNSD (ConcordanceCache,
+    ConcordanceCacheDataset) est une notion du commerce : projet.'
+  parts:
+  - destination: project
+    target: trade_analysis/io/datasets.py
+    symbols:
+    - ConcordanceCache
+    - ConcordanceCacheDataset
+  - destination: armature
+    target: armature/kedro/datasets.py
+    rest: true
+- path: kedro_pipeline/io/download_report.py
+  destination: armature
+  target: armature/steps/downloads.py
+  prompt: R-03
+- path: kedro_pipeline/io/ducklake.py
+  destination: armature
+  target: armature/ducklake/
+  prompt: R-03
+  note: Réparti entre location.py, connector.py et table.py ; exemples de docstrings neutralisés.
+- path: kedro_pipeline/io/freshness.py
+  destination: armature
+  target: armature/freshness/
+  prompt: R-03
+  note: Réparti entre registry.py, fingerprint.py, force.py et decision.py.
+- path: kedro_pipeline/io/maintenance.py
+  destination: armature
+  target: armature/ducklake/maintenance.py
+  prompt: R-03
+- path: kedro_pipeline/io/mlflow_datasets.py
+  destination: armature
+  target: armature/kedro/mlflow_datasets.py
+  prompt: R-04
+- path: kedro_pipeline/io/registry_views.py
+  destination: project
+  target: trade_analysis/io/registry_views.py
+  prompt: R-10
+  note: 'Vues des registres par unité reporter × produit : propres au commerce.'
+- path: kedro_pipeline/io/serving.py
+  destination: armature
+  target: armature/serving/catalog.py
+  prompt: R-03
+- path: kedro_pipeline/io/tracking.py
+  destination: split
+  target: null
+  prompt: R-03
+  note: 'Publication des rapports et des échecs, traqueurs d''unité et clôture des runs périmés : armature (tracking/publish.py).
+    vintage_step (étape MLflow d''un millésime) et flow_run_metrics (métriques par sens de flux) sont propres au
+    commerce : projet.'
+  parts:
+  - destination: project
+    target: trade_analysis/reporting/metrics.py
+    symbols:
+    - _VINTAGE_LABEL
+    - flow_run_metrics
+    - vintage_step
+  - destination: armature
+    target: armature/tracking/publish.py
+    rest: true
+- path: kedro_pipeline/methodology.lock
+  destination: project
+  target: trade_analysis/methodology.lock
+  prompt: R-10
+  note: Verrou de méthodologie du projet ; aucune revision ne change.
+- path: kedro_pipeline/methodology.py
+  destination: split
+  target: null
+  prompt: R-02
+  note: 'Mécanisme du verrou (empreinte d''AST, lecture et écriture du lock, revisions, commande lock) : armature/methodology.py,
+    sources déclarées par nom de module. Déclarations des sources de la méthodologie : projet (trade_analysis/methodology_sources.py).'
+  parts:
+  - destination: project
+    target: trade_analysis/methodology_sources.py
+    symbols:
+    - METHODOLOGY_SOURCES
+    - _AGGREGATION
+    - _NETWORK_METRICS
+    - _NETWORK_SHARED
+    - _PARTNER_METRICS
+    - _VULNERABILITY_SHARED
+  - destination: armature
+    target: armature/methodology.py
+    rest: true
+- path: kedro_pipeline/mlflow_hook.py
+  destination: armature
+  target: armature/kedro/mlflow_hook.py
+  prompt: R-04
+- path: kedro_pipeline/parallel.py
+  destination: armature
+  target: armature/parallel.py
+  prompt: R-03
+- path: kedro_pipeline/pipeline_registry.py
+  destination: project
+  target: trade_analysis/pipeline_registry.py
+  prompt: R-10
+- path: kedro_pipeline/pipelines/__init__.py
+  destination: project
+  target: trade_analysis/pipelines/__init__.py
+  prompt: R-10
+- path: kedro_pipeline/pipelines/_common.py
+  destination: armature
+  target: armature/kedro/nodes.py
+  prompt: R-04
+  note: Cadences paramétrées.
+- path: kedro_pipeline/pipelines/baci/__init__.py
+  destination: project
+  target: trade_analysis/pipelines/baci/__init__.py
+  prompt: R-10
+- path: kedro_pipeline/pipelines/baci/nodes.py
+  destination: project
+  target: trade_analysis/pipelines/baci/nodes.py
+  prompt: R-10
+- path: kedro_pipeline/pipelines/baci/pipeline.py
+  destination: project
+  target: trade_analysis/pipelines/baci/pipeline.py
+  prompt: R-10
+- path: kedro_pipeline/pipelines/downloads/__init__.py
+  destination: project
+  target: trade_analysis/pipelines/downloads/__init__.py
+  prompt: R-10
+- path: kedro_pipeline/pipelines/downloads/nodes.py
+  destination: project
+  target: trade_analysis/pipelines/downloads/nodes.py
+  prompt: R-10
+- path: kedro_pipeline/pipelines/downloads/pipeline.py
+  destination: project
+  target: trade_analysis/pipelines/downloads/pipeline.py
+  prompt: R-10
+- path: kedro_pipeline/pipelines/maintenance/__init__.py
+  destination: armature
+  target: armature/kedro/pipelines/maintenance.py
+  prompt: R-04
+  note: Fabrique du pipeline de maintenance.
+- path: kedro_pipeline/pipelines/maintenance/nodes.py
+  destination: armature
+  target: armature/kedro/pipelines/maintenance.py
+  prompt: R-04
+- path: kedro_pipeline/pipelines/maintenance/pipeline.py
+  destination: armature
+  target: armature/kedro/pipelines/maintenance.py
+  prompt: R-04
+- path: kedro_pipeline/pipelines/serving/__init__.py
+  destination: project
+  target: trade_analysis/pipelines/serving/__init__.py
+  prompt: R-10
+- path: kedro_pipeline/pipelines/serving/nodes.py
+  destination: project
+  target: trade_analysis/pipelines/serving/nodes.py
+  prompt: R-10
+- path: kedro_pipeline/pipelines/serving/pipeline.py
+  destination: project
+  target: trade_analysis/pipelines/serving/pipeline.py
+  prompt: R-10
+- path: kedro_pipeline/pipelines/synthesis/__init__.py
+  destination: project
+  target: trade_analysis/pipelines/synthesis/__init__.py
+  prompt: R-10
+- path: kedro_pipeline/pipelines/synthesis/nodes.py
+  destination: project
+  target: trade_analysis/pipelines/synthesis/nodes.py
+  prompt: R-10
+- path: kedro_pipeline/pipelines/synthesis/pipeline.py
+  destination: project
+  target: trade_analysis/pipelines/synthesis/pipeline.py
+  prompt: R-10
+- path: kedro_pipeline/pipelines/vulnerabilities/__init__.py
+  destination: project
+  target: trade_analysis/pipelines/vulnerabilities/__init__.py
+  prompt: R-10
+- path: kedro_pipeline/pipelines/vulnerabilities/nodes.py
+  destination: project
+  target: trade_analysis/pipelines/vulnerabilities/nodes.py
+  prompt: R-10
+- path: kedro_pipeline/pipelines/vulnerabilities/pipeline.py
+  destination: project
+  target: trade_analysis/pipelines/vulnerabilities/pipeline.py
+  prompt: R-10
+- path: kedro_pipeline/settings.py
+  destination: project
+  target: trade_analysis/settings.py
+  prompt: R-10
+  note: Réglages du projet, construits par armature.kedro.project_settings à partir de R-04.
+- path: kedro_pipeline/steps/__init__.py
+  destination: project
+  target: trade_analysis/steps/__init__.py
+  prompt: R-10
+- path: kedro_pipeline/steps/_config.py
+  destination: project
+  target: trade_analysis/steps/_config.py
+  prompt: R-10
+- path: kedro_pipeline/steps/baci.py
+  destination: project
+  target: trade_analysis/steps/baci.py
+  prompt: R-10
+- path: kedro_pipeline/steps/coherence.py
+  destination: project
+  target: trade_analysis/steps/coherence.py
+  prompt: R-10
+- path: kedro_pipeline/steps/coverage.py
+  destination: project
+  target: trade_analysis/steps/coverage.py
+  prompt: R-10
+- path: kedro_pipeline/steps/downloads.py
+  destination: split
+  target: null
+  prompt: R-05
+  note: 'Exécution générique d''un téléchargement statflows (plan, durée maximale, publication de la référence,
+    audit, métriques de requêtes, rapport) : armature/steps/downloads.py, avec un registre de planificateurs injecté.
+    Planificateurs Comtrade et Comext (codelists, requêtes, clés de partition) : projet.'
+  parts:
+  - destination: project
+    target: trade_analysis/steps/downloads.py
+    symbols:
+    - T
+    - _PERIODS_KEY
+    - _PERIODS_ORDERS
+    - _PLANNERS
+    - _PRODUCT_DIM
+    - _SOURCE_LABELS
+    - _comtrade_dimension_values
+    - _ordered_codes
+    - _plan_comtrade
+    - _plan_eurostat
+    - build_comtrade_queries
+    - build_eurostat_queries
+    - cap_queries
+    - comtrade_shard_key
+    - eurostat_shard_key
+    - fetch_comtrade_codelist
+    - fetch_eurostat_codelist
+    - plan_comtrade_queries
+    - resolve_periods
+  - destination: armature
+    target: armature/steps/downloads.py
+    rest: true
+- path: kedro_pipeline/steps/maintenance.py
+  destination: armature
+  target: armature/steps/maintenance.py
+  prompt: R-03
+- path: kedro_pipeline/steps/network.py
+  destination: project
+  target: trade_analysis/steps/network.py
+  prompt: R-10
+- path: kedro_pipeline/steps/partners.py
+  destination: project
+  target: trade_analysis/steps/partners.py
+  prompt: R-10
+- path: kedro_pipeline/steps/reference.py
+  destination: project
+  target: trade_analysis/steps/reference.py
+  prompt: R-10
+- path: kedro_pipeline/steps/result.py
+  destination: armature
+  target: armature/steps/result.py
+  prompt: R-03
+- path: kedro_pipeline/steps/serving.py
+  destination: split
+  target: null
+  prompt: R-05
+  note: 'Rendu des requêtes, contexte, spécifications de tables, métriques de qualité et publication : armature/steps/serving.py.
+    Sources du projet et fragments SQL (pivot de synthèse, incertitude des rangs, libellés, prédicats partenaires)
+    : projet.'
+  parts:
+  - destination: project
+    target: trade_analysis/steps/serving.py
+    symbols:
+    - _LEVELS
+    - _REFERENCE_OF
+    - flow_label_sql
+    - individual_partner_sql
+    - norm_columns_sql
+    - product_level_label_sql
+    - rank_uncertainty_sql
+    - source_tables
+    - synthesis_pivot_sql
+    - total_partner_sql
+  - destination: armature
+    target: armature/steps/serving.py
+    rest: true
+- path: kedro_pipeline/steps/synthesis.py
+  destination: project
+  target: trade_analysis/steps/synthesis.py
+  prompt: R-10
+- path: kedro_pipeline/synthetic/__init__.py
+  destination: not-migrated
+  target: null
+  prompt: R-10
+  note: 'Monde fictif de démonstration : conservé au tag pre-split uniquement.'
+- path: kedro_pipeline/synthetic/comext.py
+  destination: not-migrated
+  target: null
+  prompt: R-10
+  note: 'Monde fictif de démonstration : conservé au tag pre-split uniquement.'
+- path: kedro_pipeline/synthetic/comtrade.py
+  destination: not-migrated
+  target: null
+  prompt: R-10
+  note: 'Monde fictif de démonstration : conservé au tag pre-split uniquement.'
+- path: kedro_pipeline/synthetic/io.py
+  destination: not-migrated
+  target: null
+  prompt: R-10
+  note: 'Monde fictif de démonstration : conservé au tag pre-split uniquement.'
+- path: kedro_pipeline/synthetic/world.py
+  destination: not-migrated
+  target: null
+  prompt: R-10
+  note: 'Monde fictif de démonstration : conservé au tag pre-split uniquement.'
+- path: kubernetes/examples/configmap.yaml
+  destination: not-migrated
+  target: null
+  prompt: R-10
+  note: Manifestes de transition, remplacés par les charts et platform.
+- path: kubernetes/examples/workflow.yaml
+  destination: not-migrated
+  target: null
+  prompt: R-10
+  note: Manifestes de transition, remplacés par les charts et platform.
+- path: kubernetes/transition/README.md
+  destination: not-migrated
+  target: null
+  prompt: R-10
+  note: Manifestes de transition, remplacés par les charts et platform.
+- path: kubernetes/transition/cronworkflow.yaml
+  destination: not-migrated
+  target: null
+  prompt: R-10
+  note: Manifestes de transition, remplacés par les charts et platform.
+- path: kubernetes/transition/workflowtemplate.yaml
+  destination: not-migrated
+  target: null
+  prompt: R-10
+  note: Manifestes de transition, remplacés par les charts et platform.
+- path: mkdocs.yml
+  destination: project
+  target: mkdocs.yml
+  prompt: R-11
+- path: notebooks/0 - Téléchargement des données.ipynb
+  destination: tradestat
+  target: notebooks/0 - Téléchargement des données.ipynb
+  prompt: R-09
+- path: notebooks/XX - BACI processing.ipynb
+  destination: tradestat
+  target: notebooks/XX - BACI processing.ipynb
+  prompt: R-09
+- path: notebooks/XX - Test orchestration eurostat.ipynb
+  destination: tradestat
+  target: notebooks/XX - Test orchestration eurostat.ipynb
+  prompt: R-09
+- path: notebooks/XX - Trade vulnerabilities.ipynb
+  destination: tradestat
+  target: notebooks/XX - Trade vulnerabilities.ipynb
+  prompt: R-09
+- path: notebooks/XX - Téléchargement des données eurostat.ipynb
+  destination: tradestat
+  target: notebooks/XX - Téléchargement des données eurostat.ipynb
+  prompt: R-09
+- path: pyproject.toml
+  destination: split
+  target: null
+  prompt: R-07
+  note: 'Chaque dépôt a son propre pyproject : roue tradestat sans orchestration, roue armature, projet Kedro.'
+  parts:
+  - destination: tradestat
+    target: pyproject.toml
+    content: roue tradestat seule, dépendances de méthodologie, pytest
+  - destination: armature
+    target: pyproject.toml
+    content: roue armature, dépendances Kedro / MLflow / argo-kedro / statflows
+  - destination: project
+    target: pyproject.toml
+    content: projet Kedro (source_dir), dépendances tradestat et armature, marqueurs de tests
+- path: refactoring/baseline.md
+  destination: project
+  target: refactoring/baseline.md
+  prompt: R-10
+  note: Outillage et rapports du découpage, archivés avec le projet.
+- path: refactoring/check_manifest.py
+  destination: project
+  target: refactoring/check_manifest.py
+  prompt: R-10
+  note: Outillage et rapports du découpage, archivés avec le projet.
+- path: refactoring/coupling-report.md
+  destination: project
+  target: refactoring/coupling-report.md
+  prompt: R-10
+  note: Outillage et rapports du découpage, archivés avec le projet.
+- path: refactoring/split-manifest.yml
+  destination: project
+  target: refactoring/split-manifest.yml
+  prompt: R-10
+  note: Outillage et rapports du découpage, archivés avec le projet.
+- path: refactoring/untracked.md
+  destination: project
+  target: refactoring/untracked.md
+  prompt: R-10
+  note: Outillage et rapports du découpage, archivés avec le projet.
+- path: refactoring/update_golden.py
+  destination: project
+  target: refactoring/update_golden.py
+  prompt: R-10
+  note: Outillage et rapports du découpage, archivés avec le projet.
+- path: scripts/_run_report.py
+  destination: not-migrated
+  target: null
+  prompt: R-10
+  note: 'Script historique : conservé au tag pre-split ; ses tests sont réécrits sur les fonctions d''étape.'
+- path: scripts/complete_synthetic_comext.py
+  destination: not-migrated
+  target: null
+  prompt: R-10
+  note: 'Script historique : conservé au tag pre-split ; ses tests sont réécrits sur les fonctions d''étape.'
+- path: scripts/compute_network_vulnerabilities.py
+  destination: not-migrated
+  target: null
+  prompt: R-10
+  note: 'Script historique : conservé au tag pre-split ; ses tests sont réécrits sur les fonctions d''étape.'
+- path: scripts/compute_synthesis_coherence.py
+  destination: not-migrated
+  target: null
+  prompt: R-10
+  note: 'Script historique : conservé au tag pre-split ; ses tests sont réécrits sur les fonctions d''étape.'
+- path: scripts/compute_synthetic_scores.py
+  destination: not-migrated
+  target: null
+  prompt: R-10
+  note: 'Script historique : conservé au tag pre-split ; ses tests sont réécrits sur les fonctions d''étape.'
+- path: scripts/compute_trade_vulnerabilities.py
+  destination: not-migrated
+  target: null
+  prompt: R-10
+  note: 'Script historique : conservé au tag pre-split ; ses tests sont réécrits sur les fonctions d''étape.'
+- path: scripts/download_comtrade.py
+  destination: not-migrated
+  target: null
+  prompt: R-10
+  note: 'Script historique : conservé au tag pre-split ; ses tests sont réécrits sur les fonctions d''étape.'
+- path: scripts/download_eurostat_comext.py
+  destination: not-migrated
+  target: null
+  prompt: R-10
+  note: 'Script historique : conservé au tag pre-split ; ses tests sont réécrits sur les fonctions d''étape.'
+- path: scripts/invalidate_freshness.py
+  destination: not-migrated
+  target: null
+  prompt: R-10
+  note: Devient la commande d'administration invalidate-freshness d'armature (R-04) ; le script n'est pas migré.
+- path: scripts/process_baci_hs.py
+  destination: not-migrated
+  target: null
+  prompt: R-10
+  note: 'Script historique : conservé au tag pre-split ; ses tests sont réécrits sur les fonctions d''étape.'
+- path: scripts/publish_serving.py
+  destination: not-migrated
+  target: null
+  prompt: R-10
+  note: 'Script historique : conservé au tag pre-split ; ses tests sont réécrits sur les fonctions d''étape.'
+- path: scripts/seed_synthetic_comtrade.py
+  destination: not-migrated
+  target: null
+  prompt: R-10
+  note: 'Script historique : conservé au tag pre-split ; ses tests sont réécrits sur les fonctions d''étape.'
+- path: superset/README.md
+  destination: project
+  target: superset/README.md
+  prompt: R-10
+- path: superset/vulnerabilites/charts/Echanges_avec_le_monde.yaml
+  destination: project
+  target: superset/vulnerabilites/charts/Echanges_avec_le_monde.yaml
+  prompt: R-10
+- path: superset/vulnerabilites/charts/Echanges_avec_le_monde_des_pays.yaml
+  destination: project
+  target: superset/vulnerabilites/charts/Echanges_avec_le_monde_des_pays.yaml
+  prompt: R-10
+- path: superset/vulnerabilites/charts/Evolution_dun_indicateur_de_vulnerabilite_des_pays.yaml
+  destination: project
+  target: superset/vulnerabilites/charts/Evolution_dun_indicateur_de_vulnerabilite_des_pays.yaml
+  prompt: R-10
+- path: superset/vulnerabilites/charts/Evolution_dun_indicateur_de_vulnerabilite_des_produits.yaml
+  destination: project
+  target: superset/vulnerabilites/charts/Evolution_dun_indicateur_de_vulnerabilite_des_produits.yaml
+  prompt: R-10
+- path: superset/vulnerabilites/charts/Par_pays_principaux_partenaires.yaml
+  destination: project
+  target: superset/vulnerabilites/charts/Par_pays_principaux_partenaires.yaml
+  prompt: R-10
+- path: superset/vulnerabilites/charts/Par_pays_produits_classes.yaml
+  destination: project
+  target: superset/vulnerabilites/charts/Par_pays_produits_classes.yaml
+  prompt: R-10
+- path: superset/vulnerabilites/charts/Par_produit_flux_entre_pays_de_lUE_et_partenaires.yaml
+  destination: project
+  target: superset/vulnerabilites/charts/Par_produit_flux_entre_pays_de_lUE_et_partenaires.yaml
+  prompt: R-10
+- path: superset/vulnerabilites/charts/Par_produit_pays_classes.yaml
+  destination: project
+  target: superset/vulnerabilites/charts/Par_produit_pays_classes.yaml
+  prompt: R-10
+- path: superset/vulnerabilites/dashboards/Vulnerabilites.yaml
+  destination: project
+  target: superset/vulnerabilites/dashboards/Vulnerabilites.yaml
+  prompt: R-10
+- path: superset/vulnerabilites/databases/serving.yaml
+  destination: project
+  target: superset/vulnerabilites/databases/serving.yaml
+  prompt: R-10
+- path: superset/vulnerabilites/datasets/serving/cell_scores.yaml
+  destination: project
+  target: superset/vulnerabilites/datasets/serving/cell_scores.yaml
+  prompt: R-10
+- path: superset/vulnerabilites/datasets/serving/metric_series_by_product.yaml
+  destination: project
+  target: superset/vulnerabilites/datasets/serving/metric_series_by_product.yaml
+  prompt: R-10
+- path: superset/vulnerabilites/datasets/serving/metric_series_by_reporter.yaml
+  destination: project
+  target: superset/vulnerabilites/datasets/serving/metric_series_by_reporter.yaml
+  prompt: R-10
+- path: superset/vulnerabilites/datasets/serving/partner_flows_by_product.yaml
+  destination: project
+  target: superset/vulnerabilites/datasets/serving/partner_flows_by_product.yaml
+  prompt: R-10
+- path: superset/vulnerabilites/datasets/serving/partners_by_reporter.yaml
+  destination: project
+  target: superset/vulnerabilites/datasets/serving/partners_by_reporter.yaml
+  prompt: R-10
+- path: superset/vulnerabilites/datasets/serving/series_options.yaml
+  destination: project
+  target: superset/vulnerabilites/datasets/serving/series_options.yaml
+  prompt: R-10
+- path: superset/vulnerabilites/datasets/serving/trade_series_by_product.yaml
+  destination: project
+  target: superset/vulnerabilites/datasets/serving/trade_series_by_product.yaml
+  prompt: R-10
+- path: superset/vulnerabilites/datasets/serving/trade_series_by_reporter.yaml
+  destination: project
+  target: superset/vulnerabilites/datasets/serving/trade_series_by_reporter.yaml
+  prompt: R-10
+- path: superset/vulnerabilites/metadata.yaml
+  destination: project
+  target: superset/vulnerabilites/metadata.yaml
+  prompt: R-10
+- path: tests/aggregation/__init__.py
+  destination: tradestat
+  target: tests/aggregation/__init__.py
+  prompt: null
+- path: tests/aggregation/conftest.py
+  destination: tradestat
+  target: tests/aggregation/conftest.py
+  prompt: null
+- path: tests/aggregation/test_coherence.py
+  destination: tradestat
+  target: tests/aggregation/test_coherence.py
+  prompt: null
+- path: tests/aggregation/test_diagnostics.py
+  destination: tradestat
+  target: tests/aggregation/test_diagnostics.py
+  prompt: null
+- path: tests/aggregation/test_estimators.py
+  destination: tradestat
+  target: tests/aggregation/test_estimators.py
+  prompt: null
+- path: tests/aggregation/test_functions.py
+  destination: tradestat
+  target: tests/aggregation/test_functions.py
+  prompt: null
+- path: tests/aggregation/test_methods.py
+  destination: tradestat
+  target: tests/aggregation/test_methods.py
+  prompt: null
+- path: tests/aggregation/test_optimal_transport.py
+  destination: tradestat
+  target: tests/aggregation/test_optimal_transport.py
+  prompt: null
+- path: tests/aggregation/test_pareto.py
+  destination: tradestat
+  target: tests/aggregation/test_pareto.py
+  prompt: null
+- path: tests/aggregation/test_preprocessing.py
+  destination: tradestat
+  target: tests/aggregation/test_preprocessing.py
+  prompt: null
+- path: tests/aggregation/test_runner.py
+  destination: tradestat
+  target: tests/aggregation/test_runner.py
+  prompt: null
+- path: tests/aggregation/test_synthesis.py
+  destination: tradestat
+  target: tests/aggregation/test_synthesis.py
+  prompt: null
+- path: tests/aggregation/test_synthesis_incremental.py
+  destination: tradestat
+  target: tests/aggregation/test_synthesis_incremental.py
+  prompt: null
+- path: tests/aggregation/test_weights.py
+  destination: tradestat
+  target: tests/aggregation/test_weights.py
+  prompt: null
+- path: tests/baci_synthetic.py
+  destination: split
+  target: null
+  prompt: R-09
+  note: 'Données de test de BACI (et non le monde fictif) : copiées dans tradestat (passes BACI) et dans le projet
+    (étapes BACI).'
+  parts:
+  - destination:
+    - tradestat
+    - project
+    target: tests/baci_synthetic.py
+    rest: true
+- path: tests/conftest.py
+  destination: split
+  target: null
+  prompt: R-07
+  note: 'Réparti fixture par fixture. S3 simulé (BUCKET, aws_env, s3_bucket, s3_client) : copié dans les trois dépôts.
+    Jeux tabulaires (sample_*) : tradestat. Connexion DuckLake temporaire et fabrique de connecteurs fichiers :
+    armature et projet. Sources factices de la synthèse (données de test des étapes, pas le monde fictif) et couche
+    de service : projet. Monde fictif (synthetic_*) : non migré. La désactivation de la télémétrie Kedro est recopiée
+    dans armature et le projet.'
+  parts:
+  - destination: *id001
+    target: tests/conftest.py
+    symbols:
+    - BUCKET
+    - aws_env
+    - s3_bucket
+    - s3_client
+  - destination: tradestat
+    target: tests/conftest.py
+    symbols:
+    - sample_df
+    - sample_xls_path
+    - sample_xlsx_path
+  - destination:
+    - armature
+    - project
+    target: tests/conftest.py
+    symbols:
+    - ducklake_conn
+    - file_connector_factory
+    prompt: R-07
+  - destination: project
+    target: tests/conftest.py
+    symbols:
+    - REPO_ROOT
+    - SERVING_AGGREGATES
+    - SERVING_METHODS
+    - SERVING_NETWORK_EXPORT_SHIFT
+    - SERVING_NETWORK_HHI
+    - SERVING_PARTNERS
+    - SERVING_PRODUCTS
+    - SERVING_QUANTITY_FACTOR
+    - SERVING_REPORTERS
+    - SERVING_YEARS
+    - SERVING_ZERO_QUANTITY_CELL
+    - SYNTHESIS_N_PRODUCTS
+    - SYNTHESIS_PERIODS
+    - SYNTHESIS_REPORTERS
+    - ServingWorld
+    - SynthesisSources
+    - _SERVING_KEYS
+    - _serving_frames
+    - _synthesis_products
+    - build_serving_world
+    - serving_configs
+    - serving_world
+    - synthesis_source_tables
+    prompt: R-10
+  - destination: not-migrated
+    target: null
+    symbols:
+    - SYNTHETIC_COUNTRIES
+    - synthetic_reference
+    - synthetic_section
+    - synthetic_world
+    prompt: R-10
+- path: tests/deploy/__init__.py
+  destination: armature
+  target: tests/deploy/__init__.py
+  prompt: R-04
+- path: tests/deploy/golden/toy/dag-toy.yaml
+  destination: armature
+  target: tests/deploy/golden/toy/dag-toy.yaml
+  prompt: R-04
+- path: tests/deploy/test_manifest_schema.py
+  destination: armature
+  target: tests/deploy/test_manifest_schema.py
+  prompt: R-06
+  note: Rendu du chart bibliothèque sur le DAG jouet.
+- path: tests/deploy/test_render_real.py
+  destination: project
+  target: tests/deploy/test_render_real.py
+  prompt: R-10
+- path: tests/deploy/test_render_toy.py
+  destination: armature
+  target: tests/deploy/test_render_toy.py
+  prompt: R-04
+- path: tests/deploy/test_run_command.py
+  destination: armature
+  target: tests/deploy/test_run_command.py
+  prompt: R-04
+- path: tests/deploy/toy.py
+  destination: armature
+  target: tests/deploy/toy.py
+  prompt: R-04
+- path: tests/golden/split/allowed_changes.yml
+  destination: project
+  target: tests/golden/split/allowed_changes.yml
+  prompt: R-10
+  note: Références de non-régression du découpage.
+- path: tests/golden/split/api-kedro_pipeline.json
+  destination: project
+  target: tests/golden/split/api-kedro_pipeline.json
+  prompt: R-10
+  note: Références de non-régression du découpage.
+- path: tests/golden/split/api-tradestat.json
+  destination: project
+  target: tests/golden/split/api-tradestat.json
+  prompt: R-10
+  note: Références de non-régression du découpage.
+- path: tests/golden/split/compute.py
+  destination: project
+  target: tests/golden/split/compute.py
+  prompt: R-10
+  note: Références de non-régression du découpage.
+- path: tests/golden/split/contract-cloud.json
+  destination: project
+  target: tests/golden/split/contract-cloud.json
+  prompt: R-10
+  note: Références de non-régression du découpage.
+- path: tests/golden/split/contract-demo.json
+  destination: project
+  target: tests/golden/split/contract-demo.json
+  prompt: R-10
+  note: Références de non-régression du découpage.
+- path: tests/golden/split/contract-test.json
+  destination: project
+  target: tests/golden/split/contract-test.json
+  prompt: R-10
+  note: Références de non-régression du découpage.
+- path: tests/golden/split/dag-cloud.yaml
+  destination: project
+  target: tests/golden/split/dag-cloud.yaml
+  prompt: R-10
+  note: Références de non-régression du découpage.
+- path: tests/golden/split/dag-demo.yaml
+  destination: project
+  target: tests/golden/split/dag-demo.yaml
+  prompt: R-10
+  note: Références de non-régression du découpage.
+- path: tests/golden/split/datasets-cloud.json
+  destination: project
+  target: tests/golden/split/datasets-cloud.json
+  prompt: R-10
+  note: Références de non-régression du découpage.
+- path: tests/golden/split/datasets-demo.json
+  destination: project
+  target: tests/golden/split/datasets-demo.json
+  prompt: R-10
+  note: Références de non-régression du découpage.
+- path: tests/golden/split/datasets-test.json
+  destination: project
+  target: tests/golden/split/datasets-test.json
+  prompt: R-10
+  note: Références de non-régression du découpage.
+- path: tests/golden/split/fingerprints-cloud.json
+  destination: project
+  target: tests/golden/split/fingerprints-cloud.json
+  prompt: R-10
+  note: Références de non-régression du découpage.
+- path: tests/golden/split/fingerprints-demo.json
+  destination: project
+  target: tests/golden/split/fingerprints-demo.json
+  prompt: R-10
+  note: Références de non-régression du découpage.
+- path: tests/golden/split/fingerprints-test.json
+  destination: project
+  target: tests/golden/split/fingerprints-test.json
+  prompt: R-10
+  note: Références de non-régression du découpage.
+- path: tests/golden/split/k8s-generic-cloud.yaml
+  destination: project
+  target: tests/golden/split/k8s-generic-cloud.yaml
+  prompt: R-10
+  note: Références de non-régression du découpage.
+- path: tests/golden/split/k8s-onyxia-cloud.yaml
+  destination: project
+  target: tests/golden/split/k8s-onyxia-cloud.yaml
+  prompt: R-10
+  note: Références de non-régression du découpage.
+- path: tests/golden/split/k8s-onyxia-demo.yaml
+  destination: project
+  target: tests/golden/split/k8s-onyxia-demo.yaml
+  prompt: R-10
+  note: Références de non-régression du découpage.
+- path: tests/golden/split/serving-cloud.sql
+  destination: project
+  target: tests/golden/split/serving-cloud.sql
+  prompt: R-10
+  note: Références de non-régression du découpage.
+- path: tests/golden/split/serving-demo.sql
+  destination: project
+  target: tests/golden/split/serving-demo.sql
+  prompt: R-10
+  note: Références de non-régression du découpage.
+- path: tests/golden/split/serving-test.sql
+  destination: project
+  target: tests/golden/split/serving-test.sql
+  prompt: R-10
+  note: Références de non-régression du découpage.
+- path: tests/pipeline/fakes.py
+  destination: project
+  target: tests/pipeline/fakes.py
+  prompt: R-10
+  note: 'Faux clients bâtis sur le monde fictif (non migré) : à réécrire sans lui en R-10.'
+- path: tests/pipeline/test_kedro_mlflow_run.py
+  destination: project
+  target: tests/pipeline/test_kedro_mlflow_run.py
+  prompt: R-10
+- path: tests/pipeline/test_kedro_run.py
+  destination: project
+  target: tests/pipeline/test_kedro_run.py
+  prompt: R-10
+- path: tests/pipeline/test_maintenance_slow.py
+  destination: split
+  target: null
+  prompt: R-07
+  note: 'Scindé test par test selon le code testé : armature (2 test(s)); project (2 test(s)). Les fonctions d''aide
+    et fixtures locales sont copiées dans chaque dépôt qui en a besoin.'
+  parts:
+  - destination: armature
+    target: tests/pipeline/test_maintenance_slow.py
+    symbols:
+    - test_the_node_runs_the_whole_step_on_the_file_catalogs
+    - test_two_hundred_upserts_are_compacted_expired_and_idempotent
+    prompt: R-07
+  - destination: project
+    target: tests/pipeline/test_maintenance_slow.py
+    symbols:
+    - test_partitioning_is_applied_once_and_leaves_the_existing_files
+    - test_serving_catalog_storage_is_bounded_after_successive_full_publications
+    prompt: R-10
+  - destination:
+    - armature
+    - project
+    target: tests/pipeline/test_maintenance_slow.py
+    rest: true
+- path: tests/pipeline/test_maintenance_step.py
+  destination: armature
+  target: tests/pipeline/test_maintenance_step.py
+  prompt: R-03
+- path: tests/pipeline/test_node_plumbing.py
+  destination: armature
+  target: tests/pipeline/test_node_plumbing.py
+  prompt: R-04
+- path: tests/pipeline/test_node_reporting.py
+  destination: split
+  target: null
+  prompt: R-07
+  note: 'Scindé test par test selon le code testé : armature (7 test(s)); project (3 test(s)). Les fonctions d''aide
+    et fixtures locales sont copiées dans chaque dépôt qui en a besoin.'
+  parts:
+  - destination: armature
+    target: tests/pipeline/test_node_reporting.py
+    symbols:
+    - test_an_idle_node_is_reported_without_configured_checks
+    - test_mlflow_configuration_reads_only_tracking_variables
+    - test_query_metrics_split_http_and_rate_limiter_sections
+    - test_stream_sends_every_query_in_batches_and_flushes_the_remainder
+    - test_the_report_is_published_after_the_registries_and_before_the_failure
+    - test_unit_runs_are_checked_one_by_one
+    - test_unit_runs_log_into_the_node_run_at_the_vintage_step
+    prompt: R-07
+  - destination: project
+    target: tests/pipeline/test_node_reporting.py
+    symbols:
+    - test_every_baci_report_field_lands_in_a_pd13_section
+    - test_every_reporting_node_reads_the_tracking_parameters
+    - test_stale_run_experiments_are_the_experiments_of_the_nodes
+    prompt: R-10
+  - destination:
+    - armature
+    - project
+    target: tests/pipeline/test_node_reporting.py
+    rest: true
+- path: tests/pipeline/test_pipelines.py
+  destination: project
+  target: tests/pipeline/test_pipelines.py
+  prompt: R-10
+- path: tests/pipeline/test_step_result.py
+  destination: armature
+  target: tests/pipeline/test_step_result.py
+  prompt: R-03
+- path: tests/pipeline/test_steps_coverage.py
+  destination: project
+  target: tests/pipeline/test_steps_coverage.py
+  prompt: R-10
+- path: tests/pipeline/test_steps_partners.py
+  destination: project
+  target: tests/pipeline/test_steps_partners.py
+  prompt: R-10
+- path: tests/pipeline/test_steps_synthesis.py
+  destination: project
+  target: tests/pipeline/test_steps_synthesis.py
+  prompt: R-10
+- path: tests/sqlite_catalog.py
+  destination: project
+  target: tests/sqlite_catalog.py
+  prompt: R-10
+  note: Catalogue SQLite des tests d'étapes du projet (ses quatre utilisateurs sont des tests du projet).
+- path: tests/test_baci_completeness.py
+  destination: project
+  target: tests/test_baci_completeness.py
+  prompt: R-10
+- path: tests/test_baci_passes.py
+  destination: tradestat
+  target: tests/test_baci_passes.py
+  prompt: null
+- path: tests/test_baci_steps.py
+  destination: project
+  target: tests/test_baci_steps.py
+  prompt: R-10
+- path: tests/test_baci_streaming.py
+  destination: tradestat
+  target: tests/test_baci_streaming.py
+  prompt: null
+- path: tests/test_catalog_parameters_consistency.py
+  destination: project
+  target: tests/test_catalog_parameters_consistency.py
+  prompt: R-10
+- path: tests/test_chart_files.py
+  destination: project
+  target: tests/test_chart_files.py
+  prompt: R-10
+- path: tests/test_config_profiles.py
+  destination: project
+  target: tests/test_config_profiles.py
+  prompt: R-10
+  note: Les tests du périmètre demo disparaissent en K-18.
+- path: tests/test_cursors.py
+  destination: split
+  target: null
+  prompt: R-07
+  note: 'Scindé test par test selon le code testé : armature (3 test(s)); project (3 test(s)). Les fonctions d''aide
+    et fixtures locales sont copiées dans chaque dépôt qui en a besoin.'
+  parts:
+  - destination: armature
+    target: tests/test_cursors.py
+    symbols:
+    - test_cursor_fingerprint_depends_on_the_join_conditions
+    - test_mark_rule_compares_snapshots_then_dates
+    - test_pending_units_are_planned_until_recorded
+    prompt: R-07
+  - destination: project
+    target: tests/test_cursors.py
+    symbols:
+    - test_cursor_lifecycle
+    - test_expired_snapshots_fall_back_to_a_full_recomputation
+    - test_registry_view_exposes_data_modification_marks
+    prompt: R-10
+  - destination:
+    - armature
+    - project
+    target: tests/test_cursors.py
+    rest: true
+- path: tests/test_docs_config.py
+  destination: armature
+  target: tests/test_docs_config.py
+  prompt: R-07
+  note: Tous ses tests visent le même dépôt.
+- path: tests/test_download_helpers.py
+  destination: armature
+  target: tests/test_download_helpers.py
+  prompt: R-05
+  note: Teste run_download (statflows), exécuté par l'étape générique de téléchargement.
+- path: tests/test_download_ordering.py
+  destination: project
+  target: tests/test_download_ordering.py
+  prompt: R-10
+- path: tests/test_download_report.py
+  destination: armature
+  target: tests/test_download_report.py
+  prompt: R-03
+- path: tests/test_ducklake_table.py
+  destination: armature
+  target: tests/test_ducklake_table.py
+  prompt: R-03
+- path: tests/test_freshness.py
+  destination: armature
+  target: tests/test_freshness.py
+  prompt: R-03
+- path: tests/test_freshness_steps.py
+  destination: project
+  target: tests/test_freshness_steps.py
+  prompt: R-10
+- path: tests/test_invalidate_freshness.py
+  destination: armature
+  target: tests/test_invalidate_freshness.py
+  prompt: R-04
+  note: Réécrit sur la commande invalidate-freshness d'armature (R-04).
+- path: tests/test_io_maintenance.py
+  destination: armature
+  target: tests/test_io_maintenance.py
+  prompt: R-03
+- path: tests/test_kedro_config.py
+  destination: project
+  target: tests/test_kedro_config.py
+  prompt: R-10
+  note: Tous ses tests visent le même dépôt.
+- path: tests/test_kedro_datasets.py
+  destination: armature
+  target: tests/test_kedro_datasets.py
+  prompt: R-04
+- path: tests/test_kedro_parameters.py
+  destination: split
+  target: null
+  prompt: R-07
+  note: 'Scindé test par test selon le code testé : armature (8 test(s)); project (3 test(s)). Les fonctions d''aide
+    et fixtures locales sont copiées dans chaque dépôt qui en a besoin.'
+  parts:
+  - destination: armature
+    target: tests/test_kedro_parameters.py
+    symbols:
+    - test_credentials_are_resolved_from_the_environment
+    - test_demo_merge_is_recursive_and_replaces_lists
+    - test_environment_defaults_to_kedro_env_then_local
+    - test_every_parameter_file_has_a_single_root_key
+    - test_experiment_names
+    - test_experiment_variable_takes_precedence
+    - test_loaded_parameters_are_independent_copies
+    - test_local_and_cloud_environments_equal_base_today
+    prompt: R-07
+  - destination: project
+    target: tests/test_kedro_parameters.py
+    symbols:
+    - test_oc_env_is_refused_in_parameters
+    - test_script_loaders_read_parameters_or_the_given_file
+    - test_tracking_config_falls_back_to_an_empty_report
+    prompt: R-10
+  - destination:
+    - armature
+    - project
+    target: tests/test_kedro_parameters.py
+    rest: true
+- path: tests/test_kedro_pipeline_ducklake.py
+  destination: armature
+  target: tests/test_kedro_pipeline_ducklake.py
+  prompt: R-03
+- path: tests/test_kedro_project.py
+  destination: project
+  target: tests/test_kedro_project.py
+  prompt: R-10
+- path: tests/test_kedro_without_secrets.py
+  destination: project
+  target: tests/test_kedro_without_secrets.py
+  prompt: R-10
+- path: tests/test_methodology_lock.py
+  destination: split
+  target: null
+  prompt: R-07
+  note: 'Scindé test par test selon le code testé : armature (4 test(s)); project (2 test(s)). Les fonctions d''aide
+    et fixtures locales sont copiées dans chaque dépôt qui en a besoin.'
+  parts:
+  - destination: armature
+    target: tests/test_methodology_lock.py
+    symbols:
+    - test_bump_and_accept
+    - test_code_hash_depends_on_every_source
+    - test_hash_ignores_comments_docstrings_and_layout
+    - test_lock_is_up_to_date
+    prompt: R-07
+  - destination: project
+    target: tests/test_methodology_lock.py
+    symbols:
+    - test_every_declared_source_exists
+    - test_revision_enters_the_fingerprints_only_when_positive
+    prompt: R-10
+  - destination:
+    - armature
+    - project
+    target: tests/test_methodology_lock.py
+    rest: true
+- path: tests/test_methodology_params.py
+  destination: tradestat
+  target: tests/test_methodology_params.py
+  prompt: null
+- path: tests/test_optional_ducklake.py
+  destination: tradestat
+  target: tests/test_optional_ducklake.py
+  prompt: null
+  note: Teste l'import de statflows sans dt-ducklake-manager, comme le fait tradestat.
+- path: tests/test_parallel.py
+  destination: armature
+  target: tests/test_parallel.py
+  prompt: R-03
+- path: tests/test_partners_decision.py
+  destination: project
+  target: tests/test_partners_decision.py
+  prompt: R-10
+- path: tests/test_publish_serving_script.py
+  destination: project
+  target: tests/test_publish_serving_script.py
+  prompt: R-10
+- path: tests/test_reference.py
+  destination: project
+  target: tests/test_reference.py
+  prompt: R-10
+- path: tests/test_registry_views.py
+  destination: project
+  target: tests/test_registry_views.py
+  prompt: R-10
+- path: tests/test_scripts_coherence.py
+  destination: project
+  target: tests/test_scripts_coherence.py
+  prompt: R-10
+  note: 'Test d''un script historique : réécrit sur les fonctions d''étape, mêmes assertions.'
+- path: tests/test_scripts_coherence_e2e.py
+  destination: project
+  target: tests/test_scripts_coherence_e2e.py
+  prompt: R-10
+  note: 'Test d''un script historique : réécrit sur les fonctions d''étape, mêmes assertions.'
+- path: tests/test_scripts_network_parallel_e2e.py
+  destination: project
+  target: tests/test_scripts_network_parallel_e2e.py
+  prompt: R-10
+  note: 'Test d''un script historique : réécrit sur les fonctions d''étape, mêmes assertions.'
+- path: tests/test_scripts_partners_e2e.py
+  destination: project
+  target: tests/test_scripts_partners_e2e.py
+  prompt: R-10
+  note: 'Test d''un script historique : réécrit sur les fonctions d''étape, mêmes assertions.'
+- path: tests/test_scripts_synthesis.py
+  destination: project
+  target: tests/test_scripts_synthesis.py
+  prompt: R-10
+  note: 'Test d''un script historique : réécrit sur les fonctions d''étape, mêmes assertions.'
+- path: tests/test_scripts_synthesis_e2e.py
+  destination: project
+  target: tests/test_scripts_synthesis_e2e.py
+  prompt: R-10
+  note: 'Test d''un script historique : réécrit sur les fonctions d''étape, mêmes assertions.'
+- path: tests/test_scripts_synthesis_incremental_e2e.py
+  destination: project
+  target: tests/test_scripts_synthesis_incremental_e2e.py
+  prompt: R-10
+  note: 'Test d''un script historique : réécrit sur les fonctions d''étape, mêmes assertions.'
+- path: tests/test_scripts_synthesis_parallel_e2e.py
+  destination: project
+  target: tests/test_scripts_synthesis_parallel_e2e.py
+  prompt: R-10
+  note: 'Test d''un script historique : réécrit sur les fonctions d''étape, mêmes assertions.'
+- path: tests/test_serving_catalog.py
+  destination: project
+  target: tests/test_serving_catalog.py
+  prompt: R-10
+  note: Tous ses tests visent le même dépôt.
+- path: tests/test_serving_queries.py
+  destination: project
+  target: tests/test_serving_queries.py
+  prompt: R-10
+- path: tests/test_split_golden.py
+  destination: project
+  target: tests/test_split_golden.py
+  prompt: R-10
+- path: tests/test_split_manifest.py
+  destination: project
+  target: tests/test_split_manifest.py
+  prompt: R-10
+- path: tests/test_statflows_options.py
+  destination: split
+  target: null
+  prompt: R-07
+  note: 'Scindé test par test selon le code testé : armature (5 test(s)); project (7 test(s)). Les fonctions d''aide
+    et fixtures locales sont copiées dans chaque dépôt qui en a besoin.'
+  parts:
+  - destination: armature
+    target: tests/test_statflows_options.py
+    symbols:
+    - test_buffering_defaults_reproduce_unbuffered_behaviour
+    - test_buffering_run_id_comes_from_workflow_id
+    - test_compute_write_options_with_workflow_id
+    - test_compute_write_options_without_workflow_id
+    - test_shard_registry_requires_a_shard_key
+    prompt: R-07
+  - destination: project
+    target: tests/test_statflows_options.py
+    symbols:
+    - test_buffering_block_in_every_download_config
+    - test_comtrade_shard_key_is_the_year
+    - test_config_translates_to_statflows_arguments
+    - test_eurostat_shard_key_is_the_reporter
+    - test_shard_registry_false_drops_the_key
+    - test_write_dataframe_adds_new_metric_column
+    - test_write_dataframe_without_options_rejects_new_column
+    prompt: R-10
+  - destination:
+    - armature
+    - project
+    target: tests/test_statflows_options.py
+    rest: true
+- path: tests/test_storage2_loader_saver.py
+  destination: tradestat
+  target: tests/test_storage2_loader_saver.py
+  prompt: null
+- path: tests/test_storage2_tables.py
+  destination: armature
+  target: tests/test_storage2_tables.py
+  prompt: R-03
+  note: Teste l'écriture DuckLake de statflows telle qu'armature la consomme.
+- path: tests/test_storage_loader_saver.py
+  destination: armature
+  target: tests/test_storage_loader_saver.py
+  prompt: R-03
+  note: Teste les registres JSON de statflows tels qu'armature les consomme.
+- path: tests/test_superset_bundle.py
+  destination: project
+  target: tests/test_superset_bundle.py
+  prompt: R-10
+- path: tests/test_synthesis_cursors_e2e.py
+  destination: project
+  target: tests/test_synthesis_cursors_e2e.py
+  prompt: R-10
+- path: tests/test_synthesis_planning.py
+  destination: project
+  target: tests/test_synthesis_planning.py
+  prompt: R-10
+- path: tests/test_synthetic_comext.py
+  destination: not-migrated
+  target: null
+  prompt: R-10
+  note: Tests du monde fictif.
+- path: tests/test_synthetic_comtrade.py
+  destination: not-migrated
+  target: null
+  prompt: R-10
+  note: Tests du monde fictif.
+- path: tests/test_synthetic_download_e2e.py
+  destination: not-migrated
+  target: null
+  prompt: R-10
+  note: Tests du monde fictif.
+- path: tests/test_synthetic_ducklake.py
+  destination: not-migrated
+  target: null
+  prompt: R-10
+  note: Tests du monde fictif.
+- path: tests/test_synthetic_isolation.py
+  destination: not-migrated
+  target: null
+  prompt: R-10
+  note: Tests du monde fictif.
+- path: tests/test_synthetic_world.py
+  destination: not-migrated
+  target: null
+  prompt: R-10
+  note: Tests du monde fictif.
+- path: tests/test_write_compaction.py
+  destination: split
+  target: null
+  prompt: R-07
+  note: 'Garde-fou sur les écritures DuckLake sans compaction à la volée : une copie par dépôt, chacune sur ses
+    propres sources (armature et projet) ; inutile dans tradestat, qui n''écrit pas dans DuckLake.'
+  parts:
+  - destination:
+    - armature
+    - project
+    target: tests/test_write_compaction.py
+    rest: true
+- path: tests/tracking/__init__.py
+  destination: armature
+  target: tests/tracking/__init__.py
+  prompt: R-02
+- path: tests/tracking/conftest.py
+  destination: armature
+  target: tests/tracking/conftest.py
+  prompt: R-02
+  note: Fixtures MLflow des tests de suivi ; copiées dans le projet si besoin.
+- path: tests/tracking/golden/ps31_example.md
+  destination: armature
+  target: tests/tracking/golden/ps31_example.md
+  prompt: R-02
+  note: Référence du rendu Markdown du rapport.
+- path: tests/tracking/test_active_run_tracking.py
+  destination: armature
+  target: tests/tracking/test_active_run_tracking.py
+  prompt: R-04
+- path: tests/tracking/test_base_tracking.py
+  destination: split
+  target: null
+  prompt: R-07
+  note: 'Scindé test par test selon le code testé : tradestat (3 test(s)); armature (5 test(s)). Les fonctions d''aide
+    et fixtures locales sont copiées dans chaque dépôt qui en a besoin.'
+  parts:
+  - destination: tradestat
+    target: tests/tracking/test_base_tracking.py
+    symbols:
+    - test_flatten_metrics_default_separator_is_unchanged
+    - test_flatten_metrics_slash_separator_groups_by_section
+    - test_null_tracker_accepts_log_text
+  - destination: armature
+    target: tests/tracking/test_base_tracking.py
+    symbols:
+    - test_capturing_tracker_remembers_and_forwards
+    - test_capturing_tracker_without_inner_is_a_recorder_and_never_swallows
+    - test_mlflow_tracker_ends_the_run_failed_when_an_exception_crosses_it
+    - test_mlflow_tracker_log_text_and_failure_is_a_warning
+    - test_rekey_metrics_replaces_dots_only
+    prompt: R-07
+  - destination:
+    - tradestat
+    - armature
+    target: tests/tracking/test_base_tracking.py
+    rest: true
+- path: tests/tracking/test_checks_target_emitted_metrics.py
+  destination: project
+  target: tests/tracking/test_checks_target_emitted_metrics.py
+  prompt: R-10
+  note: 'Utilise le monde fictif (non migré) et les scripts : à réécrire en R-10.'
+- path: tests/tracking/test_process_baci_hs_e2e.py
+  destination: project
+  target: tests/tracking/test_process_baci_hs_e2e.py
+  prompt: R-10
+  note: 'Test d''un script historique : réécrit sur les fonctions d''étape, mêmes assertions.'
+- path: tests/tracking/test_publish_run_report.py
+  destination: split
+  target: null
+  prompt: R-07
+  note: 'Scindé test par test selon le code testé : armature (9 test(s)); project (1 test(s)). Les fonctions d''aide
+    et fixtures locales sont copiées dans chaque dépôt qui en a besoin.'
+  parts:
+  - destination: armature
+    target: tests/tracking/test_publish_run_report.py
+    symbols:
+    - test_a_broken_tracker_only_warns
+    - test_a_report_that_cannot_render_is_a_warning_and_the_rest_is_still_published
+    - test_description_of_maximal_length_is_accepted_by_the_store
+    - test_failures_csv_only_when_a_unit_failed
+    - test_options_control_html_and_description_length
+    - test_publish_on_a_local_mlflow_file_store
+    - test_publish_on_a_recording_tracker
+    - test_run_metrics_and_peak_memory
+    - test_workflow_id_falls_back_to_the_environment
+    prompt: R-07
+  - destination: project
+    target: tests/tracking/test_publish_run_report.py
+    symbols:
+    - TestScriptGlue
+    prompt: R-10
+  - destination:
+    - armature
+    - project
+    target: tests/tracking/test_publish_run_report.py
+    rest: true
+- path: tests/tracking/test_report_checks.py
+  destination: armature
+  target: tests/tracking/test_report_checks.py
+  prompt: R-02
+- path: tests/tracking/test_report_html.py
+  destination: split
+  target: null
+  prompt: R-07
+  note: 'Scindé test par test selon le code testé : armature (5 test(s)); project (2 test(s)). Les fonctions d''aide
+    et fixtures locales sont copiées dans chaque dépôt qui en a besoin.'
+  parts:
+  - destination: armature
+    target: tests/tracking/test_report_html.py
+    symbols:
+    - test_page_is_self_contained_and_lists_verdict_checks_and_key_figures
+    - test_plotly_js_is_embedded_once_by_the_first_figure
+    - test_tables_are_truncated_to_max_table_rows
+    - test_text_is_html_escaped
+    - test_unknown_plotly_js_mode_is_rejected
+    prompt: R-07
+  - destination: project
+    target: tests/tracking/test_report_html.py
+    symbols:
+    - test_with_plotly_the_baci_sections_carry_real_figures
+    - test_without_plotly_sections_keep_their_tables_but_lose_their_figures
+    prompt: R-10
+  - destination:
+    - armature
+    - project
+    target: tests/tracking/test_report_html.py
+    rest: true
+- path: tests/tracking/test_report_markdown.py
+  destination: armature
+  target: tests/tracking/test_report_markdown.py
+  prompt: R-02
+- path: tests/tracking/test_scripts_report_e2e.py
+  destination: project
+  target: tests/tracking/test_scripts_report_e2e.py
+  prompt: R-10
+  note: 'Test d''un script historique : réécrit sur les fonctions d''étape, mêmes assertions.'
+- path: tests/vulnerabilities/__init__.py
+  destination: tradestat
+  target: tests/vulnerabilities/__init__.py
+  prompt: null
+- path: tests/vulnerabilities/fixtures.py
+  destination: tradestat
+  target: tests/vulnerabilities/fixtures.py
+  prompt: null
+- path: tests/vulnerabilities/golden/network_import.csv
+  destination: tradestat
+  target: tests/vulnerabilities/golden/network_import.csv
+  prompt: null
+- path: tests/vulnerabilities/golden/network_transposed.csv
+  destination: tradestat
+  target: tests/vulnerabilities/golden/network_transposed.csv
+  prompt: null
+- path: tests/vulnerabilities/golden/partners.csv
+  destination: tradestat
+  target: tests/vulnerabilities/golden/partners.csv
+  prompt: null
+- path: tests/vulnerabilities/test_flow_framework.py
+  destination: tradestat
+  target: tests/vulnerabilities/test_flow_framework.py
+  prompt: null
+- path: tests/vulnerabilities/test_network_flows.py
+  destination: tradestat
+  target: tests/vulnerabilities/test_network_flows.py
+  prompt: null
+- path: tests/vulnerabilities/test_partner_flows.py
+  destination: tradestat
+  target: tests/vulnerabilities/test_partner_flows.py
+  prompt: null
+- path: tests/vulnerabilities/test_partner_vintages.py
+  destination: split
+  target: null
+  prompt: R-10
+  note: 'Scindé test par test selon le code testé : tradestat (1 test(s)); project (9 test(s)). Les fonctions d''aide
+    et fixtures locales sont copiées dans chaque dépôt qui en a besoin.'
+  parts:
+  - destination: tradestat
+    target: tests/vulnerabilities/test_partner_vintages.py
+    symbols:
+    - test_harmonize_partner_flows_matches_hs_harmonizer_on_baci_like_data
+  - destination: project
+    target: tests/vulnerabilities/test_partner_vintages.py
+    symbols:
+    - test_annotation_columns
+    - test_conversion_preimage_and_historical_units
+    - test_historical_fingerprint_follows_the_correspondence_table
+    - test_in_force_classification_marks_cn_codes
+    - test_individual_partners_never_exceed_world_after_conversion
+    - test_merged_codes_go_whole_to_the_designated_target
+    - test_mixed_periods_convert_each_from_its_own_vintage
+    - test_rows_in_force_are_the_identity_conversion
+    - test_split_code_sums_exactly_and_stable_code_is_unchanged
+    prompt: R-10
+  - destination:
+    - tradestat
+    - project
+    target: tests/vulnerabilities/test_partner_vintages.py
+    rest: true
+- path: tools/api_snapshot.py
+  destination: tradestat
+  target: tools/api_snapshot.py
+  prompt: R-09
+  note: Garde-fou de l'API publique ; les références du découpage l'appellent aussi.
+- path: tools/build_docs.sh
+  destination: armature
+  target: armature/docs_site/build.py
+  prompt: R-07
+  note: Devient la commande `armature docs build`.
+- path: tools/superset_bundle.py
+  destination: project
+  target: tools/superset_bundle.py
+  prompt: R-10
+  note: Outillage du frontend.
+- path: tools/sync_chart_files.py
+  destination: project
+  target: tools/sync_chart_files.py
+  prompt: R-06
+  note: Outillage du frontend.
+- path: tradestat/__init__.py
+  destination: tradestat
+  target: tradestat/__init__.py
+  prompt: null
+- path: tradestat/storage/__init__.py
+  destination: tradestat
+  target: tradestat/storage/__init__.py
+  prompt: null
+- path: tradestat/storage/loader.py
+  destination: tradestat
+  target: tradestat/storage/loader.py
+  prompt: null
+- path: tradestat/storage/local/__init__.py
+  destination: tradestat
+  target: tradestat/storage/local/__init__.py
+  prompt: null
+- path: tradestat/storage/local/loader.py
+  destination: tradestat
+  target: tradestat/storage/local/loader.py
+  prompt: null
+- path: tradestat/storage/local/saver.py
+  destination: tradestat
+  target: tradestat/storage/local/saver.py
+  prompt: null
+- path: tradestat/storage/s3/__init__.py
+  destination: tradestat
+  target: tradestat/storage/s3/__init__.py
+  prompt: null
+- path: tradestat/storage/s3/loader.py
+  destination: tradestat
+  target: tradestat/storage/s3/loader.py
+  prompt: null
+- path: tradestat/storage/s3/saver.py
+  destination: tradestat
+  target: tradestat/storage/s3/saver.py
+  prompt: null
+- path: tradestat/storage/saver.py
+  destination: tradestat
+  target: tradestat/storage/saver.py
+  prompt: null
+- path: tradestat/tracking/__init__.py
+  destination: split
+  target: null
+  prompt: R-02
+  note: Façade du paquet de suivi. Les cinq noms conservés sont exposés par le module tradestat/tracking.py ; les
+    autres réexports (traqueurs de capture, MLflow) le sont par armature/tracking/__init__.py.
+  parts:
+  - destination: tradestat
+    target: tradestat/tracking.py
+    symbols:
+    - NULL_TRACKER
+    - NullTracker
+    - RunTracker
+    - flatten_metrics
+    - run_params
+  - destination: armature
+    target: armature/tracking/__init__.py
+    rest: true
+- path: tradestat/tracking/base.py
+  destination: split
+  target: null
+  prompt: R-02
+  note: 'Le protocole minimal reste dans tradestat (module tradestat/tracking.py) : RunTracker, NullTracker, NULL_TRACKER,
+    flatten_metrics, run_params, avec leurs dépendances privées (MetricSeries, _walk, _clean_key, flatten_params
+    et les constantes de nettoyage des clés), copiées si armature en a aussi besoin. Les traqueurs de capture et
+    d''enregistrement, ArtifactCollector, log_metrics_series et rekey_metrics partent dans armature/tracking/base.py,
+    avec un protocole RunTracker structurellement identique.'
+  parts:
+  - destination: tradestat
+    target: tradestat/tracking.py
+    symbols:
+    - MetricSeries
+    - NULL_TRACKER
+    - NullTracker
+    - RunTracker
+    - _FORBIDDEN_KEY_CHARS
+    - _MAX_PARAM_LENGTH
+    - _clean_key
+    - _walk
+    - flatten_metrics
+    - flatten_params
+    - logger
+    - run_params
+  - destination: armature
+    target: armature/tracking/base.py
+    rest: true
+- path: tradestat/tracking/figures.py
+  destination: project
+  target: trade_analysis/reporting/figures.py
+  prompt: R-02
+  note: Figures et sections propres aux étapes du commerce ; déclarées au registre de sections du rapport.
+- path: tradestat/tracking/mlflow.py
+  destination: armature
+  target: armature/tracking/mlflow.py
+  prompt: R-02
+- path: tradestat/tracking/report.py
+  destination: armature
+  target: armature/tracking/report.py
+  prompt: R-02
+  note: Moteur de rapport pur ; le registre des sections par étape est injecté (armature/tracking/sections.py).
+- path: tradestat/trade/__init__.py
+  destination: tradestat
+  target: tradestat/trade/__init__.py
+  prompt: null
+- path: tradestat/trade/aggregation/__init__.py
+  destination: tradestat
+  target: tradestat/trade/aggregation/__init__.py
+  prompt: null
+- path: tradestat/trade/aggregation/base.py
+  destination: tradestat
+  target: tradestat/trade/aggregation/base.py
+  prompt: null
+- path: tradestat/trade/aggregation/coherence.py
+  destination: tradestat
+  target: tradestat/trade/aggregation/coherence.py
+  prompt: null
+- path: tradestat/trade/aggregation/diagnostics.py
+  destination: tradestat
+  target: tradestat/trade/aggregation/diagnostics.py
+  prompt: null
+- path: tradestat/trade/aggregation/estimators.py
+  destination: tradestat
+  target: tradestat/trade/aggregation/estimators.py
+  prompt: null
+- path: tradestat/trade/aggregation/functions.py
+  destination: tradestat
+  target: tradestat/trade/aggregation/functions.py
+  prompt: null
+- path: tradestat/trade/aggregation/methods.py
+  destination: tradestat
+  target: tradestat/trade/aggregation/methods.py
+  prompt: null
+- path: tradestat/trade/aggregation/optimal_transport.py
+  destination: tradestat
+  target: tradestat/trade/aggregation/optimal_transport.py
+  prompt: null
+- path: tradestat/trade/aggregation/pareto.py
+  destination: tradestat
+  target: tradestat/trade/aggregation/pareto.py
+  prompt: null
+- path: tradestat/trade/aggregation/preprocessing.py
+  destination: tradestat
+  target: tradestat/trade/aggregation/preprocessing.py
+  prompt: null
+- path: tradestat/trade/aggregation/runner.py
+  destination: tradestat
+  target: tradestat/trade/aggregation/runner.py
+  prompt: null
+- path: tradestat/trade/aggregation/synthesis.py
+  destination: tradestat
+  target: tradestat/trade/aggregation/synthesis.py
+  prompt: null
+- path: tradestat/trade/aggregation/weights.py
+  destination: tradestat
+  target: tradestat/trade/aggregation/weights.py
+  prompt: null
+- path: tradestat/trade/methodology.py
+  destination: tradestat
+  target: tradestat/trade/methodology.py
+  prompt: null
+- path: tradestat/trade/processing/__init__.py
+  destination: tradestat
+  target: tradestat/trade/processing/__init__.py
+  prompt: null
+- path: tradestat/trade/processing/aggregation.py
+  destination: tradestat
+  target: tradestat/trade/processing/aggregation.py
+  prompt: null
+- path: tradestat/trade/processing/baci.py
+  destination: tradestat
+  target: tradestat/trade/processing/baci.py
+  prompt: null
+- path: tradestat/trade/processing/classification.py
+  destination: tradestat
+  target: tradestat/trade/processing/classification.py
+  prompt: null
+- path: tradestat/trade/processing/streaming.py
+  destination: tradestat
+  target: tradestat/trade/processing/streaming.py
+  prompt: null
+- path: tradestat/trade/vulnerabilities/__init__.py
+  destination: tradestat
+  target: tradestat/trade/vulnerabilities/__init__.py
+  prompt: null
+- path: tradestat/trade/vulnerabilities/base.py
+  destination: tradestat
+  target: tradestat/trade/vulnerabilities/base.py
+  prompt: null
+- path: tradestat/trade/vulnerabilities/diagnostics.py
+  destination: tradestat
+  target: tradestat/trade/vulnerabilities/diagnostics.py
+  prompt: null
+- path: tradestat/trade/vulnerabilities/graph.py
+  destination: tradestat
+  target: tradestat/trade/vulnerabilities/graph.py
+  prompt: null
+- path: tradestat/trade/vulnerabilities/metrics.py
+  destination: tradestat
+  target: tradestat/trade/vulnerabilities/metrics.py
+  prompt: null
+- path: tradestat/trade/vulnerabilities/network_metrics.py
+  destination: tradestat
+  target: tradestat/trade/vulnerabilities/network_metrics.py
+  prompt: null
+- path: tradestat/trade/vulnerabilities/runner.py
+  destination: tradestat
+  target: tradestat/trade/vulnerabilities/runner.py
+  prompt: null
+- path: uv.lock
+  destination: split
+  target: null
+  prompt: R-07
+  note: Régénéré dans chaque dépôt à partir de son pyproject.
+  parts:
+  - destination: *id001
+    target: uv.lock
+    content: régénéré par uv lock
