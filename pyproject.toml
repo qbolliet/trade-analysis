@@ -125,6 +125,7 @@ testpaths = ["tests"]
 addopts = "-ra"
 markers = [
     "slow: end-to-end test on a temporary DuckLake catalog (excluded by default with `-m \"not slow\"`)",
+    "split: non-regression references of the repository split (run by default)",
 ]
 filterwarnings = [
     "ignore::DeprecationWarning",

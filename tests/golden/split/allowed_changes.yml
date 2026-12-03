@@ -1,0 +1,47 @@
+# Changements admis entre les références du découpage du dépôt et le code courant.
+#
+# Le découpage (méthodologie, socle générique, projet) ne doit rien recalculer ni
+# rien changer de visible en production. Seuls les changements suivants sont
+# admissibles ; tout autre écart est une régression à corriger :
+#
+#   1. Module de la commande des pods : le module Python lancé par les conteneurs
+#      des workflows (aujourd'hui `python -m kedro_pipeline`) change de nom ; les
+#      arguments, les nœuds et les paramètres restent identiques.
+#   2. Chemins d'import : un symbole public change de module ou de paquet (API
+#      publique, chaîne `type:` qui le désigne) ; sa signature et son
+#      comportement restent identiques.
+#   3. Chaînes `type:` du catalogue Kedro : le chemin de classe d'un dataset change
+#      avec son module ; ses arguments (base, alias, schéma, table, chemin de
+#      données, bucket) restent identiques.
+#   4. Label `helm.sh/chart` : nom et version du chart qui rend une ressource.
+#   5. `code_hash` du verrou de méthodologie : condensat du code source, qui suit
+#      les déplacements de fichiers. La `revision`, elle, ne change JAMAIS (sa
+#      modification déclencherait le recalcul de tous les résultats concernés).
+#   6. Changements de déploiement :
+#      - les ressources sont déclarées par des Applications ArgoCD plutôt que par
+#        le chart parapluie ;
+#      - les valeurs perdent leurs préfixes de sous-chart (`pipeline.`,
+#        `dashboard.`) ;
+#      - les recherches `lookup` dans le cluster sont remplacées par des valeurs
+#        explicites ;
+#      - le contrôle préalable devient un hook `PreSync` d'ArgoCD ;
+#      - ArgoCD ajoute son annotation de suivi des ressources ;
+#      - le frontend (Superset) est recréé sous de nouveaux noms : seuls l'export
+#        du tableau de bord et la configuration de lecture du catalogue de service
+#        sont comparés, les métadonnées propres à Superset sont perdues.
+#
+# Schéma d'une entrée de `changes` :
+#
+#   - reference: motif (glob) des fichiers de référence concernés, ex. "contract-*.json"
+#     path: pointeur JSON dans la référence (/a/b/0 ; `~1` pour `/` et `~0` pour `~`
+#           dans une clé ; un segment `*` couvre toute clé ou tout indice), ou `text`
+#           pour remplacer une sous-chaîne d'une référence textuelle (.sql)
+#     before: valeur stockée dans la référence (null : clé ajoutée)
+#     after: valeur désormais calculée (null : clé retirée)
+#     key: true pour renommer une clé du dictionnaire désigné par `path`
+#          (`before` et `after` sont alors l'ancien et le nouveau nom) ; facultatif
+#     justification: lequel des changements admissibles ci-dessus, et pourquoi
+#     prompt: étape du découpage qui introduit le changement
+#
+# Une entrée qui ne s'applique plus à rien est signalée comme obsolète.
+changes: []
