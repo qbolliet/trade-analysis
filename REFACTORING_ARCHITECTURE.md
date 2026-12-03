@@ -24,6 +24,7 @@
 | 2026-12-02 | Dépôt de méthodologie renommé `tradestat` ; le projet de production prend le nom `trade-analysis` (paquet `trade_analysis`) à la place de `trade-vulnerabilities` ; l'image GHCR et le chart du projet gardent leur nom `trade-analysis` | tout le document, RD-01, RD-08, RR-10, RQ-01, RQ-13, M-00, M-06 |
 | 2026-12-03 | Après M-00. `armature` ne gabarise plus que le **backend** (une seule bibliothèque `armature-pipeline`) ; le frontend (Superset) devient un chart applicatif autonome du projet, ou plus tard un frontend unifié de la plateforme. Nouveau dépôt **`platform`** : déploiement GitOps par **ArgoCD** des services partagés (PostgreSQL par l'opérateur CloudNativePG, MLflow, contrôleur Argo Workflows) et des projets. La bascule R-12 se fait **directement sous ArgoCD** : plus de release Helm. Les services avec état sont migrés après, en P-02. Perte des métadonnées Superset acceptée. Deux sites de documentation : celui du socle et le squelette de site des projets | RC-02, RC-09, §2, RD-08, RD-09, RD-12, RD-13, RD-15 à RD-21, RS-01, RS-03, RS-05 à RS-08, RS-10, RS-11, RS-13 à RS-15, RR-13 à RR-19, RQ-06, RQ-13, RQ-15 à RQ-21, §7 |
 | 2026-12-03 | Après M-00b. **ArgoCD** : CRD `applications` / `appprojects` présentes, droit de créer des `Application` dans le namespace, service ArgoCD au catalogue Onyxia : le repli sans ArgoCD est écarté. **CloudNativePG** : CRD `clusters`, `backups`, `scheduledbackups` et `databases` présentes, droit de créer un `Cluster` ; version de l'opérateur non relevée, à lire sur le cluster par le premier prompt qui s'en sert. **Secrets** : External Secrets Operator présent et Vault accessible depuis le namespace. **Argo Workflows** : CRD présentes, contrôleur namespacé installable | RD-17, RD-18, RD-19, RD-20, RS-13, RR-13, RQ-15, RQ-18, RQ-21, §7 |
+| 2026-12-03 | Après R-01. Manifeste exhaustif `refactoring/split-manifest.yml` (fait foi) et rapport de couplage. RS-01 corrigé : documents retirés du suivi par `f5f06ec` hors manifeste ; `CLAUDE.md` suivi (tradestat) ; cinq noms conservés par `tradestat/tracking.py` ; `ConcordanceCache` au projet ; `tests/sqlite_catalog.py` au projet ; `tests/baci_synthetic.py` copié (tradestat, projet) ; `tests/conftest.py` réparti fixture par fixture ; tests mixtes scindés test par test ; tests ne portant que sur `statflows` ; `test_write_compaction.py` copié ; `values.schema.json` du chart backend dans la bibliothèque ; rendu SQL de service par `string.Template` et non Jinja ; fichiers non suivis relevés dans `refactoring/untracked.md` | RS-01, RD-13 |
 
 ## Sommaire
 
@@ -508,6 +509,13 @@ et la bibliographie restent dans `tradestat`. `REFACTORING_*.md` sont archivés 
 décrits en RD-21 et RS-15. Les runbooks de la plateforme (amorçage, ajout d'un projet,
 sauvegarde) vivent dans `platform`, et ceux du projet dans son site.
 
+**Constat de R-01.** `PIPELINE_ARCHITECTURE.md`, `PIPELINE_PROMPTS.md`, `AGREGATION_*.md`,
+`AUDIT_WATERMARKS_AVAL.md`, `EXTENSION_PARCIMONIE_AVAL.md`, les `.tex` et `bibliography.bib`
+ont été retirés du suivi par le commit `f5f06ec`, avant le découpage. Ils ne figurent donc
+pas au manifeste et ne sont copiés nulle part : ils restent consultables par
+`git show f5f06ec^:<fichier>`, et l'historique conservé de chaque dépôt (RD-07) les porte.
+Les répartitions ci-dessus valent pour le cas où l'utilisateur les rétablirait.
+
 ### RD-14 — Gel fonctionnel et correctifs pendant le découpage
 
 **Décision.** De R-01 à R-12, aucune évolution fonctionnelle. Un correctif de production se
@@ -706,17 +714,18 @@ en est le pré-remplissage, que R-01 corrige et complète.
 | Source (`tradestat@pre-split`) | Destination | Remarque |
 |---|---|---|
 | `tradestat/trade/**`, `tradestat/storage/**`, `tradestat/__init__.py` | **tradestat** (reste) | |
-| `tradestat/tracking/base.py` (4 noms) | **tradestat** `tracking.py` | RD-04 |
+| `tradestat/tracking/base.py` (5 noms : `RunTracker`, `NullTracker`, `NULL_TRACKER`, `flatten_metrics`, `run_params`, et leurs dépendances privées `MetricSeries`, `flatten_params`, `_walk`, `_clean_key`) | **tradestat** `tracking.py` | RD-04 |
 | `tradestat/tracking/{base (reste), mlflow, report}.py` | **armature** `tracking/` | RD-04 |
 | `tradestat/tracking/figures.py` | **projet** `reporting/figures.py` | registre de sections |
 | `kedro_pipeline/io/{ducklake, cursors, maintenance}.py` | **armature** `ducklake/` | exemples de docstrings neutralisés |
 | `kedro_pipeline/io/freshness.py` | **armature** `freshness/` | |
-| `kedro_pipeline/io/{serving, datasets, mlflow_datasets, download_report}.py` | **armature** `serving/`, `kedro/`, `steps/downloads.py` | |
+| `kedro_pipeline/io/{serving, datasets, mlflow_datasets, download_report}.py` | **armature** `serving/`, `kedro/`, `steps/downloads.py` ; `ConcordanceCache` et `ConcordanceCacheDataset` (cache des tables UNSD) → **projet** | `io/datasets.py` à scinder |
+| `kedro_pipeline/io/__init__.py` | **armature** (façade) | tous les noms réexportés partent dans armature |
 | `kedro_pipeline/io/tracking.py` | **armature** `tracking/publish.py` ; `vintage_step`, `flow_run_metrics` → **projet** | à scinder |
 | `kedro_pipeline/io/registry_views.py` | **projet** | unités reporter × produit (RQ-08) |
 | `kedro_pipeline/steps/{result, maintenance}.py`, `parallel.py` | **armature** | |
 | `kedro_pipeline/steps/downloads.py` | **armature** `steps/downloads.py` (exécution `statflows`, politique d'échec, métriques) ; planificateurs Comtrade / Comext → **projet** | RS-03 |
-| `kedro_pipeline/steps/serving.py` | **armature** `steps/serving.py` (rendu Jinja, publication) ; fragments (pivot de synthèse, incertitude, prédicat partenaires) → **projet** | RS-03 |
+| `kedro_pipeline/steps/serving.py` | **armature** `steps/serving.py` (rendu des gabarits SQL par `string.Template`, publication) ; fragments (pivot de synthèse, incertitude, prédicat partenaires) → **projet** | RS-03 |
 | `kedro_pipeline/steps/{baci, partners, network, synthesis, coherence, coverage, reference, _config}.py` | **projet** | |
 | `kedro_pipeline/{mlflow_hook, docs_config}.py` | **armature** `kedro/` | |
 | `kedro_pipeline/hooks.py` | **armature** `kedro/hooks.py` (`RunHooks` paramétrable) | `TradeRunHooks` disparaît |
@@ -732,8 +741,8 @@ en est le pré-remplissage, que R-01 corrige et complète.
 | `kedro_pipeline/deploy/` | **armature** `deploy/` | sortie et labels paramétrés |
 | `kedro_pipeline/synthetic/`, `scripts/**`, `config/profiles/`, `kubernetes/**`, `config/*/experiments.yml` | **non migrés** (tag `pre-split`) | RC-05 ; `scripts/invalidate_freshness.py` devient une commande de `armature` (R-04) |
 | `config/{base, cloud, local, test, demo}/` | **projet** | `demo` retiré en K-18 |
-| `helm/trade-pipeline/templates/**`, `files/preflight.py` | **armature** `charts/armature-pipeline` | bibliothèque |
-| `helm/trade-pipeline/files/dag-*.yaml`, `helm/trade-pipeline/values*` | **projet** `helm/trade-analysis-pipeline/` | chart backend mince |
+| `helm/trade-pipeline/templates/**`, `files/preflight.py`, `values.schema.json` | **armature** `charts/armature-pipeline` | bibliothèque |
+| `helm/trade-pipeline/files/dag-*.yaml`, `helm/trade-pipeline/{Chart.yaml, values.yaml, .helmignore}` | **projet** `helm/trade-analysis-pipeline/` | chart backend mince |
 | `helm/trade-dashboard/**` (templates, `files/**`, `Chart.lock`) | **projet** `helm/trade-analysis-dashboard/` | chart frontend autonome (RD-15) |
 | `helm/trade-analysis/**` (parapluie) | **non migré** | remplacé par les Applications de `platform` ; préréglages `values-{onyxia,generic,demo}.yaml` répartis entre les deux charts du projet |
 | `superset/**` | **projet** | |
@@ -743,19 +752,31 @@ en est le pré-remplissage, que R-01 corrige et complète.
 | `docker/Dockerfile`, `.dockerignore` | **projet** (et modèle dans `template/`) | |
 | `.github/workflows/*` | **armature** (versions réutilisables) + appelants dans chaque dépôt | RD-12 |
 | `docs/**`, `mkdocs.yml` | **projet** ; pages concepts → **armature** | RD-13 |
-| `PIPELINE_ARCHITECTURE.md`, `PIPELINE_PROMPTS.md` | **projet** | RD-13 |
-| `AGREGATION_*.md`, `*.tex`, `bibliography.bib`, `notebooks/**` | **tradestat** (reste) | |
+| `PIPELINE_ARCHITECTURE.md`, `PIPELINE_PROMPTS.md` | hors manifeste (retirés du suivi par `f5f06ec`) ; **projet** s'ils sont rétablis | RD-13 |
+| `REFACTORING_*.md` | **projet** `docs/history/` (K-18) ; `refactoring/**` → **projet** | outillage et rapports du découpage |
+| `notebooks/**`, `CLAUDE.md` | **tradestat** (reste) | `CLAUDE.md` désormais suivi, réécrit en R-09 |
+| `AGREGATION_*.md`, `*.tex`, `bibliography.bib` | hors manifeste (retirés du suivi par `f5f06ec`) ; **tradestat** s'ils sont rétablis | RD-13 |
 | `tests/vulnerabilities/`, `tests/aggregation/`, tests de méthodologie pure | **tradestat** | |
-| `tests/deploy/{toy.py, test_render_toy.py, golden/toy/}`, tests de fraîcheur, curseurs, DuckLake, maintenance, parallélisme, suivi, datasets, résultat d'étape | **armature** | fixtures génériques (`tests/sqlite_catalog.py`) dupliquées si nécessaire |
+| `tests/deploy/{toy.py, test_render_toy.py, golden/toy/}`, tests de fraîcheur, curseurs, DuckLake, maintenance, parallélisme, suivi, datasets, résultat d'étape | **armature** | tests ne portant que sur `statflows` tel qu'armature le consomme (`test_storage_loader_saver`, `test_storage2_tables`, `test_download_helpers`) : **armature** ; `test_optional_ducklake` : **tradestat** |
 | `tests/pipeline/**`, `tests/deploy/test_render_real.py`, tests d'étapes, de service, de configuration, du tableau de bord, du verrou | **projet** | |
 | `tests/test_scripts_*.py` | **projet**, réécrits sur les fonctions d'étape (mêmes assertions) | ex-K-18 étape 1 |
 | `tests/test_synthetic_*.py`, section « Monde fictif » de `tests/conftest.py` | **non migrés** | |
+| `tests/conftest.py` | réparti fixture par fixture : S3 simulé (`BUCKET`, `aws_env`, `s3_bucket`, `s3_client`) copié dans les trois dépôts ; `sample_*` → **tradestat** ; `ducklake_conn`, `file_connector_factory` → **armature** et **projet** ; sources factices de la synthèse et couche de service → **projet** ; monde fictif → **non migré** | les sources factices de la synthèse sont des données de test des étapes, pas le monde fictif |
+| `tests/sqlite_catalog.py` | **projet** | ses quatre utilisateurs sont des tests du projet |
+| `tests/baci_synthetic.py` | copié dans **tradestat** (`test_baci_passes`) et le **projet** (`test_baci_steps`) | données de test de BACI, pas le monde fictif |
+| `tests/pipeline/fakes.py`, `tests/tracking/test_checks_target_emitted_metrics.py` | **projet** | importent le monde fictif (non migré) : à réécrire en R-10 |
+| `tests/test_write_compaction.py` | copié dans **armature** et le **projet**, chacun sur ses sources | |
+| tests mixtes (`test_cursors`, `test_methodology_lock`, `test_kedro_parameters`, `test_statflows_options`, `tracking/test_base_tracking`, …) | scindés test par test selon le code testé | liste et symboles dans le manifeste |
 
-Les fichiers **non suivis** par git (`CLAUDE.md`, `AUDIT_WATERMARKS_AVAL.md`,
-`EXTENSION_PARCIMONIE_AVAL.md`, `Trade deployment.md`, `TODO`, certains `.tex`,
-`sspcloud_access_script.txt`…) ne sont pas dans le manifeste. R-01 les liste et
-l'utilisateur décide de leur sort. **Aucun** n'est copié vers un nouveau dépôt sans
-relecture, car certains peuvent contenir des informations d'accès.
+Les entrées **non suivies** par git ne sont pas dans le manifeste. R-01 les a relevées dans
+`refactoring/untracked.md`, à partir des seules métadonnées du système de fichiers et sans
+en ouvrir le contenu : à la racine, il ne reste que des dossiers ignorés (caches,
+environnement virtuel, `build/`, `site/`, `logs/`, ancien `macroforecast/`). Les fichiers
+non suivis cités auparavant (`AUDIT_WATERMARKS_AVAL.md`, `EXTENSION_PARCIMONIE_AVAL.md`,
+`Trade deployment.md`, `TODO`, des `.tex`, `sspcloud_access_script.txt`) n'existent plus, et
+`CLAUDE.md` est désormais suivi. L'utilisateur décide du sort des entrées restantes ;
+**aucune** n'est copiée vers un nouveau dépôt sans relecture, car certaines peuvent contenir
+des informations d'accès.
 
 ### RS-02 — API publique de `armature` (principaux symboles)
 
