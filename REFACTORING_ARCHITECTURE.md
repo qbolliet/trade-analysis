@@ -1,4 +1,4 @@
-# Architecture du découpage en trois dépôts — `tradestat` · `armature` · `trade-analysis`
+# Architecture du découpage — `tradestat` · `armature` · `trade-analysis`, et plateforme de déploiement `platform`
 
 > **Statut** : référence de conception, rédigée le 2026-12-02 à partir de la branche
 > `qb-vulnerabilities` (commit `0c5f8b8`), après exécution des prompts K-01 à K-17d de
@@ -22,6 +22,7 @@
 | 2026-12-02 | Version initiale | — |
 | 2026-12-02 | Socle renommé `armature` (squelette de mise en production de tout pipeline, pas seulement statistique) ; publication PyPI non décidée ; aucun prompt ne commite, chacun propose ses messages de commit | RD-01, RQ-01, RQ-03, RQ-14, RS-12 |
 | 2026-12-02 | Dépôt de méthodologie renommé `tradestat` ; le projet de production prend le nom `trade-analysis` (paquet `trade_analysis`) à la place de `trade-vulnerabilities` ; l'image GHCR et le chart du projet gardent leur nom `trade-analysis` | tout le document, RD-01, RD-08, RR-10, RQ-01, RQ-13, M-00, M-06 |
+| 2026-12-03 | Après M-00. `armature` ne gabarise plus que le **backend** (une seule bibliothèque `armature-pipeline`) ; le frontend (Superset) devient un chart applicatif autonome du projet, ou plus tard un frontend unifié de la plateforme. Nouveau dépôt **`platform`** : déploiement GitOps par **ArgoCD** des services partagés (PostgreSQL par l'opérateur CloudNativePG, MLflow, contrôleur Argo Workflows) et des projets. La bascule R-12 se fait **directement sous ArgoCD** : plus de release Helm. Les services avec état sont migrés après, en P-02. Perte des métadonnées Superset acceptée. Deux sites de documentation : celui du socle et le squelette de site des projets | RC-02, RC-09, §2, RD-08, RD-09, RD-12, RD-13, RD-15 à RD-21, RS-01, RS-03, RS-05 à RS-08, RS-10, RS-11, RS-13 à RS-15, RR-13 à RR-19, RQ-06, RQ-13, RQ-15 à RQ-21, §7 |
 
 ## Sommaire
 
@@ -65,6 +66,11 @@ suivi, adaptateur MLflow, moteur de rapport pur), les templates des charts
 `helm/trade-pipeline` et `helm/trade-dashboard`, l'outillage Superset (`tools/superset_bundle.py`,
 `tools/sync_chart_files.py`, `helm/trade-dashboard/files/*.py`) et les workflows GitHub.
 `tests/deploy/toy.py` prouve déjà que le rendu Argo fonctionne sur un pipeline jouet.
+
+*Révision du 2026-12-03.* Le chart `trade-dashboard` et l'outillage Superset ont une
+forme générique, mais ils relèvent du **frontend**. Ils ne vont donc pas dans `armature`, qui
+ne gabarise que le backend (RD-15). Seuls les templates de `helm/trade-pipeline` et le
+pré-vol deviennent la bibliothèque du socle.
 
 **RC-03 — Le code propre au commerce dans `kedro_pipeline/`.** `steps/{baci, partners,
 network, synthesis, coherence, downloads, coverage, reference, serving, _config}.py`
@@ -116,18 +122,36 @@ interrompre la production**, puis **basculer sans recalcul**.
 `kedro_pipeline` ou `scripts`. `tests/vulnerabilities/` et `tests/aggregation/` n'importent
 que la méthodologie.
 
+**RC-09 — Le déploiement actuel repose sur des gestes manuels.** La production est une
+release Helm unique (parapluie `trade-analysis` : `pipeline` + `dashboard` + Superset
+d'Onyxia), installée par `helm upgrade --install` depuis un service VSCode Onyxia. Les
+services dont elle dépend ont été lancés depuis l'interface d'Onyxia, et leurs valeurs ne
+sont versionnées nulle part :
+- PostgreSQL (`postgresql-cnpg`, donc l'opérateur CloudNativePG est présent sur le cluster),
+  qui porte les métadonnées des catalogues DuckLake ;
+- MLflow ;
+- Argo Workflows (contrôleur `--namespaced`, CRD préinstallées).
+
+Les charts découvrent PostgreSQL, MLflow et la version d'Argo par `lookup`, qui ne
+fonctionne qu'avec `helm install/upgrade` contre le cluster. Les pods de ces services sont
+gérés par des Deployments ou StatefulSets, donc relancés en cas de panne. Ce qui manque,
+c'est un **état déclaré** : réinstallable à l'identique, corrigé en cas de dérive,
+historisé. Ces services ne sont pas non plus partageables proprement entre plusieurs
+projets.
+
 ---
 
 ## 2. Cible
 
-### 2.1 Trois dépôts, une règle de dépendance
+### 2.1 Trois dépôts de code, un dépôt de déploiement, une règle de dépendance
 
 ```mermaid
 flowchart LR
   SF[statflows<br/>acquisition, stockage]
   TS[tradestat<br/>méthodologie commerce]
-  SO[armature<br/>socle Kedro · Argo · MLflow<br/>DuckLake · Superset · Helm<br/>+ template copier]
-  TV[trade-analysis<br/>projet Kedro<br/>étapes, pipelines, config,<br/>chart, tableau de bord]
+  SO[armature<br/>socle backend : Kedro · Argo · MLflow<br/>DuckLake · chart bibliothèque<br/>+ template copier]
+  TV[trade-analysis<br/>projet Kedro<br/>étapes, pipelines, config,<br/>chart backend, chart frontend]
+  PF[platform<br/>GitOps ArgoCD<br/>PostgreSQL · MLflow · Argo WF<br/>Applications des projets]
   GF[futur : projet PIB /<br/>finances publiques]
   TSF[ts-forecast<br/>tsforecast]
   TS --> SF
@@ -135,6 +159,8 @@ flowchart LR
   TV --> SO
   TV --> TS
   TV --> SF
+  PF -. déploie chart + image publiés .-> TV
+  PF -. déploie .-> GF
   GF -.-> SO
   GF -.-> TSF
   GF -.-> SF
@@ -143,17 +169,21 @@ flowchart LR
 | Dépôt (dossier frère) | Rôle | Paquet(s) | Publie | Dépend de |
 |---|---|---|---|---|
 | `tradestat` (existant) | méthodologie du commerce international, **sans orchestration** | `tradestat` | tags `vX.Y.Z` (release-please) | `statflows` (léger), pandas, scikit-learn… |
-| `armature` (nouveau) | squelette de mise en production de tout pipeline Kedro (ML, statistique, règles métier) : intégration Kedro, fraîcheur, DuckLake, suivi MLflow, rendu Argo, maintenance, publication de service, outillage Superset, charts Helm **bibliothèques**, workflows GitHub réutilisables, **template copier** de projet | `armature` | tags `vX.Y.Z`, charts OCI `ghcr.io/qbolliet/charts/armature-*`, workflows `uses: qbolliet/armature/.github/workflows/…@vX.Y.Z` | `statflows`, kedro, argo-kedro, duckdb ; extras `mlflow`, `reports`, `docs`, `superset` |
-| `trade-analysis` (nouveau) | projet de production : étapes et pipelines du commerce, configuration, chart du projet, tableau de bord, documentation, runbooks | `trade_analysis` | image `ghcr.io/qbolliet/trade-analysis`, chart OCI du projet, site de documentation | `armature`, `tradestat`, `statflows` (tags git) |
+| `armature` (nouveau) | squelette de mise en production du **backend** de tout pipeline Kedro (ML, statistique, règles métier) : intégration Kedro, fraîcheur, DuckLake, suivi MLflow, rendu Argo, maintenance, publication de service, chart Helm **bibliothèque** `armature-pipeline`, workflows GitHub réutilisables, **template copier** de projet, contrat plateforme (RS-14), plugin de site de documentation. **Aucun frontend** (RD-15) | `armature` | tags `vX.Y.Z`, chart OCI `ghcr.io/qbolliet/charts/armature-pipeline`, workflows `uses: qbolliet/armature/.github/workflows/…@vX.Y.Z` | `statflows`, kedro, argo-kedro, duckdb ; extras `mlflow`, `reports`, `docs` |
+| `trade-analysis` (nouveau) | projet de production : étapes et pipelines du commerce, configuration, chart **backend** (`trade-analysis-pipeline`), chart **frontend** (`trade-analysis-dashboard`, Superset), documentation, runbooks du projet | `trade_analysis` | image `ghcr.io/qbolliet/trade-analysis`, charts OCI du projet, site de documentation | `armature`, `tradestat`, `statflows` (tags git) |
+| `platform` (nouveau, nom à confirmer, RQ-16) | déploiement GitOps (RD-16 à RD-19) : amorçage d'ArgoCD, services partagés (PostgreSQL CloudNativePG, MLflow, contrôleur Argo Workflows), déclaration de chaque projet (Applications backend et frontend, base et rôles), frontend unifié éventuel | aucun (YAML seulement) | rien : c'est l'état désiré du cluster | charts et images **publiés** des projets, épinglés par version |
 
-Les trois dépôts sont clonés dans le même dossier parent (`…/COD Code/`), à côté de
+Les quatre dépôts sont clonés dans le même dossier parent (`…/COD Code/`), à côté de
 `statflows` et `ts-forecast`.
 
-**Règle de dépendance** (vérifiée par `import-linter` dans la CI de chaque dépôt) :
+**Règle de dépendance** (vérifiée par `import-linter` dans la CI de chaque dépôt de code) :
 
 - `tradestat` n'importe ni `kedro*`, ni `mlflow`, ni `argo_kedro`, ni `armature`, ni le projet ;
 - `armature` n'importe ni `tradestat`, ni le projet, ni aucun paquet de domaine ;
-- le projet importe `armature`, `tradestat`, `statflows`. Rien ne l'importe.
+- le projet importe `armature`, `tradestat`, `statflows`. Rien ne l'importe ;
+- `platform` ne contient pas de code. Il ne référence que des **artefacts publiés** (charts
+  OCI, tags d'image) et jamais un chemin d'un autre dépôt. Aucun dépôt de code ne connaît
+  `platform` : un projet expose seulement ce qu'il attend de la plateforme (RS-14).
 
 ### 2.2 Arborescences cibles
 
@@ -179,19 +209,18 @@ armature/                             # nouveau
 │   ├── kedro/         {settings, config, hooks, mlflow_hook, datasets, mlflow_datasets,
 │   │                   nodes, cli, config_check, docs_config}.py, pipelines/maintenance.py
 │   ├── deploy/        {config, render}.py   # DAG Argo via argo-kedro
-│   ├── superset/      {bundle, sync}.py
+│   ├── docs_site/     {build, plugin}.py    # `armature docs build`, plugin mkdocs des pages générées (RS-15)
 │   ├── methodology.py                # verrou : empreintes d'AST, lock --bump / --accept
 │   ├── parallel.py
-│   └── cli.py                        # console `armature` : chart sync, superset bundle, docs build
+│   └── cli.py                        # console `armature` : chart sync, docs build
 ├── charts/
-│   ├── armature-pipeline/             # chart BIBLIOTHÈQUE : WorkflowTemplate, CronWorkflow, pré-vol, SA
-│   └── armature-dashboard/            # chart BIBLIOTHÈQUE : configuration Superset, Job d'import
-├── template/                         # template copier d'un projet (RS-07)
-├── examples/                         # projet généré de référence (prévision jouet), testé en CI
+│   └── armature-pipeline/             # chart BIBLIOTHÈQUE : WorkflowTemplate, CronWorkflow, pré-vol, SA
+├── template/                         # template copier d'un projet backend (RS-07)
+├── examples/                         # projet généré de référence (prévision jouet), testé en CI ; son site est publié dans celui du socle
 ├── .github/workflows/
 │   ├── reusable-{tests,image,helm,docs}.yml   # on: workflow_call
 │   └── ci.yml, release-please.yml, charts.yml, template-smoke.yml
-├── docs/                             # concepts (fraîcheur, curseurs, rapport de run, rendu Argo, charts, maintenance)
+├── docs/                             # site du socle : concepts, guides, contrat plateforme, référence
 └── pyproject.toml
 
 trade-analysis/               # nouveau, historique de kedro_pipeline conservé
@@ -205,14 +234,34 @@ trade-analysis/               # nouveau, historique de kedro_pipeline conservé
 │   │             network, synthesis, coherence, serving (fragments SQL)}.py
 │   └── pipelines/{downloads, baci, vulnerabilities, synthesis, serving}/
 ├── config/{base, cloud, local, test, demo}/   # demo retiré en K-18
-├── helm/trade-analysis/       # chart du projet : templates minces appelant les bibliothèques,
-│                                     # files/dag-<env>.yaml, files/dashboard/, files/armature/ (synchronisés)
+├── helm/
+│   ├── trade-analysis-pipeline/      # BACKEND : templates minces appelant `armature-pipeline`,
+│   │                                 # files/dag-<env>.yaml, files/armature/ (synchronisés), préréglages
+│   └── trade-analysis-dashboard/     # FRONTEND autonome (ex-trade-dashboard) : Superset d'Onyxia en
+│                                     # dépendance, configuration, Job d'import, files/dashboard/
 ├── superset/                         # README + export versionné « Vulnérabilités »
-├── docs/, mkdocs.yml
+├── tools/{superset_bundle, sync_chart_files}.py   # outillage du frontend (propre au projet)
+├── deploy/platform/                  # fragment à reporter dans `platform` (Applications, valeurs, base et rôles)
+├── docs/, mkdocs.yml                 # site du projet, construit avec le plugin d'`armature`
 ├── docker/Dockerfile
 ├── tests/ (dont tests/golden/split/ : références de non-régression du découpage)
 ├── PIPELINE_ARCHITECTURE.md, PIPELINE_PROMPTS.md   # historique du projet
 └── pyproject.toml
+
+platform/                             # nouveau (RD-16) : aucun code Python
+├── bootstrap/                        # amorçage d'ArgoCD (si la plateforme ne le fournit pas), AppProject, application racine
+├── apps/                             # application racine (app-of-apps) : une Application par service et par projet
+├── services/
+│   ├── postgresql/                   # Cluster CloudNativePG partagé, rôles et bases gérés, sauvegardes S3 (P-02)
+│   ├── mlflow/                       # serveur MLflow partagé : métadonnées PostgreSQL, artefacts S3 (P-02)
+│   └── argo-workflows/               # contrôleur namespacé (P-02 ; service Onyxia jusque-là)
+├── projects/
+│   └── trade-analysis/               # Applications backend et frontend (chart OCI + version), valeurs
+│                                     # d'environnement (tag d'image, noms des secrets), recette/ hors racine
+├── frontends/                        # (plus tard) frontend unifié de plusieurs projets
+├── README.md, docs/                  # runbooks : amorçage, ajout d'un projet, montée de version,
+│                                     # retour arrière, sauvegarde et restauration
+└── .github/workflows/ci.yml          # rendu hors ligne (helm template, kubeconform), sans accès au cluster
 ```
 
 ### 2.3 Contrat externe inchangé
@@ -227,16 +276,30 @@ contrôlé par les références de R-01 (RS-08) :
 | Empreintes | **toutes** les empreintes de fraîcheur (noms, paramètres, `revision` du verrou) : zéro recalcul à la bascule |
 | MLflow | noms d'expériences, clés de tags, noms de métriques (`checks/*`, `freshness/*`…), chemins d'artefacts (`report/…`) |
 | Argo | `WorkflowTemplate` `trade-pipeline`, `CronWorkflow` `trade-pipeline-daily` / `-weekly`, points d'entrée, noms de tâches, paramètres (`force-steps`, `force-vintages`, `image-tag`…), mutex, labels |
-| Kubernetes | noms des secrets `trade-*`, clés d'environnement lues, compte de service, nom de la release Helm, chemins des valeurs des préréglages (`pipeline.*`, `dashboard.*`) |
-| Superset | connexion DuckDB, schémas `dashboard` / `demo_dashboard`, datasets, identifiant du tableau de bord |
+| Kubernetes | noms des secrets `trade-*` et clés d'environnement lues, compte de service, **noms et spécifications des ressources du backend** (le `releaseName` de l'Application backend reprend le nom de l'actuelle release Helm, donc `app.kubernetes.io/instance` est inchangé) |
+| Superset | **données** du tableau de bord : connexion DuckDB au catalogue `serving`, schémas `dashboard` / `demo_dashboard`, datasets, identifiant (UUID) du tableau de bord, nom d'hôte public si la plateforme le permet. L'**instance** Superset est recréée (RD-20) |
+| Services | PostgreSQL, MLflow et Argo Workflows **jusqu'à P-02** : mêmes services Onyxia, mêmes bases, mêmes secrets. P-02 les migre sous `platform` en préservant le contenu des bases (catalogues, MLflow) |
 | Commandes | `kedro trade …` (config-check, render-argo, docs-config, invalidate-freshness) |
 
 **Changements admis** (listés dans `tests/golden/split/allowed_changes.yml`, chacun
-justifié) : module de la commande des pods (`python -m kedro_pipeline` →
-`python -m trade_analysis`), chemins d'import Python, chaînes `type:` des datasets du
-catalogue Kedro, version dans le label `helm.sh/chart` (le nom du chart et le nom de l'image
-ne changent pas), `code_hash`
-du verrou s'il dépend de chemins (jamais `revision`).
+justifié) :
+- module de la commande des pods (`python -m kedro_pipeline` → `python -m trade_analysis`) ;
+- chemins d'import Python ;
+- chaînes `type:` des datasets du catalogue Kedro ;
+- label `helm.sh/chart` (nom et version du chart ; le nom de l'image ne change pas) ;
+- `code_hash` du verrou s'il dépend de chemins (jamais `revision`).
+
+S'y ajoutent les changements de **déploiement** (décision du 2026-12-03) :
+- la release Helm est remplacée par deux Applications ArgoCD ;
+- les chemins de valeurs perdent les préfixes `pipeline.` / `dashboard.` du parapluie ;
+- la découverte par `lookup` est remplacée par des valeurs explicites ;
+- le pré-vol devient un hook `PreSync` ;
+- ArgoCD ajoute une annotation de suivi ;
+- les ressources du frontend sont recréées sous de nouveaux noms, et les métadonnées
+  Superset (utilisateurs, requêtes enregistrées) ne sont pas conservées.
+
+Le **backend** garde à l'identique ses ressources Argo (`WorkflowTemplate`, `CronWorkflow`),
+son compte de service et les secrets qu'il référence.
 
 ---
 
@@ -287,7 +350,7 @@ squelette à la main). Monorepo des trois (pas de cycle de vie séparé pour la 
 
 **Décision.** Les frontières sont d'abord construites **dans `tradestat`** (R-02 à
 R-06). Le paquet `armature/` est créé à la racine du dépôt **sous son nom définitif**, et les
-charts bibliothèques sous `helm/armature-*`. La suite de tests complète et les références de
+chart bibliothèque sous `helm/armature-pipeline`. La suite de tests complète et les références de
 R-01 restent vertes à chaque prompt. L'extraction (R-07, R-09, R-10) n'est plus alors qu'un
 déplacement de fichiers, sans changement d'import pour `armature`.
 
@@ -351,41 +414,64 @@ d'être recentré. `trade-analysis` et `armature` sont créés par `git filter-r
 clone de `tradestat`, en retenant les **anciens et nouveaux chemins** des fichiers
 qu'ils reçoivent (liste tirée du manifeste de R-01). `git log --follow` reste donc utile.
 
-### RD-08 — Continuité de production : même release, mêmes noms, nouvelle image
+### RD-08 — Continuité de production : mêmes noms côté backend, nouvelle image, adoption par ArgoCD
 
-**Décision.** La bascule (R-12) fait un `helm upgrade` de la **même release** avec le chart
-du projet et la nouvelle image `ghcr.io/qbolliet/trade-analysis:sha-…`. Les noms de
-ressources sont préservés par valeurs explicites (`workflow.name: trade-pipeline`,
-`nameOverride`, alias `pipeline` / `dashboard`). L'image garde le nom de
-paquet GHCR `ghcr.io/qbolliet/trade-analysis` : les anciens tags `sha-…` restent disponibles pour
-le retour arrière (`helm rollback`). Le dépôt `trade-analysis` doit recevoir l'accès en
-épriture à ce paquet (M-06).
+**Décision** (révisée le 2026-12-03, voir RD-20). La bascule (R-12) fait **adopter** les
+ressources du backend par l'Application ArgoCD `trade-analysis-pipeline`. Cette
+Application est déclarée dans `platform` avec :
+- le chart OCI `trade-analysis-pipeline` ;
+- la nouvelle image `ghcr.io/qbolliet/trade-analysis:sha-…` ;
+- `releaseName` = nom de l'actuelle release Helm.
 
-**Preuve d'équivalence.** Avant de basculer, une release de recette **temporaire** exécute
-le nouveau code en environnement `demo`, sur les bases demo déjà calculées par l'ancien code
-(K-17d). Aucune unité planifiée (`freshness/units_planned` = 0, hors données réellement
-nouvelles) prouve que les empreintes et les décisions sont identiques.
+Les noms de ressources sont préservés par valeurs explicites (`workflow.name:
+trade-pipeline`, `nameOverride`, `releaseName`). Le frontend est recréé par une seconde
+Application. L'image garde le nom de paquet GHCR `ghcr.io/qbolliet/trade-analysis` : les
+anciens tags `sha-…` restent disponibles pour le retour arrière (runbook de RS-10). Le dépôt
+`trade-analysis` doit recevoir l'accès en écriture à ce paquet (M-06).
 
-### RD-09 — Charts : bibliothèques dans `armature`, chart applicatif mince dans le projet
+**Preuve d'équivalence.** Avant de basculer, une Application de recette **temporaire**
+(`trade-analysis-recette`, `workflow.name` distinct) exécute le nouveau code en
+environnement `demo`, sur les bases demo déjà calculées par l'ancien code (K-17d). Aucune
+unité planifiée (`freshness/units_planned` = 0, hors données réellement nouvelles) prouve
+que les empreintes et les décisions sont identiques.
 
-**Décision.** `armature-pipeline` et `armature-dashboard` sont des charts Helm de type
-`library`. Ils exposent des templates nommés (`armature-pipeline.workflowtemplate`,
-`.cronworkflows`, `.serviceaccount`, `.secrets`, `.preflight-test`,
-`armature-dashboard.configmaps`, `.import-job`, …). Le chart du projet
-(`helm/trade-analysis`) contient des templates d'**une ligne** qui les incluent avec
-le contexte du projet. `.Files` désigne alors les fichiers **du projet** : DAG rendus,
-exports Superset. Les scripts que le socle doit embarquer dans un ConfigMap (pré-vol, import
-Superset) sont copiés depuis le paquet installé vers `files/armature/` par
-`armature chart sync`, et vérifiés par `--check` en CI. C'est le motif de
-`tools/sync_chart_files.py`, déjà en place.
+### RD-09 — Charts : une bibliothèque backend dans `armature`, des charts applicatifs dans le projet
+
+**Décision** (révisée le 2026-12-03). `armature-pipeline` est le **seul** chart du socle.
+C'est un chart Helm de type `library`, qui expose des templates nommés
+(`armature-pipeline.workflowtemplate`, `.cronworkflows`, `.serviceaccount`, `.secrets`,
+`.preflight`, …). Le chart backend du projet (`helm/trade-analysis-pipeline`) contient des
+templates d'**une ligne** qui les incluent avec le contexte du projet. `.Files` désigne alors
+les fichiers **du projet**, c'est-à-dire les DAG rendus. Le script que le socle doit
+embarquer dans un ConfigMap (pré-vol) est copié depuis le paquet installé vers
+`files/armature/` par `armature chart sync`, et vérifié par `--check` en CI. C'est le motif
+de `tools/sync_chart_files.py`, déjà en place.
+
+Le chart **frontend** (`helm/trade-analysis-dashboard`, ex-`trade-dashboard`) est un chart
+applicatif **autonome** du projet, sans bibliothèque du socle (RD-15). L'outillage Superset
+(`superset_bundle.py`, `import_dashboard.py`, `superset_serving.py`,
+`tools/sync_chart_files.py`) reste dans le projet.
+
+Le parapluie `helm/trade-analysis` **disparaît**. Les deux charts sont déployés séparément
+par deux Applications ArgoCD (RD-17), ce qui supprime l'argument de « l'installation en une
+seule commande ».
+
+Les deux charts du projet sont **compatibles avec un rendu sans cluster** (ArgoCD rend par
+`helm template`) :
+- aucune valeur nécessaire n'est obtenue par `lookup`. La découverte reste un repli
+  facultatif pour `helm install`, désactivé par défaut ;
+- le pré-vol porte à la fois l'annotation `helm.sh/hook: test` et
+  `argocd.argoproj.io/hook: PreSync`. ArgoCD ignore les hooks Helm quand ses propres
+  annotations sont présentes ;
+- aucun secret n'est généré aléatoirement dans un template.
 
 **Justification.** Un chart applicatif générique ne peut pas lire les fichiers du chart
-parent. Il faudrait faire transiter le DAG et un export Superset de plusieurs milliers de
-lignes par des fichiers de valeurs, ce qui est fragile et limité par la taille du secret de
-release. Un chart bibliothèque évalué dans le contexte du parent n'a pas ce problème.
+parent. Il faudrait faire transiter le DAG par des fichiers de valeurs, ce qui est fragile.
+Un chart bibliothèque évalué dans le contexte du parent n'a pas ce problème. Pour le
+frontend, la question ne se pose plus : il n'est pas gabarisé.
 
 **Écarté** (RQ-06) : charts applicatifs génériques recevant le DAG par
-`-f values-dag-<env>.yaml`.
+`-f values-dag-<env>.yaml` ; bibliothèque `armature-dashboard` (RD-15).
 
 ### RD-10 — L'environnement `demo` survit jusqu'à K-18
 
@@ -417,7 +503,9 @@ PD-28, PS-06, PS-10, PS-11, PS-18, PS-19, PS-21, PS-24, PS-31. `PIPELINE_ARCHITE
 `PIPELINE_PROMPTS.md` partent avec leur historique dans `trade-analysis`, où ARCH reste
 la référence du projet et renvoie à `armature` pour les concepts. `AGREGATION_*.md`, les `.tex`
 et la bibliographie restent dans `tradestat`. `REFACTORING_*.md` sont archivés dans
-`trade-analysis/docs/history/` par K-18.
+`trade-analysis/docs/history/` par K-18. Les deux sites statiques (socle, projets) sont
+décrits en RD-21 et RS-15. Les runbooks de la plateforme (amorçage, ajout d'un projet,
+sauvegarde) vivent dans `platform`, et ceux du projet dans son site.
 
 ### RD-14 — Gel fonctionnel et correctifs pendant le découpage
 
@@ -425,6 +513,171 @@ et la bibliographie restent dans `tradestat`. `REFACTORING_*.md` sont archivés 
 fait sur une branche `hotfix/*` issue de la branche de référence (avant `pre-split`) ou du tag
 `pre-split` (après). L'image est construite par les workflows encore présents sur cette
 branche. Le correctif est ensuite reporté dans le dépôt de destination selon le manifeste.
+
+### RD-15 — `armature` ne gabarise que le backend
+
+**Décision.** Le socle et son template couvrent le **backend** d'un projet : pipeline Kedro,
+DAG Argo, suivi, fraîcheur, publication dans le catalogue de service, chart backend. Le
+**frontend** n'est pas gabarisé. Selon le cas, c'est :
+- un chart applicatif du projet (cas de `trade-analysis` : Superset) ;
+- ou un frontend **unifié** de la plateforme, qui lit les catalogues de service de plusieurs
+  projets (`platform/frontends/`).
+
+Un projet a donc un ou deux charts : backend, et frontend s'il en a un.
+
+**Contrat backend → frontend.** Le frontend ne connaît du backend que le **catalogue de
+service** : DuckLake, schémas publiés (par exemple `dashboard`), lu avec un **rôle
+PostgreSQL en lecture seule** propre au projet (`<projet>_reader`, ex-`superset_reader`
+jamais créé, RC-09) et des identifiants S3 en lecture. Aucune ressource du frontend ne
+référence une ressource du backend.
+
+**Justification.** Le backend obéit à des invariants subtils, que le socle doit garantir à
+l'identique dans tous les projets. Le frontend, lui, varie d'un projet à l'autre et a
+vocation à être mutualisé. Gabariser Superset figerait un outil de restitution dans le socle
+d'un squelette qui vise aussi l'apprentissage automatique ou les règles métier, sans second
+utilisateur pour justifier l'abstraction (RD-06). L'outillage Superset reste dans le projet.
+Il sera extrait vers `platform/frontends/` si un frontend unifié voit le jour.
+
+### RD-16 — Trois couches de déploiement et un dépôt `platform`
+
+**Décision.**
+
+| Couche | Contenu | Où c'est décrit | Cycle de vie |
+|---|---|---|---|
+| **Plateforme** | ArgoCD, PostgreSQL (CloudNativePG), MLflow, contrôleur Argo Workflows ; plus tard un frontend unifié | `platform/services/`, `platform/bootstrap/` | rare ; partagé par tous les projets |
+| **Backend d'un projet** | `WorkflowTemplate`, `CronWorkflow`, compte de service, pré-vol | chart publié par le projet ; Application et valeurs d'environnement dans `platform/projects/<projet>/` | à chaque version d'image |
+| **Frontend d'un projet** | Superset et sa configuration, Job d'import | idem | rare |
+
+`platform` est le **seul** endroit qui décrit ce qui tourne sur le cluster. Un projet
+**publie** (image, charts OCI) et décrit en `deploy/platform/` le fragment à y reporter :
+Applications, valeurs, base et rôles, généré par le template. **Déployer** une nouvelle
+version d'un projet, c'est modifier une ligne de `platform` : version du chart, tag
+d'image.
+
+**Justification.** Les services partagés n'appartiennent à aucun projet : les décrire dans
+`trade-analysis` empêcherait un second projet de les partager sans dépendre du premier. Un
+dépôt de déploiement séparé des dépôts de code est le modèle GitOps courant : droits
+distincts, historique des déploiements lisible, retour arrière par `git revert`.
+
+**Écarté.** Services partagés dans `armature` (le socle deviendrait opinioné sur une
+plateforme particulière) ; Applications dans chaque dépôt de projet (pas de vue d'ensemble,
+pas de place pour les services partagés).
+
+### RD-17 — GitOps par ArgoCD pour l'état durable ; Argo Workflows pour l'exécution
+
+**Décision.** Tout ce qui doit **exister durablement** sur le cluster est réconcilié par
+ArgoCD depuis `platform`. C'est le cas des services (PostgreSQL, MLflow, Superset, API
+éventuelle, contrôleur Argo Workflows) et des ressources déclaratives du backend
+(`WorkflowTemplate`, `CronWorkflow`, compte de service). Argo Workflows reste le moteur qui
+**exécute** les lots.
+
+Politique de synchronisation :
+- `automated` + `selfHeal` pour les projets, une fois la bascule validée ;
+- `prune` activé seulement après la bascule ;
+- **aucun** finaliseur de suppression en cascade sur les Applications de production ;
+- suivi des ressources par **annotation**.
+
+**Justification.** Argo Workflows ne maintient aucun service en vie. Les Deployments et
+StatefulSets relancent déjà les pods en échec. Ce qui manque aujourd'hui (RC-09), c'est un
+état **déclaré** : réinstallable, corrigé en cas de dérive, historisé.
+
+| Option | Écart / limite |
+|---|---|
+| `helm upgrade` à la main (actuel) | aucune réconciliation, état connu du seul opérateur, valeurs Onyxia non versionnées |
+| helmfile, Terraform / OpenTofu | appliquent une fois, sans corriger la dérive ; état Terraform à héberger |
+| Flux | équivalent fonctionnel, sans interface de visualisation ; ArgoCD est de la même famille qu'Argo Workflows |
+| Services lancés depuis l'interface Onyxia | non déclarés, non reproductibles |
+| **ArgoCD** (retenu) | ses CRD sont cluster-scoped : leur disponibilité sur le SSP Cloud est à vérifier (M-00b, RQ-15) |
+
+**Limites assumées.** ArgoCD ne relance pas un workflow en échec : c'est le rôle du
+`retryStrategy` d'Argo Workflows et des contrôles du rapport de run (tag `health`). ArgoCD
+garantit seulement que ce qui tourne est ce qui est décrit.
+
+### RD-18 — Services partagés : opérateur pour PostgreSQL, MLflow et contrôleur Argo mutualisés
+
+**Décision.**
+- **PostgreSQL** par l'**opérateur CloudNativePG** : il est déjà présent sur le cluster
+  (RC-09) ; à confirmer en M-00b. Un `Cluster` partagé est déclaré dans
+  `platform/services/postgresql/`, avec :
+  - sauvegardes continues vers S3 (archivage WAL + `ScheduledBackup`) ;
+  - **rôles gérés** (`managed.roles`) ;
+  - bases déclarées (CRD `Database` si la version de l'opérateur la fournit, sinon Job SQL
+    idempotent en hook `PostSync`).
+
+  Une base par catalogue DuckLake, aux noms inchangés. Pour chaque projet, un rôle
+  d'écriture (backend) et un rôle de lecture (frontend). Un rôle et une base pour MLflow.
+  Un seul cluster tant que la charge le permet.
+- **MLflow** : **un** serveur partagé, avec les métadonnées dans la base `mlflow` du cluster
+  et les artefacts sur S3. Chaque projet garde ses propres noms d'expériences : c'est déjà
+  le cas, et le contrat plateforme (RS-14) l'impose.
+- **Argo Workflows** : un contrôleur namespacé, partagé par les projets du namespace. Le
+  service Onyxia est conservé jusqu'à P-02, puis le contrôleur est déclaré dans `platform`
+  si l'installation namespacée est possible (CRD préinstallées).
+- **Mutualisation** : tout nom porté par un projet sur une ressource partagée est
+  **préfixé** par le projet. C'est le cas de `WorkflowTemplate`, `CronWorkflow`, mutex,
+  secrets, compte de service, bases et rôles PostgreSQL, préfixes S3, expériences MLflow.
+  Le préfixe vient de `project_settings(label_prefix=…)` et est contrôlé par `config-check`.
+
+**Justification.** Pour une base avec état, un opérateur gère ce qu'un chart ne fait
+qu'installer : bascule, sauvegarde et restauration à un instant donné, génération et rotation
+des mots de passe. MLflow et le contrôleur sont sans état propre (tout est dans PostgreSQL
+et S3), donc faciles à partager.
+
+### RD-19 — Aucun secret dans git
+
+**Décision.** Les secrets ne sont jamais versionnés. Ordre de préférence :
+1. secrets **générés par un opérateur** : CloudNativePG crée un Secret par rôle géré, que
+   les charts référencent par nom ;
+2. **External Secrets Operator** alimenté par le Vault du SSP Cloud, si l'opérateur peut
+   être installé (RQ-18) ;
+3. sinon, **secrets d'amorçage** créés une fois par une commande documentée dans `platform`
+   (`kubectl create secret … --from-env-file`), puis référencés par nom.
+
+Les charts ne créent plus de secret à partir d'une valeur. Le mode `secrets` du chart
+backend reste réservé aux installations hors plateforme. Aucun secret aléatoire n'est
+généré dans un template : la `SECRET_KEY` de Superset passe par `existingSecret`, faute de
+quoi ArgoCD la régénérerait à chaque synchronisation.
+
+### RD-20 — Bascule directe sous ArgoCD en R-12 ; services avec état migrés en P-02
+
+**Décision** (2026-12-03). R-12 bascule le **déploiement** (release Helm → Applications
+ArgoCD) en même temps que le code. Les services avec état, en revanche, ne bougent pas : ils
+sont migrés en P-02, après la surveillance (M-07) et le retrait du demo (K-17b).
+
+En R-12 :
+- **Backend** : l'Application adopte les ressources existantes (mêmes noms, RD-08). Les
+  enregistrements de la release Helm (`sh.helm.release.v1.<release>.v*`) sont sauvegardés
+  puis supprimés **sans** supprimer les ressources : Helm ne gère plus rien.
+- **Frontend** : les ressources de l'ancien Superset sont supprimées. La seconde
+  Application recrée Superset, sa configuration et le Job d'import (hook `PostSync`). Les
+  métadonnées Superset hors tableau de bord sont **perdues** (décision du 2026-12-03).
+- **Services** (PostgreSQL, MLflow, Argo Workflows) : les services Onyxia sont inchangés et
+  référencés par des secrets nommés explicitement.
+
+Repli si ArgoCD est indisponible (RQ-15) : même découpage en deux charts, installés par deux
+`helm upgrade --install` dont les valeurs sont versionnées dans `platform`. Le GitOps est
+alors reporté.
+
+**Justification.** C'est le choix de l'utilisateur : ne faire qu'une bascule de
+déploiement. Le risque est contenu, car le backend garde ses noms et le frontend est
+reconstructible. Migrer les bases dans la même fenêtre mêlerait deux preuves de
+non-régression (code et données).
+
+### RD-21 — Deux sites statiques : le socle et le squelette des projets
+
+**Décision.**
+- **Site d'`armature`** : concepts, guides, contrat plateforme, référence de l'API. Il
+  publie aussi le **site rendu du projet d'exemple** (`/example/`), qui montre à quoi
+  ressemble le site d'un projet.
+- **Site d'un projet** : le template livre `mkdocs.yml` et les pages que le projet modifie
+  (accueil, méthodologie, exploitation). Les pages **génériques** sont produites à la
+  construction par le plugin mkdocs d'`armature`, et ne sont jamais copiées dans le projet :
+  kedro-viz, référence de la configuration, catalogue de données, cadences et DAG, valeurs
+  du chart, liens vers MLflow et le frontend.
+
+**Justification.** Une page copiée dans le projet diverge, et `copier update` y créerait des
+conflits. Une page générée suit la version du paquet. Publier le site de l'exemple teste le
+squelette en CI (`mkdocs build --strict`).
 
 ---
 
@@ -466,10 +719,12 @@ en est le pré-remplissage, que R-01 corrige et complète.
 | `kedro_pipeline/synthetic/`, `scripts/**`, `config/profiles/`, `kubernetes/**`, `config/*/experiments.yml` | **non migrés** (tag `pre-split`) | RC-05 ; `scripts/invalidate_freshness.py` devient une commande de `armature` (R-04) |
 | `config/{base, cloud, local, test, demo}/` | **projet** | `demo` retiré en K-18 |
 | `helm/trade-pipeline/templates/**`, `files/preflight.py` | **armature** `charts/armature-pipeline` | bibliothèque |
-| `helm/trade-dashboard/templates/**`, `files/{import_dashboard, superset_bundle, superset_serving}.py` | **armature** `charts/armature-dashboard`, `armature/superset/` | bibliothèque |
-| `helm/trade-pipeline/files/dag-*.yaml`, `helm/trade-dashboard/files/dashboard/**`, `helm/trade-analysis/**` | **projet** `helm/trade-analysis/` | |
+| `helm/trade-pipeline/files/dag-*.yaml`, `helm/trade-pipeline/values*` | **projet** `helm/trade-analysis-pipeline/` | chart backend mince |
+| `helm/trade-dashboard/**` (templates, `files/**`, `Chart.lock`) | **projet** `helm/trade-analysis-dashboard/` | chart frontend autonome (RD-15) |
+| `helm/trade-analysis/**` (parapluie) | **non migré** | remplacé par les Applications de `platform` ; préréglages `values-{onyxia,generic,demo}.yaml` répartis entre les deux charts du projet |
 | `superset/**` | **projet** | |
-| `tools/{superset_bundle, sync_chart_files}.py`, `tools/build_docs.sh` | **armature** (console `armature`) | |
+| `tools/{superset_bundle, sync_chart_files}.py` | **projet** | outillage du frontend |
+| `tools/build_docs.sh` | **armature** (`armature docs build`) | |
 | `tools/api_snapshot.py` | **tradestat** | garde-fou d'API |
 | `docker/Dockerfile`, `.dockerignore` | **projet** (et modèle dans `template/`) | |
 | `.github/workflows/*` | **armature** (versions réutilisables) + appelants dans chaque dépôt | RD-12 |
@@ -518,6 +773,8 @@ commerce.
 | Rapport de run | `SectionsRegistry` : `step → (key_figures, sections)` | figures BACI, partenaires, réseau, synthèse… | erreurs de prévision par horizon |
 | Verrou méthodologique | déclarations `{nom: (module[::objet], …)}` + fichier lock du projet | modules `tradestat` | modules `tsforecast` + projet |
 | Contrôle catalogue / paramètres | `config_check.check(catalog, expected)` ; `expected_datasets(params)` fourni par le projet | actuel | propre |
+| Site de documentation | pages du projet + section générée par le plugin `armature` (RS-15) | méthodologie, tableaux de bord, exploitation | méthodologie de prévision |
+| Frontend | **aucun** point d'extension : chart applicatif du projet ou frontend de la plateforme (RD-15) | chart `trade-analysis-dashboard` | aucun, ou frontend unifié |
 
 ### RS-04 — Settings d'un projet `armature` (forme cible)
 
@@ -547,23 +804,31 @@ invariants documentés dans ARCH PS-03 et testés dans `armature`.
 
 ### RS-05 — Charts
 
-- **`armature-pipeline`** (bibliothèque) : templates actuels de `helm/trade-pipeline`,
-  paramétrés par un dictionnaire `(root, values, dag)`. `dag` est lu par le chart du projet
-  (`.Files.Get (printf "files/dag-%s.yaml" .Values.pipeline.kedroEnv) | fromYaml`). Le schéma
-  de valeurs (`values.schema.json`) est livré dans la bibliothèque et recopié par
-  `armature chart sync`.
-- **`armature-dashboard`** (bibliothèque) : configuration Superset, ConfigMaps (export du
-  projet lu dans `files/dashboard/`, scripts du socle dans `files/armature/`), Job d'import,
-  test de santé. Le Superset d'Onyxia reste une dépendance **du chart du projet** (même
-  alias, donc mêmes noms de ressources).
-- **Chart du projet** (`helm/trade-analysis`, ex-parapluie du même nom : le nom ne change pas) :
-  dépendances `armature-pipeline`, `armature-dashboard` (OCI, version épinglée), `superset`,
-  `argo-workflows`, `mlflow` (facultatives). Templates minces. Préréglages
-  `values-{onyxia,generic,demo}.yaml` **aux mêmes chemins de valeurs** (`pipeline.*`,
-  `dashboard.*`). `nameOverride` et `workflow.name` fixés pour conserver les noms.
-- **Contrôle** : `helm template` du chart du projet (préréglages onyxia + cloud,
-  onyxia + demo, generic + cloud) **identique** à la référence de R-01, aux changements
-  admis près.
+- **`armature-pipeline`** (bibliothèque, seul chart du socle) : templates actuels de
+  `helm/trade-pipeline`, paramétrés par un dictionnaire `(root, values, dag)`. `dag` est lu
+  par le chart du projet (`.Files.Get (printf "files/dag-%s.yaml" .Values.kedroEnv) |
+  fromYaml`). Le schéma de valeurs (`values.schema.json`) est livré dans la bibliothèque et
+  recopié par `armature chart sync`. Rendu sans cluster (RD-09) : découverte par `lookup`
+  derrière `discovery.enabled` (faux par défaut), version d'Argo explicite
+  (`argo.version`), pré-vol en double hook (`helm.sh/hook: test` +
+  `argocd.argoproj.io/hook: PreSync`).
+- **Chart backend du projet** (`helm/trade-analysis-pipeline`) : dépendance OCI épinglée
+  vers `armature-pipeline`, templates d'une ligne, `files/dag-<env>.yaml`, `files/armature/`.
+  Préréglages `values-{onyxia,generic,demo}.yaml`, issus de la partie `pipeline.*` des
+  préréglages actuels, **sans** le préfixe. `nameOverride` et `workflow.name` sont fixés pour
+  conserver les noms.
+- **Chart frontend du projet** (`helm/trade-analysis-dashboard`, ex-`trade-dashboard`) :
+  chart applicatif autonome, avec en dépendance facultative le Superset d'Onyxia (même plage
+  de versions). `SECRET_KEY` et identifiants d'administration par `existingSecret`. Job
+  d'import en hook `post-install,post-upgrade` (traduit en `PostSync` par ArgoCD). Lecture
+  du catalogue par le rôle `<projet>_reader`.
+- **Services amont** (Argo Workflows, MLflow), qui étaient des dépendances facultatives du
+  parapluie pour les clusters hors Onyxia : ils relèvent désormais de `platform/services/`.
+- **Contrôle** : `helm template` de chaque chart, comparé à la référence de R-01
+  **ressource par ressource**, par (kind, nom) :
+  - backend : chaque ressource du backend est **identique** aux changements admis près ;
+  - frontend : seuls le **contenu** de l'export du tableau de bord et la configuration de
+    lecture du catalogue sont comparés, puisque les noms changent.
 
 ### RS-06 — Workflows réutilisables
 
@@ -571,23 +836,35 @@ invariants documentés dans ARCH PS-03 et testés dans `armature`.
 |---|---|---|
 | `reusable-tests.yml` | `python-version`, `uv-extras`, `pytest-args`, `kedro-namespace` (facultatif), `lint-imports` (bool) | `uv sync --frozen`, `pytest`, `lint-imports`, `kedro <ns> render-argo --check`, `kedro <ns> config-check`, `armature chart sync --check` |
 | `reusable-image.yml` | `image-name`, `dockerfile`, `build-args` | build multi-plateforme, tags `sha-<court>` et branche, push GHCR, `GIT_SHA` |
-| `reusable-helm.yml` | `chart-path`, `presets`, `oci-repository`, `publish` (bool) | `helm dependency build`, lint, rendu des préréglages, kubeconform, push OCI sur tag |
-| `reusable-docs.yml` | `kedro-namespace`, `docs-extra` | `armature docs build` (mkdocs + kedro-viz + page de configuration), déploiement Pages |
+| `reusable-helm.yml` | `chart-paths` (liste : backend, frontend éventuel), `presets`, `oci-repository`, `publish` (bool) | `helm dependency build`, lint, rendu des préréglages **sans cluster**, kubeconform, push OCI sur tag |
+| `reusable-docs.yml` | `kedro-namespace`, `docs-extra` | `armature docs build` (mkdocs + plugin `armature` : kedro-viz, configuration, catalogue, cadences, valeurs du chart), déploiement Pages |
 
 ### RS-07 — Template copier
 
 Questions (`copier.yml`) : `project_name`, `package_name`, `kedro_namespace`,
 `github_owner`, `image_name`, `python_version`, `use_statflows_downloads` (bool),
-`use_dashboard` (bool), `entry_points` (liste nom + cron), `armature_version`.
+`entry_points` (liste nom + cron), `armature_version`, `resource_prefix` (préfixe des
+ressources partagées, RD-18). Pas de question sur le frontend (RD-15).
 
-Génère : `pyproject.toml` (armature épinglé, extras), `<package>/{settings,
-pipeline_registry, cli, __main__, methodology_sources}.py`, un pipeline d'exemple,
-`config/{base,local,cloud,test}/` (catalog, credentials en `oc.env`, `mlflow.yml`,
-`argo.yml`, `parameters_{runtime,tracking,maintenance}.yml`), `docker/Dockerfile`,
-`.github/workflows/` (appelants des workflows réutilisables), `helm/<project>/` (templates
-minces, préréglages), `mkdocs.yml` + `docs/`, `CLAUDE.md` (conventions de code du dépôt
-actuel, règles du socle), `tests/` (projet Kedro, rendu Argo, config-check, exemple de bout
-en bout), `.copier-answers.yml`.
+Génère :
+- `pyproject.toml` (armature épinglé, extras) ;
+- `<package>/{settings, pipeline_registry, cli, __main__, methodology_sources}.py` et un
+  pipeline d'exemple ;
+- `config/{base,local,cloud,test}/` : catalog, credentials en `oc.env`, `mlflow.yml`,
+  `argo.yml`, `parameters_{runtime,tracking,maintenance}.yml` ;
+- `docker/Dockerfile` ;
+- `.github/workflows/` : appelants des workflows réutilisables ;
+- `helm/<project>-pipeline/` : templates minces, préréglages ;
+- `deploy/platform/` : fragment à reporter dans `platform` (Application backend, valeurs
+  d'environnement, déclaration de la base et des rôles, liste des secrets attendus selon
+  RS-14) ;
+- `mkdocs.yml` + `docs/` : pages modifiables, plugin `armature` (RS-15) ;
+- `CLAUDE.md` : conventions de code du dépôt actuel, règles du socle ;
+- `tests/` : projet Kedro, rendu Argo, config-check, exemple de bout en bout ;
+- `.copier-answers.yml`.
+
+Une page de documentation du socle montre comment ajouter un chart frontend à un projet
+généré (exemple : le Superset de `trade-analysis`), sans que le template le fasse.
 
 **Exemple** (`examples/forecast-toy/`, généré par le template et testé en CI) : pipeline
 **hors ligne** « séries simulées → ajustement d'un modèle naïf par série (unité de
@@ -607,7 +884,7 @@ Sous `tests/golden/split/` (suivent le projet en R-10), par environnement `cloud
 | `dag-<env>.yaml` | données de DAG rendues | `render-argo` |
 | `serving-<env>.sql` | SQL rendu de chaque table de service | rendu pur de l'étape de service |
 | `datasets-<env>.json` | `expected_datasets` | `config_check` |
-| `helm-<préréglage>-<env>.yaml` | `helm template` du parapluie | `helm` |
+| `k8s-<préréglage>-<env>.yaml` | ressources de `helm template` du parapluie actuel, **indexées par (kind, nom)** et classées `backend` / `frontend` selon le sous-chart d'origine ; pour le frontend, contenu de l'export et de la configuration de lecture seulement | `helm`, normalisation par `compute.py` |
 | `api-tradestat.json`, `api-kedro_pipeline.json` | API publique | `tools/api_snapshot.py` étendu |
 
 `tests/test_split_golden.py` (marqueur `split`) recalcule et compare ces références.
@@ -627,12 +904,32 @@ différence non listée fait échouer le test.
 
 ### RS-10 — Bascule (R-12) : résumé
 
-Pré-vol en lecture seule (release, révision, valeurs, image et état des `CronWorkflow`). Rendu
-`--dry-run=server` comparé à `helm get manifest`. Release de recette temporaire en `demo`
-(planifications suspendues, tableau de bord désactivé, `workflow.name` distinct) :
-`daily` + `weekly` sans unité planifiée. Retour arrière testé sur cette release. Puis
-`helm upgrade` de la release de production dans une fenêtre sans exécution, et vérification
-des premières exécutions `cloud`, de MLflow et du tableau de bord. Mise à jour des runbooks.
+1. **Pré-vol en lecture seule** : release Helm (révision, valeurs, manifeste sauvegardé),
+   image, état des `CronWorkflow`, ArgoCD opérationnel, application racine de `platform`
+   synchronisée, secrets d'amorçage présents (clés seulement).
+2. **Comparaison statique** : rendu des deux charts avec les valeurs de `platform`, comparé
+   au manifeste de production ressource par ressource. Contrôle par le diff ArgoCD de
+   l'Application backend, créée en synchronisation **manuelle** : seules les différences
+   admises apparaissent.
+3. **Recette** : Application temporaire `trade-analysis-recette`, définie dans
+   `platform/projects/trade-analysis/recette/` (hors application racine). Elle tourne en
+   `demo`, avec planifications suspendues, `workflow.name` distinct, sans frontend et sans
+   secret géré. On soumet `daily` + `weekly` et on vérifie qu'aucune unité n'est planifiée.
+   Le retour arrière est testé sur la recette : `targetRevision` remis sur l'ancien chart,
+   puis rétabli. La recette est ensuite supprimée en cascade, après avoir vérifié qu'elle ne
+   possède aucune ressource partagée.
+4. **Bascule**, dans une fenêtre sans exécution :
+   - suspension des `CronWorkflow` ;
+   - sauvegarde puis suppression des enregistrements de la release Helm ;
+   - synchronisation de l'Application backend (adoption, nouvelle image) ;
+   - suppression des ressources de l'ancien Superset, puis synchronisation de
+     l'Application frontend (nouveau Superset, Job d'import) ;
+   - reprise des `CronWorkflow` ;
+   - passage en `automated` + `selfHeal` par un commit dans `platform`.
+5. **Vérifications** : premières exécutions `cloud`, MLflow, tableau de bord.
+6. **Runbooks** : déploiement = commit dans `platform` ; retour arrière = `git revert` dans
+   `platform`. Retour arrière **d'urgence vers Helm** : suppression des Applications **sans
+   cascade**, restauration des enregistrements de release sauvegardés, puis `helm rollback`.
 
 ### RS-11 — Ce que chaque dépôt documente
 
@@ -640,7 +937,8 @@ des premières exécutions `cloud`, de MLflow et du tableau de bord. Mise à jou
 |---|---|---|---|
 | `tradestat` | méthodologie, installation, API | méthodologie seule, frontière avec `statflows` et `armature`, aucune valeur en dur, API sklearn | (facultatif) API |
 | `armature` | promesse, installation, création de projet (copier), compatibilité des versions | conventions, règle « aucun nom de domaine », points d'extension de RS-03 | concepts, guides, référence |
-| `trade-analysis` | exécution locale, production, configuration, maintenance | règles d'ARCH (verrou, `render-argo`, `parameters_serving.yml`, `parameters_tracking.yml`) | site actuel (pipeline, tableaux de bord, supervision, exploitation) |
+| `trade-analysis` | exécution locale, production, configuration, maintenance | règles d'ARCH (verrou, `render-argo`, `parameters_serving.yml`, `parameters_tracking.yml`) ; déploiement par `platform` | site actuel (pipeline, tableaux de bord, supervision, exploitation), construit avec le plugin `armature` |
+| `platform` | services, projets déclarés, versions déployées, amorçage | aucun secret dans git, aucune modification du cluster hors ArgoCD (sauf amorçage et secrets documentés), confirmations avant toute action | runbooks : amorçage, ajout d'un projet, montée de version, retour arrière, sauvegarde et restauration PostgreSQL |
 
 ### RS-12 — Validation de la généricité : projet PIB et finances publiques
 
@@ -654,7 +952,8 @@ des premières exécutions `cloud`, de MLflow et du tableau de bord. Mise à jou
 | Conserver les modèles entraînés | kedro-mlflow natif (`MlflowModelTrackingDataset`) | non fourni par `armature` (inutile) |
 | Publier les prévisions dans une base | `ServingCatalog` (DuckLake, lu par Superset ou DuckDB) | publication **PostgreSQL** native non fournie (RQ-12) |
 | Cadences mensuelle ou trimestrielle | `entry_points` à cron libre (R-04) | aucun après R-04 |
-| Tableau de bord, maintenance, déploiement | bibliothèques Helm, maintenance, CI réutilisable, template | aucun |
+| Maintenance, déploiement | bibliothèque Helm backend, maintenance, CI réutilisable, template, déclaration dans `platform` (services partagés réutilisés) | aucun |
+| Tableau de bord de trajectoires | hors `armature` (RD-15) : chart frontend du projet, ou frontend unifié de `platform` | à construire par le projet |
 
 **Autres familles de pipelines.** `armature` vise aussi des pipelines sans téléchargement
 statistique. La même grille s'applique, sans rien ajouter au socle à ce stade :
@@ -666,6 +965,68 @@ statistique. La même grille s'applique, sans rien ajouter au socle à ce stade 
 
 Un téléchargement `statflows` n'est qu'un point d'extension parmi d'autres (RQ-14).
 
+### RS-13 — Dépôt `platform`
+
+**Amorçage** (`bootstrap/`, seule étape appliquée à la main) :
+- ArgoCD, s'il n'est pas fourni par la plateforme (RQ-15, RQ-21). L'installation est
+  namespacée, avec le suivi des ressources par annotation ;
+- un `AppProject` qui limite les sources (`ghcr.io/qbolliet/charts`, dépôts `qbolliet/*`) et
+  la destination (namespace du projet) ;
+- l'application racine `apps/`.
+
+La procédure d'amorçage est décrite dans le README, avec la liste des secrets à créer
+(RD-19).
+
+**Applications** (une par fichier dans `apps/`) :
+
+| Application | Source | Synchronisation | Depuis |
+|---|---|---|---|
+| `trade-analysis-pipeline` | chart OCI `trade-analysis-pipeline` @ version, valeurs `projects/trade-analysis/values-pipeline-<env>.yaml` (tag d'image, noms des secrets, `kedroEnv`), `releaseName` = nom de l'ancienne release | manuelle pendant R-12, puis `automated` + `selfHeal` + `prune` | R-12 |
+| `trade-analysis-dashboard` | chart OCI `trade-analysis-dashboard` @ version, valeurs `projects/trade-analysis/values-dashboard-<env>.yaml` | idem | R-12 |
+| `postgresql` | manifeste `Cluster` CloudNativePG, rôles, bases, `ScheduledBackup` | `automated` + `selfHeal`, **sans** `prune` ni cascade | P-02 |
+| `mlflow` | chart MLflow épinglé, base `mlflow`, artefacts S3 | `automated` + `selfHeal` | P-02 |
+| `argo-workflows` | chart du contrôleur namespacé épinglé | `automated` + `selfHeal` | P-02, si possible |
+
+`projects/trade-analysis/recette/` contient l'Application temporaire de R-12, **hors**
+application racine.
+
+**CI** : rendu hors ligne de chaque Application (`helm template` du chart OCI avec ses
+valeurs), `kubeconform` avec les schémas des CRD Argo, ArgoCD et CloudNativePG, et une
+vérification qu'aucun fichier ne contient de valeur de secret. Aucun accès au cluster depuis
+la CI.
+
+**Montée de version d'un projet** : PR dans `platform` qui change la version du chart et le
+tag d'image. Elle est ouverte à la main, ou par un workflow du projet sur tag (jeton à
+portée limitée, facultatif).
+
+### RS-14 — Contrat plateforme (ce qu'un backend `armature` attend)
+
+Documenté dans `armature` (page « Contrat plateforme »), vérifié par `config-check` et par le
+pré-vol :
+
+| Besoin | Forme | Fourni par |
+|---|---|---|
+| Catalogues DuckLake | une base PostgreSQL par catalogue, préfixée ; Secret `<prefix>-postgres-credentials` (clés `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`, `PGADMINUSER`) | `platform/services/postgresql` (rôle d'écriture) ; service Onyxia jusqu'à P-02 |
+| Stockage | Secret `<prefix>-s3-credentials` (endpoint, clés, région), préfixe S3 propre au projet | amorçage (RD-19) |
+| Suivi | Secret `<prefix>-mlflow-credentials` (`MLFLOW_TRACKING_URI` interne, identifiants) ; expériences préfixées | `platform/services/mlflow` |
+| Exécution | contrôleur Argo Workflows ≥ version déclarée dans les valeurs, compte de service du projet | `platform/services/argo-workflows` ; service Onyxia jusque-là |
+| Téléchargements (facultatif) | Secret `<prefix>-api-credentials` (clés d'API des fournisseurs `statflows`) | amorçage (RD-19) |
+| Lecture par un frontend | rôle `<prefix>_reader` en lecture seule sur les catalogues publiés | `platform/services/postgresql` |
+
+Les noms actuels (`trade-postgres-credentials`, `trade-s3-credentials`,
+`trade-mlflow-credentials`, `trade-api-credentials`) respectent déjà ce contrat avec
+`prefix = trade`. `trade-superset-credentials` relève du frontend, hors contrat.
+
+### RS-15 — Sites de documentation
+
+| Site | Construit par | Contenu | Publié |
+|---|---|---|---|
+| `armature` | `mkdocs build --strict` du dépôt | concepts, guides (créer, mettre à jour et déployer un projet, ajouter un frontend), contrat plateforme, référence (mkdocstrings) ; `/example/` : site rendu de `examples/forecast-toy` | Pages d'`armature` |
+| projet | `armature docs build` | pages du projet (modifiables) + section **générée** par le plugin `armature` : kedro-viz statique, référence de configuration par environnement, catalogue de données, cadences et DAG, valeurs du chart backend, liens MLflow et frontend | Pages du projet |
+
+Règle : une page générée n'est jamais écrite dans `docs/` du projet. Le plugin l'injecte à la
+construction, à un emplacement de navigation choisi par le projet (`armature:` dans `nav`).
+
 ---
 
 ## 5. Risques
@@ -673,7 +1034,7 @@ Un téléchargement `statflows` n'est qu'un point d'extension parmi d'autres (RQ
 | ID | Risque | Parade |
 |---|---|---|
 | RR-01 | Dérive d'une empreinte → recalcul massif en production | références `fingerprints-*` (R-01) vertes à chaque prompt ; recette demo à zéro unité planifiée avant la bascule (RD-08) |
-| RR-02 | Renommage de ressources au `helm upgrade` (doublons de `CronWorkflow`, secret recréé, Job immuable) | comparaison `helm get manifest` / rendu `--dry-run=server` ; `nameOverride`, mêmes alias ; aucun changement non listé dans `allowed_changes.yml` |
+| RR-02 | Renommage de ressources du backend à l'adoption par ArgoCD (doublons de `CronWorkflow`, secret recréé) | comparaison ressource par ressource avec `helm get manifest` ; diff ArgoCD en synchronisation manuelle ; `nameOverride`, `releaseName` ; aucun changement non listé dans `allowed_changes.yml` |
 | RR-03 | Objets picklés dont les classes changent de module (`baci.scope`, `scope.pkl`) | régénérés à chaque préparation BACI (ARCH PD-25) ; vérifié en recette ; sinon `Unpickler.find_class` de redirection |
 | RR-04 | Correctif de production pendant le découpage | gel fonctionnel, branche `hotfix/*`, report selon le manifeste (RD-14) |
 | RR-05 | Désynchronisation des versions entre dépôts | tags épinglés, release-please, CI du template, montée de version documentée (RS-09) |
@@ -684,6 +1045,14 @@ Un téléchargement `statflows` n'est qu'un point d'extension parmi d'autres (RQ
 | RR-10 | Liens morts (site de documentation, image, URL de MLflow dans les descriptions Superset) | recherche des URL `qbolliet/trade-analysis` et `qbolliet.github.io/trade-analysis` en R-10 / R-11. Le renommage en `tradestat` (M-00) fait rediriger l'ancienne URL du dépôt, mais la création du nouveau dépôt `trade-analysis` (M-02) rompt cette redirection : les liens qui visent la méthodologie passent à `qbolliet/tradestat`, ceux de l'image et du site du pipeline restent valides pour le projet une fois ses Pages publiées (M-06) |
 | RR-11 | Contexte insuffisant dans les gros prompts (R-03, R-04, R-10) | prompts découpés par couche, commits intermédiaires suggérés, effort `xhigh` |
 | RR-12 | Session Claude Code sans droit sur un dossier frère | lancer avec `claude --add-dir <dossier>` (indiqué pour chaque prompt) |
+| RR-13 | ArgoCD indisponible sur le SSP Cloud (CRD cluster-scoped non installables) | vérification en M-00b, avant R-06 ; repli de RD-20 (deux releases Helm versionnées dans `platform`) |
+| RR-14 | `lookup` vide sous ArgoCD : secrets ou version d'Argo non résolus | découverte facultative et désactivée par défaut ; valeurs explicites dans `platform` ; rendu sans cluster testé en CI (RS-05, RS-13) |
+| RR-15 | Conflit de suivi : le label `app.kubernetes.io/instance` posé par Helm interprété par ArgoCD | suivi par annotation (défaut d'ArgoCD ≥ 3, à forcer sinon) ; `releaseName` identique à l'ancienne release |
+| RR-16 | Suppression en cascade d'une Application (finaliseur `resources-finalizer.argocd.argoproj.io`) qui emporte des ressources partagées | aucun finaliseur sur les Applications de production et de services ; recette sans ressource partagée, vérifiée avant suppression ; `prune` activé seulement après la bascule |
+| RR-17 | Double gestion Helm / ArgoCD pendant la bascule, ou retour arrière impossible | enregistrements de release sauvegardés avant suppression ; runbook de retour vers Helm testé sur la recette (RS-10) ; plus aucun `helm upgrade` après la bascule |
+| RR-18 | Perte ou divergence de données lors de la migration des services avec état (P-02) | fenêtre sans exécution ; sauvegarde vérifiée ; dump / restauration ; comparaison des snapshots DuckLake et des runs MLflow avant / après ; registres S3 non touchés ; exécution sans unité planifiée après migration ; ancien service conservé jusqu'à M-10 |
+| RR-19 | Collision de noms entre projets sur les services partagés | préfixe obligatoire (RD-18, RS-14) contrôlé par `config-check` et par la CI de `platform` |
+| RR-20 | Secret aléatoire régénéré à chaque synchronisation (Superset) | `existingSecret` (RD-19) ; aucun `randAlphaNum` dans les charts du projet |
 
 ---
 
@@ -691,20 +1060,27 @@ Un téléchargement `statflows` n'est qu'un point d'extension parmi d'autres (RQ
 
 | ID | Question | Hypothèse retenue par défaut |
 |---|---|---|
-| RQ-01 | Noms des dépôts et paquets | **Décidé le 2026-12-02** : `armature` (paquet, console, charts `armature-*`) ; `tradestat` (dépôt renommé depuis `trade-analysis` en M-00 ; paquet `tradestat` inchangé) ; `trade-analysis` (nouveau dépôt du projet, qui reprend l'ancien nom du dépôt ; paquet `trade_analysis`). Disponibilité sur PyPI non vérifiée (RQ-03) |
+| RQ-01 | Noms des dépôts et paquets | **Décidé le 2026-12-02** : `armature` (paquet, console, chart `armature-pipeline`) ; `tradestat` (dépôt renommé depuis `trade-analysis` en M-00 ; paquet `tradestat` inchangé) ; `trade-analysis` (nouveau dépôt du projet, qui reprend l'ancien nom du dépôt ; paquet `trade_analysis`). Disponibilité sur PyPI non vérifiée (RQ-03) |
 | RQ-02 | Paquet + copier, ou dépôt template GitHub | paquet + copier (RD-02) |
 | RQ-03 | Publication PyPI | non décidée ; tags git comme `statflows` en attendant. Une publication imposerait de vérifier la disponibilité des noms (`armature` peut être pris) et, au besoin, un nom de distribution distinct du nom d'import |
 | RQ-04 | Branche de référence | `qb-vulnerabilities` fusionnée dans `main` avant R-01 (M-00) ; `refacto/split` issue de `main` |
 | RQ-05 | Emplacement du verrou méthodologique | projet (RD-05) ; alternative : dans `tradestat`, avec `armature` en dépendance de développement |
-| RQ-06 | Charts | bibliothèques (RD-09) ; alternative : applicatifs + DAG en fichier de valeurs |
+| RQ-06 | Charts | **Décidé le 2026-12-03** : une seule bibliothèque, backend (`armature-pipeline`) ; chart frontend applicatif autonome dans le projet ; plus de parapluie (RD-09, RD-15) |
 | RQ-07 | Espace de noms CLI | `kedro trade` conservé (runbooks inchangés) |
 | RQ-08 | `registry_views`, `coverage`, `reference` | restent au projet ; extraction vers `armature` ou `statflows` quand un second projet en a besoin |
 | RQ-09 | Dépôt du projet PIB / finances publiques (R-13) | dépôt `macro-forecast` |
 | RQ-10 | `demo` pendant la recette | conservé jusqu'à K-18 (RD-10) |
 | RQ-11 | Dépendance `tradestat` → `statflows` (`S3Connection`, `vintage_year`) | conservée |
 | RQ-12 | Publication PostgreSQL native dans `armature` | non (aucun besoin avéré) ; à rouvrir avec R-13 |
-| RQ-13 | Nom du chart du projet | garder `trade-analysis` (nom du projet) |
+| RQ-13 | Noms des charts du projet | `trade-analysis-pipeline` (backend) et `trade-analysis-dashboard` (frontend) ; le nom `trade-analysis` reste celui de l'image et du projet |
 | RQ-14 | Dépendance d'`armature` à `statflows` (stockage JSON des registres, écritures DuckLake, téléchargements) | conservée en R-07 pour ne rien réécrire pendant le découpage. Le cœur n'importe `statflows` que par les modules qui en ont besoin, et l'étape de téléchargement est isolée (RS-03). Passer `statflows` en extra facultatif sera réexaminé quand un projet sans données statistiques adoptera `armature` |
+| RQ-15 | ArgoCD disponible sur le SSP Cloud ? (CRD `applications.argoproj.io` présentes, ou installables ; droit de créer des `Application` dans le namespace) | hypothèse : oui, à vérifier en M-00b. Sinon, repli de RD-20 : deux releases Helm dont les valeurs sont versionnées dans `platform`, GitOps reporté |
+| RQ-16 | Nom du dépôt de déploiement | `platform` (à confirmer avant M-02) |
+| RQ-17 | Namespace | namespace utilisateur Onyxia actuel jusqu'à la fin du parcours ; un namespace de **projet** Onyxia (`projet-…`) quand un second projet ou une seconde personne partagera la plateforme (migration à part, hors de ce document) |
+| RQ-18 | Gestion des secrets | External Secrets Operator + Vault du SSP Cloud si l'opérateur est installable (M-00b) ; sinon secrets d'amorçage documentés (RD-19) |
+| RQ-19 | Métadonnées Superset à la bascule | **Décidé le 2026-12-03** : perte acceptée (le tableau de bord est réimporté par le Job) |
+| RQ-20 | Moment du passage à ArgoCD | **Décidé le 2026-12-03** : dès la bascule R-12 ; services avec état en P-02 (RD-20) |
+| RQ-21 | Instance ArgoCD | celle de la plateforme si elle existe ; sinon une instance namespacée amorcée par `platform/bootstrap/` |
 
 ---
 
@@ -715,12 +1091,15 @@ Détail et ordre dans `REFACTORING_PROMPTS.md` (blocs « 🖐 M-xx »). En résu
 | ID | Quand | Où | Action |
 |---|---|---|---|
 | M-00 | avant R-01 | local, GitHub | valider RQ-01 / RQ-04 ; PR `qb-vulnerabilities` → `main` et fusion ; renommer le dépôt et le dossier en `tradestat` ; branche `refacto/split` ; outils `helm`, `git-filter-repo`, `copier` |
+| M-00b | avant R-06 | Onyxia (lecture seule) | vérifier la plateforme : CRD et droits ArgoCD, opérateur CloudNativePG (version, CRD `Database`, rôles gérés, sauvegarde S3), External Secrets / Vault ; consigner dans RQ-15, RQ-18, RQ-21 |
 | M-01 | après R-06 | GitHub, local | CI verte ; fusion de `refacto/split` ; tag `pre-split` ; arbre de travail `../tradestat-pre-split` |
-| M-02 | avant R-07 | GitHub, local | créer `qbolliet/armature` et `qbolliet/trade-analysis` (vides, publics) ; réglages Actions et Pages ; clones dans le dossier parent |
-| M-03 | après R-07 | GitHub | CI verte, fusion, PR de release → `armature` v0.1.0 ; paquets OCI des charts publics |
+| M-02 | avant R-07 | GitHub, local | créer `qbolliet/armature`, `qbolliet/trade-analysis` et `qbolliet/platform` (vides, publics) ; réglages Actions et Pages ; clones dans le dossier parent |
+| M-03 | après R-07 | GitHub | CI verte, fusion, PR de release → `armature` v0.1.0 ; chart OCI `armature-pipeline` public |
 | M-04 | après R-08 | GitHub | release `armature` v0.2.0 |
 | M-05 | après R-09 | GitHub | fusion, release `tradestat` (tag `v0.2.0`) ; désactiver Pages de `tradestat` ou le réaffecter |
-| M-06 | après R-11 | GitHub, Onyxia | image `trade-analysis` publique, avec accès du dépôt `trade-analysis` au paquet GHCR existant ; Pages ; clones de `trade-analysis`, `tradestat` et `tradestat-pre-split` dans le service VSCode Onyxia ; noter le tag `sha-…` |
+| M-06 | après R-11 | GitHub, Onyxia | image `trade-analysis` publique, avec accès du dépôt `trade-analysis` au paquet GHCR existant ; charts OCI du projet publics ; Pages ; clones dans le service VSCode Onyxia ; noter le tag `sha-…` |
+| M-06b | après P-01 | GitHub, Onyxia | push de `platform` ; amorçage d'ArgoCD (si nécessaire) et de l'application racine ; secrets d'amorçage ; aucune Application de projet synchronisée |
 | M-07 | après R-12 | Onyxia | surveiller une semaine de production (deux `weekly`) |
 | M-08 | avant K-17b | — | données réelles complètes (PQ-20) ; présentation passée |
-| M-09 | après K-18 | local, GitHub | commits ; suppression de l'arbre `../tradestat-pre-split` (le tag reste) ; descriptions et sujets des dépôts |
+| M-10 | après P-02 | Onyxia | surveiller une semaine sur les services de `platform` ; puis arrêt des anciens services Onyxia (PostgreSQL, MLflow, Argo Workflows) après sauvegarde finale |
+| M-09 | après K-18 | local, GitHub | commits ; suppression de l'arbre `../tradestat-pre-split` (le tag reste) ; descriptions et sujets des quatre dépôts |

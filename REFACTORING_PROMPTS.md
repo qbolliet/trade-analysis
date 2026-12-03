@@ -1,4 +1,4 @@
-# Prompts de refactoring : découpage en trois dépôts, puis fin de la mise en production
+# Prompts de refactoring : découpage en trois dépôts de code et un dépôt de déploiement, puis fin de la mise en production
 
 > Compagnon de **`REFACTORING_ARCHITECTURE.md`** (ci-après « RARCH »), qui fait foi pour la
 > répartition du code. `PIPELINE_ARCHITECTURE.md` (« ARCH ») reste la référence du
@@ -15,9 +15,15 @@
 > **`tradestat`** (existant, renommé depuis `trade-analysis` en M-00 ; ne gardera que la
 > méthodologie), **`armature`** (nouveau,
 > squelette de mise en production réutilisable par tout pipeline Kedro : ML, statistique,
-> règles métier), **`trade-analysis`** (nouveau, projet de production), plus
-> l'arbre de travail en lecture seule **`tradestat-pre-split`** (tag `pre-split`, créé
-> en M-01).
+> règles métier ; **backend seulement**), **`trade-analysis`** (nouveau, projet de
+> production : backend et frontend), **`platform`** (nouveau, déploiement GitOps par ArgoCD
+> des services partagés et des projets, sans code), plus l'arbre de travail en lecture
+> seule **`tradestat-pre-split`** (tag `pre-split`, créé en M-01).
+>
+> **Révision du 2026-12-03** (après M-00) : `armature` ne gabarise que le backend ; le
+> frontend Superset devient un chart autonome du projet ; la bascule R-12 se fait sous
+> ArgoCD ; les services avec état (PostgreSQL, MLflow) sont migrés sous `platform` en P-02.
+> Voir RARCH RD-15 à RD-21.
 
 ## Mode d'emploi
 
@@ -51,14 +57,15 @@
 | ID | Titre | Phase | Dépôt de la session | Modèle | Effort | Mode plan | Dépend de |
 |---|---|---|---|---|---|---|---|
 | 🖐 M-00 | Décisions, branche de référence, outils | 0 | — | — | — | — | — |
+| 🖐 M-00b | Vérification de la plateforme (ArgoCD, CloudNativePG, secrets) | 0 | — | — | — | — | — (avant R-06) |
 | R-01 | Inventaire, manifeste et références de non-régression | 0 | tradestat | **Opus** | high | **Oui** | M-00 |
 | R-02 | Frontière de `tradestat` : protocole de suivi, verrou méthodologique, contrats d'import | 1 | tradestat | **Opus** | high | **Oui** | R-01 |
 | R-03 | Socle en place (1/3) : DuckLake, fraîcheur, curseurs, service, maintenance, résultat d'étape | 1 | tradestat | **Opus** | xhigh | **Oui** | R-02 |
 | R-04 | Socle en place (2/3) : intégration Kedro, MLflow, Argo, commandes d'administration | 1 | tradestat | **Opus** | xhigh | **Oui** | R-03 |
 | R-05 | Socle en place (3/3) : étapes génériques de téléchargement et de publication | 1 | tradestat | **Opus** | high | **Oui** | R-04 |
-| R-06 | Déploiement réutilisable en place : charts bibliothèques, console `armature`, CI réutilisable | 1 | tradestat | **Opus** | high | **Oui** | R-05 |
+| R-06 | Déploiement réutilisable en place : chart bibliothèque backend, charts du projet, console `armature`, CI réutilisable | 1 | tradestat | **Opus** | high | **Oui** | R-05, M-00b |
 | 🖐 M-01 | Fusion, tag `pre-split`, arbre de travail | — | — | — | — | — | R-06 |
-| 🖐 M-02 | Création des dépôts GitHub `armature` et `trade-analysis` | — | — | — | — | — | M-01 |
+| 🖐 M-02 | Création des dépôts GitHub `armature`, `trade-analysis` et `platform` | — | — | — | — | — | M-01 |
 | R-07 | Création du dépôt `armature` (historique, paquet, CI, charts, docs) | 2 | **armature** | **Opus** | high | **Oui** | M-02 |
 | 🖐 M-03 | Push, release `armature` v0.1.0, charts publics | — | — | — | — | — | R-07 |
 | R-08 | Template copier et exemple « prévision » | 2 | **armature** | **Opus** | high | **Oui** | M-03 |
@@ -67,30 +74,38 @@
 | 🖐 M-05 | Fusion, release `tradestat` v0.2.0 | — | — | — | — | — | R-09 |
 | R-10 | Création du dépôt `trade-analysis` | 2 | **trade-analysis** | **Opus** | xhigh | **Oui** | M-04, M-05 |
 | R-11 | CI, image, chart et documentation du projet | 2 | **trade-analysis** | Sonnet | medium | Non | R-10 |
-| 🖐 M-06 | Push, image publique, Pages, clone sur Onyxia | — | — | — | — | — | R-11 |
-| R-12 🔌 | Recette post-découpage (zéro recalcul) et bascule de la production | 3 | **trade-analysis** | **Opus** | high | **Oui** | M-06 |
+| 🖐 M-06 | Push, image et charts publics, Pages, clone sur Onyxia | — | — | — | — | — | R-11 |
+| P-01 | Dépôt `platform` : amorçage ArgoCD, Applications du projet, secrets | 3 | **platform** | **Opus** | high | **Oui** | M-06, M-00b |
+| 🖐 M-06b | Push de `platform`, amorçage d'ArgoCD et de l'application racine | — | — | — | — | — | P-01 |
+| R-12 🔌 | Recette post-découpage (zéro recalcul) et bascule de la production sous ArgoCD | 3 | **trade-analysis** (+ `platform`) | **Opus** | high | **Oui** | M-06b |
 | 🖐 M-07 | Surveillance d'une semaine de production | — | — | — | — | — | R-12 |
 | 🖐 M-08 | Données réelles complètes, présentation passée | — | — | — | — | — | M-07 |
 | K-17b 🔌 | Retrait des données de démonstration et fictives sur le cluster (réécrit) | 4 | **trade-analysis** | Sonnet | high | **Oui** | M-08 |
-| K-18 | Nettoyage final des trois dépôts (réécrit) | 4 | **trade-analysis** (+ frères) | Sonnet | high | **Oui** | K-17b |
+| P-02 🔌 | Services partagés sous `platform` : PostgreSQL CloudNativePG, MLflow, Argo Workflows | 4 | **platform** | **Opus** | high | **Oui** | K-17b |
+| 🖐 M-10 | Surveillance, arrêt des anciens services Onyxia | — | — | — | — | — | P-02 |
+| K-18 | Nettoyage final des quatre dépôts (réécrit) | 4 | **trade-analysis** (+ frères) | Sonnet | high | **Oui** | M-10 |
 | 🖐 M-09 | Commits, releases, nettoyage local | — | — | — | — | — | K-18 |
 | R-13 | *(facultatif)* Amorçage du projet PIB / finances publiques depuis le template | 5 | **gdp-forecast** | Sonnet | high | **Oui** | M-04 |
 
 ```mermaid
 flowchart LR
-  M00((M-00)) --> R01 --> R02 --> R03 --> R04 --> R05 --> R06 --> M01((M-01))
+  M00((M-00)) --> M00b
+  M00 --> R01 --> R02 --> R03 --> R04 --> R05 --> R06 --> M01((M-01))
   M01 --> M02((M-02)) --> R07 --> M03((M-03)) --> R08 --> M04((M-04))
   M01 --> R09 --> M05((M-05))
   M04 --> R10
-  M05 --> R10 --> R11 --> M06((M-06)) --> R12 --> M07((M-07)) --> M08((M-08)) --> K17b --> K18 --> M09((M-09))
+  M05 --> R10 --> R11 --> M06((M-06)) --> P01 --> M06b((M-06b)) --> R12 --> M07((M-07)) --> M08((M-08)) --> K17b --> P02 --> M10((M-10)) --> K18 --> M09((M-09))
+  M00b((M-00b)) --> R06
+  M00b --> P01
   M04 -.-> R13
 ```
 
 **Choix des modèles.** **Opus** pour les prompts qui déplacent du code en préservant des
 invariants subtils : empreintes de fraîcheur, contrat externe, ordre des hooks, rendu Argo
 identique, noms de ressources Helm. Opus aussi pour ceux qui conçoivent une interface
-réutilisée par d'autres projets (R-07, R-08), qui réécrivent un historique (R-10) ou qui
-pilotent une bascule de production (R-12). **Sonnet** pour les prompts dont la
+réutilisée par d'autres projets (R-07, R-08), qui réécrivent un historique (R-10), qui
+conçoivent le déploiement GitOps (P-01) ou qui pilotent une bascule de production ou une
+migration de données (R-12, P-02). **Sonnet** pour les prompts dont la
 spécification est fermée : suppression guidée par un manifeste (R-09), CI (R-11), procédures
 d'exploitation déjà rodées (K-17b), nettoyage (K-18), amorçage depuis un template documenté
 (R-13). **Haiku n'est retenu pour aucun prompt** : tous touchent plusieurs fichiers liés
@@ -137,6 +152,32 @@ et réversible.
    `actionlint`.
 5. **Gel fonctionnel** (RD-14) : rien ne change sur le cluster jusqu'à R-12.
 
+## 🖐 M-00b — Avant R-06 : vérification de la plateforme (lecture seule)
+
+Ajouté le 2026-12-03 (RARCH RD-17, RD-18, RD-19, RQ-15, RQ-18, RQ-21). À faire depuis un
+service VSCode Onyxia, **sans rien créer ni modifier**. Le résultat conditionne P-01 et la
+forme de la bascule R-12 : sous ArgoCD, ou repli sur deux releases Helm.
+
+1. **ArgoCD** :
+   - `kubectl api-resources | grep -i argoproj` : `applications`, `appprojects` présents ?
+   - `kubectl auth can-i create applications.argoproj.io -n <namespace>` ;
+   - Onyxia propose-t-il un service ArgoCD dans son catalogue ? Une instance existe-t-elle
+     déjà ? Sinon, demander aux administrateurs du SSP Cloud si les CRD d'ArgoCD peuvent
+     être installées pour une instance namespacée.
+2. **CloudNativePG** :
+   - `kubectl api-resources | grep -i cnpg` : `clusters`, `backups`, `scheduledbackups`,
+     `databases` ?
+   - version de l'opérateur, lue sur un `Cluster` existant (`kubectl get cluster -o yaml`,
+     champ `status`, sans afficher de secret) ;
+   - `kubectl auth can-i create clusters.postgresql.cnpg.io -n <namespace>`.
+3. **Secrets** : CRD `externalsecrets.external-secrets.io` présentes ? Accès au Vault du
+   SSP Cloud depuis le namespace ?
+4. **Argo Workflows** : version du contrôleur, et possibilité de l'installer soi-même en
+   namespacé (CRD présentes).
+5. Consigner les réponses dans RARCH (RQ-15, RQ-18, RQ-21, avec journal). Si ArgoCD est
+   **impossible**, appliquer le repli de RD-20 : P-01 produit alors des valeurs Helm
+   versionnées et des commandes `helm upgrade --install`, et R-12 s'y adapte.
+
 ---
 
 ## R-01 — Inventaire, manifeste et références de non-régression
@@ -166,8 +207,9 @@ PD-28, PS-01, PS-10, PS-21, PS-29. Parcours `pyproject.toml`, `kedro_pipeline/`,
 CONTEXTE : je vais découper ce dépôt en trois (RARCH §2) : `tradestat` (méthodologie
 `tradestat` seule), `armature` (squelette de mise en production réutilisable par tout
 pipeline Kedro — apprentissage automatique, statistique, règles métier : intégration
-Kedro, Argo, MLflow, DuckLake, Superset, Helm) et `trade-analysis`
-(projet de production). La production tourne en environnement `cloud` et devra basculer sans
+Kedro, Argo, MLflow, DuckLake, chart Helm du BACKEND seulement) et `trade-analysis`
+(projet de production : backend, et frontend Superset en chart autonome). Un quatrième dépôt,
+`platform`, déploiera le tout par ArgoCD (RARCH RD-15 à RD-20). La production tourne en environnement `cloud` et devra basculer sans
 recalcul ni changement visible. Ce prompt ne modifie AUCUN code de production : il établit
 l'inventaire et les références qui prouveront la non-régression à chaque étape suivante.
 
@@ -207,9 +249,15 @@ TRAVAIL
    c. `dag-<env>.yaml` (`cloud`, `demo` : rendu de `kedro trade render-argo`),
       `serving-<env>.sql` (SQL rendu de chaque table de service, sans connexion),
       `datasets-<env>.json` (`expected_datasets` de `config_check`).
-   d. `helm-<préréglage>-<env>.yaml` : `helm template` du parapluie `helm/trade-analysis`
-      (après `helm dependency build`) pour onyxia + cloud, onyxia + demo, generic + cloud.
-      Si `helm` n'est pas installé, arrête-toi et demande-moi de l'installer.
+   d. `k8s-<préréglage>-<env>.yaml` : `helm template` du parapluie `helm/trade-analysis`
+      (après `helm dependency build`) pour onyxia + cloud, onyxia + demo, generic + cloud,
+      NORMALISÉ (RARCH RS-08). Chaque ressource est indexée par (kind, nom) et classée
+      `backend` (sous-chart `pipeline`) ou `frontend` (sous-chart `dashboard` et Superset).
+      Le parapluie va disparaître et les deux parties seront déployées séparément : la
+      comparaison se fera donc ressource par ressource. Pour le frontend, ne garde que le
+      contenu comparable (export du tableau de bord, configuration de lecture du
+      catalogue), pas les noms. Si `helm` n'est pas installé, arrête-toi et demande-moi de
+      l'installer.
    e. `api-tradestat.json`, `api-kedro_pipeline.json` : étends `tools/api_snapshot.py` pour
       accepter une liste de paquets (comportement par défaut inchangé).
    `allowed_changes.yml` : liste vide d'entrées {référence, chemin JSON ou motif, avant,
@@ -602,9 +650,9 @@ COMMITS
 
 ---
 
-## R-06 — Déploiement réutilisable en place : charts bibliothèques, console `armature`, CI réutilisable
+## R-06 — Déploiement réutilisable en place : chart bibliothèque backend, charts du projet, console `armature`, CI réutilisable
 
-- **Modèle** : Opus · **Effort** : high · **Mode plan** : Oui · **Phase** : 1 · **Dépend de** : R-05
+- **Modèle** : Opus · **Effort** : high · **Mode plan** : Oui · **Phase** : 1 · **Dépend de** : R-05, M-00b
 - **Dépôt** : `tradestat`, branche `refacto/split` · **Lancement** : `claude` depuis `tradestat`
 - **Après** : M-01 (push, CI GitHub verte, fusion, tag)
 
@@ -633,54 +681,82 @@ RÈGLES DU DÉCOUPAGE
 - Si une hypothèse de RARCH est fausse : mets RARCH à jour (section + journal) et signale-le.
 
 Dépôt `tradestat`, branche `refacto/split`. Lis `CLAUDE.md`, RARCH (§2.3, RD-08, RD-09,
-RD-12, RS-05, RS-06), ARCH PD-15, PD-28, PS-22, PS-23, PS-30, `helm/README.md`,
+RD-12, RD-15, RD-17, RD-19, RD-21, RS-05, RS-06, RS-14, RS-15, RR-14, RR-15, RR-20 ; RQ-15
+tel que consigné en M-00b), ARCH PD-15, PD-28, PS-22, PS-23, PS-30, `helm/README.md`,
 `superset/README.md`, `.github/workflows/*`, `tools/sync_chart_files.py`,
 `tools/superset_bundle.py`.
 
-OBJECTIF : rendre la couche de déploiement réutilisable, en place (charts bibliothèques,
-outillage Superset, console `armature`, workflows réutilisables, Dockerfile paramétré), sans
-changer les ressources déployées.
+OBJECTIF : rendre la couche de déploiement du BACKEND réutilisable, en place (chart
+bibliothèque, console `armature`, workflows réutilisables, Dockerfile paramétré) ; séparer
+le frontend dans un chart applicatif autonome du projet ; rendre les deux charts
+déployables par ArgoCD (rendu sans cluster) ; le tout sans changer les ressources du
+backend.
 
 TRAVAIL
-1. Charts bibliothèques (RARCH RD-09, RS-05).
+1. Chart bibliothèque du backend (RARCH RD-09, RS-05).
    - `helm/armature-pipeline` (`type: library`) : templates nommés issus de
      `helm/trade-pipeline/templates/` (WorkflowTemplate, CronWorkflow, compte de service,
-     secrets, test de pré-vol, helpers), appelés avec
-     `(dict "root" $ "values" .Values.pipeline "dag" $dag)`. Aucun nom ni défaut propre au
-     commerce : défauts neutres, noms requis explicitement. `values.schema.json` livré pour
-     recopie.
-   - `helm/armature-dashboard` (`type: library`) : de même, depuis
-     `helm/trade-dashboard/templates/`.
-   - Le parapluie `helm/trade-analysis` devient le chart du projet : templates d'une ligne
-     qui incluent les bibliothèques (dépendances `file://../armature-*` pour l'instant),
-     `files/dag-<env>.yaml` (sortie de `render-argo` déplacée ici), `files/dashboard/`,
-     `files/armature/` (scripts du socle), préréglages inchangés (mêmes chemins de valeurs).
-     Supprime `helm/trade-pipeline` et `helm/trade-dashboard`.
-   - `helm template` identique aux références `helm-*`. Seuls les labels `helm.sh/chart` et
-     le nom de chart peuvent changer (à lister). Une différence sur un nom de ressource, un
-     sélecteur ou un spec se CORRIGE (`nameOverride`, alias) au lieu d'être admise.
-2. Outillage : `tools/superset_bundle.py`, `tools/sync_chart_files.py`,
-   `helm/trade-dashboard/files/{import_dashboard,superset_bundle,superset_serving}.py` et
-   `helm/trade-pipeline/files/preflight.py` partent dans `armature/superset/` et dans les
-   données du paquet (`armature/chart_files/`). Console `armature` (`[project.scripts]`) :
-   - `armature chart sync [--check] <chart>` copie les fichiers du socle dans `files/armature/`
-     et le schéma de valeurs ;
-   - `armature superset bundle …` reprend les options de l'outil actuel ;
-   - `armature docs build` remplace `tools/build_docs.sh`.
-   Tests correspondants dans `tests/armature/`.
-3. Workflows réutilisables (RARCH RS-06) : `.github/workflows/reusable-{tests,image,helm,docs}.yml`
-   (`on: workflow_call`). `ci.yml`, `image.yml`, `helm.yml` et `docs.yml` deviennent des
+     secrets, pré-vol, helpers), appelés avec `(dict "root" $ "values" .Values "dag" $dag)`.
+     Aucun nom ni défaut propre au commerce : défauts neutres, noms requis explicitement.
+     `values.schema.json` livré pour recopie.
+   - Rendu sans cluster : la découverte par `lookup` (version d'Argo, Secrets
+     `onyxia/discovery`) passe derrière `discovery.enabled` (faux par défaut) ; la version
+     d'Argo et les noms de secrets viennent des valeurs. Le pré-vol porte les deux
+     annotations `helm.sh/hook: test` et `argocd.argoproj.io/hook: PreSync` (avec une
+     politique de suppression équivalente). Aucun `randAlphaNum` ni secret généré.
+   - PAS de bibliothèque pour le frontend : `armature` ne gabarise que le backend (RD-15).
+2. Charts du projet (encore dans ce dépôt, ils partiront dans `trade-analysis` en R-10).
+   - `helm/trade-analysis-pipeline` (chart backend) : templates d'une ligne qui incluent
+     la bibliothèque (dépendance `file://../armature-pipeline` pour l'instant),
+     `files/dag-<env>.yaml` (sortie de `render-argo` déplacée ici), `files/armature/`
+     (pré-vol synchronisé), préréglages `values-{onyxia,generic,demo}.yaml` issus de la
+     partie `pipeline.*` des préréglages actuels, SANS le préfixe.
+   - `helm/trade-analysis-dashboard` (chart frontend, autonome) : `helm/trade-dashboard`
+     déplacé par `git mv`, avec le Superset d'Onyxia en dépendance et les préréglages issus
+     de la partie `dashboard.*`. `SECRET_KEY` et identifiants d'administration par
+     `existingSecret` (RR-20). Le rôle de lecture du catalogue est paramétrable (rôle
+     `<prefix>_reader` à venir, identifiants du pipeline par défaut tant qu'il n'existe pas).
+   - Supprime `helm/trade-pipeline`, `helm/trade-dashboard` et le parapluie
+     `helm/trade-analysis`. Les dépendances amont facultatives du parapluie (argo-workflows,
+     mlflow) ne sont pas reprises : elles relèveront de `platform`. Signale-le dans
+     `helm/README.md`.
+   - Contrôle par rapport aux références `k8s-*` (RARCH RS-08) : chaque ressource BACKEND
+     doit être identique, aux changements admis près (labels `helm.sh/chart`, nom de chart,
+     hook du pré-vol, chemins de valeurs : à lister). Une différence sur un nom de
+     ressource, un sélecteur ou un spec du backend se CORRIGE (`nameOverride`,
+     `fullnameOverride`, release de même nom) au lieu d'être admise. Pour le frontend, seul
+     le contenu comparable doit être identique.
+3. Outillage.
+   - `helm/trade-pipeline/files/preflight.py` part dans les données du paquet
+     (`armature/chart_files/`).
+   - L'outillage Superset (`tools/superset_bundle.py`, `tools/sync_chart_files.py`,
+     `files/{import_dashboard,superset_bundle,superset_serving}.py`) RESTE au projet :
+     adapte seulement les chemins vers `helm/trade-analysis-dashboard`.
+   - Console `armature` (`[project.scripts]`) :
+     - `armature chart sync [--check] <chart>` copie les fichiers du socle dans
+       `files/armature/` ainsi que le schéma de valeurs ;
+     - `armature docs build` remplace `tools/build_docs.sh`. Prépare ici le plugin mkdocs
+       `armature` (RS-15) : les pages générées (kedro-viz, configuration) sont injectées à
+       la construction, et plus jamais écrites dans `docs/`.
+   - Tests correspondants dans `tests/armature/`.
+4. Workflows réutilisables (RARCH RS-06) : `.github/workflows/reusable-{tests,image,helm,docs}.yml`
+   (`on: workflow_call`). `reusable-helm` accepte une LISTE de charts (backend, frontend
+   éventuel) et rend les préréglages sans cluster. `ci.yml`, `image.yml`, `helm.yml` et `docs.yml` deviennent des
    appelants locaux (`uses: ./.github/workflows/reusable-….yml`) avec les entrées propres à
    ce dépôt. Comportement identique : mêmes déclencheurs, tags d'image, artefacts,
    publication OCI, Pages. `actionlint` s'il est disponible, sinon relecture attentive.
-4. Dockerfile : arguments de construction pour les paquets copiés et les extras ; les
+5. Dockerfile : arguments de construction pour les paquets copiés et les extras ; les
    valeurs par défaut reproduisent l'image actuelle.
-5. `helm/README.md` et ARCH PD-28 / PS-21 : nouvelle structure (bibliothèques + chart du
-   projet), commandes de l'utilisateur inchangées.
+6. `helm/README.md` et ARCH PD-28 / PS-21 : nouvelle structure (bibliothèque backend,
+   chart backend et chart frontend du projet, déploiement séparé). Les commandes `helm`
+   restent documentées pour un cluster sans ArgoCD ; le déploiement de production passera
+   par `platform` (R-12).
 
 CRITÈRES D'ACCEPTATION
-- `helm lint` des trois charts ; `helm template` des préréglages identique aux références
-  aux changements admis près ; `armature chart sync --check` vert.
+- `helm lint` des trois charts ; `helm template` des préréglages, SANS accès au cluster,
+  conforme aux références `k8s-*` (backend identique aux changements admis près, frontend
+  identique sur son contenu) ; `armature chart sync --check` vert ;
+  `grep -rn "lookup\|randAlphaNum" helm/` : uniquement derrière `discovery.enabled`.
 - `uv run pytest` complet vert ; références vertes ; `lint-imports` vert.
 - Liste des vérifications que je dois faire dans l'onglet Actions de GitHub après le push
   (jobs, artefacts, image publiée avec le tag de branche, rendu des préréglages).
@@ -710,15 +786,17 @@ COMMITS
 
 ## 🖐 M-02 — Avant R-07 : création des dépôts GitHub
 
-1. Sur GitHub (ou `gh repo create qbolliet/<nom> --public`) : créer `qbolliet/armature` et
-   `qbolliet/trade-analysis`, **publics et vides** (sans README, licence ni
+1. Sur GitHub (ou `gh repo create qbolliet/<nom> --public`) : créer `qbolliet/armature`,
+   `qbolliet/trade-analysis` et `qbolliet/platform` (nom à confirmer, RARCH RQ-16),
+   **publics et vides** (sans README, licence ni
    `.gitignore`), pour recevoir l'historique extrait. Le nom `trade-analysis` n'est libre
    que depuis le renommage de M-00 : vérifier que l'ancien dépôt s'appelle bien `tradestat`.
 2. Dans chacun, **Settings → Actions → General** : *Workflow permissions* = « Read and
    write permissions » et cocher « Allow GitHub Actions to create and approve pull
    requests » (release-please). **Settings → Pages** : *Source* = « GitHub Actions ».
 3. Clones dans le dossier parent :
-   `cd "…\COD Code"; git clone https://github.com/qbolliet/armature.git; git clone https://github.com/qbolliet/trade-analysis.git`.
+   `cd "…\COD Code"; git clone https://github.com/qbolliet/armature.git; git clone https://github.com/qbolliet/trade-analysis.git; git clone https://github.com/qbolliet/platform.git`.
+   `platform` n'a pas besoin de Pages : réglages Actions seulement.
 
 ---
 
@@ -757,8 +835,8 @@ TRAVAIL
    `../tradestat-pre-split` à la ref `pre-split`, puis `git filter-repo` en retenant les
    chemins de destination `armature` du manifeste ET leurs anciens chemins (avant les
    déplacements de R-02 à R-06), avec `--path-rename` : `helm/armature-pipeline/` →
-   `charts/armature-pipeline/`, `helm/armature-dashboard/` → `charts/armature-dashboard/`,
-   `tests/armature/` → `tests/`. Contrôle l'historique (`git log --all --name-only`) :
+   `charts/armature-pipeline/`, `tests/armature/` → `tests/`. Aucun fichier du frontend
+   (Superset, chart dashboard) n'entre dans `armature`. Contrôle l'historique (`git log --all --name-only`) :
    aucun fichier hors manifeste, et en particulier aucun fichier de configuration, de
    données ou d'accès. Présente-moi pour relecture le nombre de commits,
    `git log --oneline | head -20` et la liste des chemins retenus, avec le chemin du clone
@@ -770,14 +848,15 @@ TRAVAIL
    Dépendances minimales réellement importées : `statflows` par tag git, kedro, argo-kedro,
    duckdb, pandas, pyyaml, jinja2, joblib, threadpoolctl, etc. Extras : `mlflow`
    (kedro-mlflow, kedro-datasets, mlflow, psutil), `reports` (plotly), `docs`
-   (mkdocs-material, kedro-viz, ruamel.yaml), `viz`. Console `armature`. Versions alignées
+   (mkdocs-material, kedro-viz, ruamel.yaml ; point d'entrée `mkdocs.plugins` du plugin
+   `armature`), `viz`. Pas d'extra `superset`. Console `armature`. Versions alignées
    sur `../tradestat-pre-split/uv.lock`. `uv lock`, `uv sync --all-extras`.
 3. Tests : suite autonome verte, projet jouet de R-04 compris. `.importlinter` : `armature`
    n'importe aucun paquet de domaine (`tradestat`, `trade_analysis`,
    `kedro_pipeline`).
-4. Charts : `charts/armature-{pipeline,dashboard}` versionnés avec le paquet, plus un chart
-   d'exemple de test (`charts/tests/example`) qui inclut les deux bibliothèques et que la CI
-   rend avec `helm template`.
+4. Charts : `charts/armature-pipeline` versionné avec le paquet, plus un chart d'exemple de
+   test (`charts/tests/example`) qui inclut la bibliothèque et que la CI rend avec
+   `helm template` SANS cluster, puis valide par `kubeconform` (schémas des CRD Argo).
 5. CI : `ci.yml` (appelle `reusable-tests.yml` en local) ; `charts.yml` (lint, rendu de
    l'exemple, push OCI `oci://ghcr.io/qbolliet/charts` sur tag) ; `release-please.yml` et
    sa configuration, sur le modèle de `../statflows` (composant unique, version initiale
@@ -789,19 +868,27 @@ TRAVAIL
    - `CLAUDE.md` : conventions de code du dépôt source (commentaires français nominaux,
      docstrings Google en anglais, type hints, API sklearn), règle « aucun nom de
      domaine », points d'extension de RARCH RS-03.
-   - `docs/` mkdocs-material. Concepts : fraîcheur, curseurs, rapport de run, suivi jamais
-     bloquant, rendu Argo et cadences, charts bibliothèques, maintenance, verrou
-     méthodologique, publication de service. Guides : intégrer `armature` dans un projet
-     Kedro, ajouter une étape, ajouter une cadence, déployer sur Onyxia ou sur un cluster
-     quelconque. Référence : mkdocstrings si `statflows` l'utilise.
+   - `docs/` mkdocs-material : site du SOCLE (RARCH RD-21, RS-15).
+     - Concepts : fraîcheur, curseurs, rapport de run, suivi jamais bloquant, rendu Argo et
+       cadences, chart bibliothèque backend, maintenance, verrou méthodologique,
+       publication de service ; séparation backend / frontend / plateforme (RD-15,
+       RD-16).
+     - Page « Contrat plateforme » (RS-14).
+     - Guides : intégrer `armature` dans un projet Kedro, ajouter une étape, ajouter une
+       cadence, déployer par ArgoCD depuis un dépôt plateforme (Application type,
+       `releaseName`, suivi par annotation, synchronisation), déployer sans ArgoCD (Helm),
+       ajouter un frontend à son projet.
+     - Référence : mkdocstrings si `statflows` l'utilise. Prévois l'emplacement `/example/`
+       (rempli en R-08 par le site de l'exemple).
    - Les pages de concepts réécrivent les décisions génériques d'ARCH, sans identifiant
      d'ARCH ni exemple tiré du commerce.
 
 CRITÈRES D'ACCEPTATION
 - `uv run pytest` vert ; `lint-imports` vert ; `helm lint` et rendu de l'exemple verts ;
   `mkdocs build --strict` vert.
-- `grep -rniE "comtrade|eurostat|baci|tradestat|trade-analysis|reporter" .` : aucune
-  occurrence hors historique git, sinon justifiée.
+- `grep -rniE "comtrade|eurostat|baci|tradestat|trade-analysis|reporter|superset" .` : aucune
+  occurrence hors historique git, sinon justifiée (un guide qui cite Superset comme
+  exemple de frontend est admis).
 - Liste des actions manuelles de M-03 à faire (push, vérifications GitHub, release).
 COMMITS
 - Ne crée JAMAIS de commit (ni `git commit`, ni `--amend`, ni rebase, ni tag, ni push) : je
@@ -821,9 +908,9 @@ COMMITS
    `git push -u origin main`.
 2. **Actions** : `ci`, `charts` et `docs` verts. release-please ouvre une PR « release
    0.1.0 » : la fusionner, ce qui crée le tag `v0.1.0` et la release GitHub.
-3. **Packages** : les charts OCI `armature-pipeline` et `armature-dashboard` sont publiés.
-   Dans *Package settings*, passer leur visibilité à **Public** (le cluster les tire sans
-   identifiants) et les lier au dépôt.
+3. **Packages** : le chart OCI `armature-pipeline` est publié. Dans *Package settings*,
+   passer sa visibilité à **Public** (ArgoCD et `helm` le tirent sans identifiants) et le
+   lier au dépôt.
 
 ---
 
@@ -846,9 +933,10 @@ CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifi
   l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
 
 Dépôt `armature`, branche `feat/template`. Lis `CLAUDE.md`, `docs/`, RARCH
-(`../tradestat-pre-split/REFACTORING_ARCHITECTURE.md` : RS-04 à RS-07, RS-12). Pour la
+(`../tradestat-pre-split/REFACTORING_ARCHITECTURE.md` : RD-15, RD-16, RD-21, RS-04 à RS-07,
+RS-12 à RS-15). Pour la
 forme d'un projet réel : `../tradestat-pre-split/kedro_pipeline/{settings,pipeline_registry,cli,__main__}.py`,
-`config/`, `helm/trade-analysis/`, `docker/Dockerfile`, `.github/workflows/`, `mkdocs.yml`.
+`config/`, `helm/trade-analysis-pipeline/`, `docker/Dockerfile`, `.github/workflows/`, `mkdocs.yml`.
 Pour l'exemple de branchement : `../ts-forecast/README.md` et `../statflows/README.md`.
 
 OBJECTIF : un template copier qui génère un projet `armature` fonctionnel, et un exemple
@@ -857,14 +945,20 @@ OBJECTIF : un template copier qui génère un projet `armature` fonctionnel, et 
 TRAVAIL
 1. `template/` et `copier.yml` : questions de RARCH RS-07, valeurs par défaut sûres,
    validateurs (nom de paquet Python valide, expression cron valide), `_tasks` minimales
-   sans aucun accès réseau. Fichiers générés de RS-07. Règle de partage : tout ce qu'un
-   projet doit modifier est dans le template ; tout ce qu'il ne doit pas modifier est dans
-   le paquet.
+   sans aucun accès réseau. Fichiers générés de RS-07, dont `helm/<project>-pipeline/`
+   (backend seulement : AUCUN frontend gabarisé) et `deploy/platform/` (fragment à reporter
+   dans un dépôt plateforme : Application backend avec `releaseName`, valeurs
+   d'environnement, base et rôles, liste des secrets attendus selon le contrat plateforme).
+   Règle de partage : tout ce qu'un projet doit modifier est dans le template ; tout ce
+   qu'il ne doit pas modifier est dans le paquet. Pour le site, les pages génériques sont
+   produites par le plugin `armature` et ne sont JAMAIS générées dans `docs/` (RS-15).
 2. `examples/forecast-toy/` : projet généré par le template (réponses commitées dans
    `.copier-answers.yml`). Pipeline hors ligne de RS-07 : séries simulées, modèle naïf par
    série (unité de fraîcheur = série), prévision, publication dans un catalogue de service.
    Environnement `test` complet (catalogues sqlite + fichiers, MLflow sur fichiers),
    verrou méthodologique sur le module du modèle, contrôles du rapport de run, chart rendu.
+   Son site (`armature docs build`) est construit en CI et publié sous `/example/` du site
+   d'`armature`.
 3. `template-smoke.yml` (PR et push).
    - `copier copy` dans un dossier temporaire, avec plusieurs jeux de réponses : avec et
      sans tableau de bord, avec et sans téléchargements `statflows`, cadences mensuelle et
@@ -872,16 +966,20 @@ TRAVAIL
    - Puis `uv sync`, `pytest`, `kedro <ns> render-argo --check`, `kedro <ns> config-check`,
      `armature chart sync --check`, `helm template`.
    - Vérifie que `examples/forecast-toy` est à jour avec le template (régénération + diff).
+   - `mkdocs build --strict` du projet généré (avec le plugin) et validation du fragment
+     `deploy/platform/` (rendu de l'Application et `kubeconform`).
 4. Test de `copier update` : génère un projet depuis le commit courant, modifie un fichier
    du template dans une copie de travail, puis lance `copier update` vers cette copie.
    Vérifie l'absence de conflit sur un projet non modifié et le marquage de conflit sur un
    fichier modifié localement.
 5. Documentation.
-   - Pages « Créer un projet » et « Mettre à jour un projet ».
+   - Pages « Créer un projet », « Mettre à jour un projet » et « Déclarer le projet dans un
+     dépôt plateforme » (report de `deploy/platform/`, montée de version par PR).
    - Page « Exemple : prévision du PIB et des finances publiques » : comment remplacer le
      pipeline jouet par un téléchargement `statflows` (Eurostat, OCDE), des modèles
      `tsforecast` en pseudo-temps réel, une publication des prévisions par millésime, des
-     cadences mensuelle et trimestrielle, un tableau de bord de trajectoires.
+     cadences mensuelle et trimestrielle, un tableau de bord de trajectoires (frontend
+     ajouté par le projet, hors template).
    - Page « Autres familles de pipelines » (RARCH RS-12) : apprentissage automatique
      (entraînement et scoring par lots, modèles par kedro-mlflow, machines GPU) et règles
      métier (verrou sur les modules de règles). Pour chacune : unité de fraîcheur, contrôles
@@ -1043,8 +1141,9 @@ configuration, avec leur historique, renommé `trade_analysis` et branché sur
 TRAVAIL
 1. Extraction avec historique (RARCH RD-07) : `git filter-repo` sur un clone de `pre-split`
    (dans le scratchpad), en retenant les chemins `project` du manifeste ET leurs anciens
-   chemins. Renommage : `kedro_pipeline/` → `trade_analysis/` (le chart `helm/trade-analysis/`
-   garde son nom). Contrôle l'historique (aucun fichier hors manifeste,
+   chemins. Renommage : `kedro_pipeline/` → `trade_analysis/` ; les charts
+   `helm/trade-analysis-pipeline/` et `helm/trade-analysis-dashboard/` (créés en R-06)
+   gardent leur nom ; le parapluie n'est pas migré. Contrôle l'historique (aucun fichier hors manifeste,
    aucun fichier d'accès). Présente-moi pour relecture le nombre de commits,
    `git log --oneline | head -20`, la liste des chemins retenus et le chemin du clone
    réécrit. N'importe dans `main` qu'après mon accord EXPLICITE donné après cette
@@ -1071,7 +1170,11 @@ TRAVAIL
 6. Alignement sur le template : compare avec un projet généré par `../armature/template/`
    avec les réponses du projet (namespace `trade`, …). Adopte la structure du template là où
    elle ne change pas le contrat externe : settings par `project_settings`, CLI par
-   `make_cli`, chart du projet. Crée `.copier-answers.yml` pour permettre `copier update`.
+   `make_cli`, chart backend, `deploy/platform/` (rempli pour `trade-analysis` : Applications
+   backend ET frontend, `releaseName` = nom de l'actuelle release Helm, noms des secrets
+   `trade-*`, valeurs `cloud` et `demo`). Le chart frontend est propre au projet : le
+   template n'en a pas, ce n'est pas un écart. Crée `.copier-answers.yml` pour permettre
+   `copier update`.
    Liste les écarts conservés dans une page `docs/` (« écarts au template »).
 7. Références : `tests/golden/split/` et `test_split_golden.py` adaptés aux nouveaux
    imports. `allowed_changes.yml` gagne le module de la commande des pods et le nom de
@@ -1090,8 +1193,9 @@ CRITÈRES D'ACCEPTATION
   admises listées.
 - `kedro trade config-check` vert pour base, cloud, demo, test ;
   `kedro trade render-argo --check` ; `armature chart sync --check`.
-- `helm template` des préréglages identique aux références `helm-*` aux changements admis
-  près.
+- `helm template` des préréglages des deux charts, sans cluster, conforme aux références
+  `k8s-*` (backend identique aux changements admis près ; frontend identique sur son
+  contenu).
 - `lint-imports` : le projet importe `armature` et `tradestat`, rien ne l'importe.
 - `grep -rnE "kedro_pipeline|from scripts|synthetic" .` : uniquement l'historique justifié.
 COMMITS
@@ -1124,7 +1228,7 @@ CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifi
   d'un document d'architecture ou de spécification : décris explicitement toute
   l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
 
-Dépôt `trade-analysis`. Lis `CLAUDE.md`, RARCH (RD-08, RD-12, RS-06, RR-10 dans
+Dépôt `trade-analysis`. Lis `CLAUDE.md`, RARCH (RD-08, RD-12, RD-16, RS-06, RS-13, RS-15, RR-10 dans
 `../tradestat/REFACTORING_ARCHITECTURE.md`), ARCH (`PIPELINE_ARCHITECTURE.md` : PD-15,
 PD-17, PS-22, PS-23, PS-25), la page de `../armature/docs` sur l'appel des workflows
 réutilisables, et `../tradestat-pre-split/.github/workflows/`.
@@ -1138,8 +1242,11 @@ TRAVAIL
      `config-check`, `armature chart sync --check` ;
    - `image.yml` : image `ghcr.io/qbolliet/trade-analysis`, tags `sha-<court>` et
      branche, `GIT_SHA` ;
-   - `helm.yml` : dépendances OCI, lint, préréglages, kubeconform, publication OCI sur tag ;
-   - `docs.yml` : mkdocs + kedro-viz + page de configuration, Pages ;
+   - `helm.yml` : les DEUX charts (`trade-analysis-pipeline`, `trade-analysis-dashboard`) :
+     dépendances OCI, lint, préréglages sans cluster, kubeconform, publication OCI sur tag
+     (`oci://ghcr.io/qbolliet/charts`) ;
+   - `docs.yml` : `armature docs build` (mkdocs + plugin : kedro-viz, configuration,
+     catalogue, cadences, valeurs du chart), Pages ;
    - `release-please`.
 2. `config/base/argo.yml` (`deployment.image`) et valeurs du chart (`image.repository`)
    pointent vers la nouvelle image ; `allowed_changes.yml` à jour ; `render-argo --check`
@@ -1154,7 +1261,9 @@ TRAVAIL
    des rapports de run, les liens qui visent la méthodologie ou le code d'avant le découpage
    passent à `qbolliet/tradestat` ; ceux de l'image, du site et du dépôt du pipeline restent
    valides. Liste ceux qui doivent rester (historique).
-5. `README.md` : badges et liens.
+5. `README.md` : badges et liens. Section « Déploiement » : le projet publie une image et
+   deux charts ; ce qui tourne sur le cluster est décrit dans `qbolliet/platform`
+   (fragment de référence : `deploy/platform/`).
 
 CRITÈRES D'ACCEPTATION
 - `uv run pytest -m "not slow"` vert ; `actionlint` vert s'il est disponible.
@@ -1178,21 +1287,130 @@ COMMITS
 2. **Packages → trade-analysis → Package settings** : visibilité **Public**. Ce paquet a été
    créé par l'ancien dépôt (aujourd'hui `tradestat`) : lier le paquet au dépôt `trade-analysis`
    et, sous **Manage Actions access**, lui accorder le rôle **Write** pour que `image.yml`
-   puisse y pousser. Même chose pour le chart OCI du projet s'il est publié.
+   puisse y pousser. Charts OCI `trade-analysis-pipeline` et `trade-analysis-dashboard` :
+   visibilité **Public** (ArgoCD les tire sans identifiants), liés au dépôt. Noter leur
+   version publiée (pour P-01).
 3. **Pages** : vérifier le site du projet, puis désactiver celui de `tradestat` (M-05).
 4. Sur **Onyxia**, dans un service VSCode avec rôle `admin` sur le namespace :
    `git clone https://github.com/qbolliet/trade-analysis.git`,
+   `git clone https://github.com/qbolliet/platform.git`,
    `git clone https://github.com/qbolliet/tradestat.git` (RARCH à jour) et
    `git clone --branch pre-split https://github.com/qbolliet/tradestat.git tradestat-pre-split`
    (ancien chart, pour le retour arrière), dans le même dossier parent. Vérifier que
-   `kubectl`, `helm` et `uv` sont disponibles.
+   `kubectl`, `helm` et `uv` sont disponibles ; installer la CLI `argocd` si ArgoCD est
+   retenu (M-00b).
 
 ---
 
-## R-12 🔌 — Recette post-découpage (zéro recalcul) et bascule de la production
+## P-01 — Dépôt `platform` : amorçage d'ArgoCD, Applications du projet, secrets
 
-- **Modèle** : Opus · **Effort** : high · **Mode plan** : Oui · **Phase** : 3 · **Dépend de** : M-06
-- **Dépôt** : `trade-analysis` — **session lancée depuis le service VSCode Onyxia**, `claude --add-dir ../tradestat --add-dir ../tradestat-pre-split`
+- **Modèle** : Opus · **Effort** : high · **Mode plan** : Oui · **Phase** : 3 · **Dépend de** : M-06, M-00b
+- **Dépôt** : `platform` (clone vide) · **Lancement** : `claude --add-dir ../trade-analysis --add-dir ../armature --add-dir ../tradestat --add-dir ../tradestat-pre-split` depuis `platform`, en local
+- **Après** : M-06b
+
+````text
+CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifié)
+- Commentaires internes en FRANÇAIS, à formulation nominale (ex. `# Vérification des
+  arguments`, pas `# Vérifier les arguments`) ; expliquer le « pourquoi » plutôt que le
+  « quoi » quand le code est clair.
+- Docstrings en ANGLAIS, selon la convention Google Style : description concise, puis
+  `Args:` (noms, types et descriptions), `Returns:` (type et description), `Raises:`
+  (exceptions possibles) et `Examples:` (cas d'usage concrets, doctest quand possible).
+- Ne cite dans le code, les commentaires et les docstrings aucun identifiant ni paragraphe
+  d'un document d'architecture ou de spécification : décris explicitement toute
+  l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
+- Dépôt sans code Python : commentaires des fichiers YAML en français, à formulation
+  nominale ; README et runbooks en français.
+
+Dépôt `platform` (clone vide de `qbolliet/platform`). Lis RARCH
+(`../tradestat/REFACTORING_ARCHITECTURE.md` : §2, RC-09, RD-15 à RD-21, RS-10, RS-13,
+RS-14, RR-13 à RR-20, RQ-15 à RQ-21 tels que consignés en M-00b), `../armature/docs/`
+(contrat plateforme, guide de déploiement par ArgoCD), `../trade-analysis/deploy/platform/`,
+`../trade-analysis/helm/*/values-*.yaml`, `../tradestat-pre-split/helm/README.md`
+(services Onyxia, secrets, découverte) et `../tradestat-pre-split/helm/trade-analysis/values-onyxia.yaml`.
+
+OBJECTIF : un dépôt `platform` qui décrit ce qui doit tourner sur le cluster pour le projet
+`trade-analysis`, prêt pour la bascule R-12, SANS rien appliquer au cluster. Les services
+avec état (PostgreSQL, MLflow, Argo Workflows) restent les services Onyxia actuels jusqu'à
+P-02 : ils sont seulement RÉFÉRENCÉS (noms de secrets), pas déclarés.
+
+TRAVAIL
+1. `bootstrap/` selon M-00b.
+   - Si ArgoCD est fourni : `AppProject` et application racine seulement.
+   - Sinon : installation namespacée d'ArgoCD (chart `argo-cd` épinglé, valeurs
+     commentées : suivi par annotation, pas de ressources cluster-scoped hors CRD
+     préinstallées, Ingress Onyxia facultatif), `AppProject` (sources :
+     `ghcr.io/qbolliet/charts`, `https://github.com/qbolliet/*` ; destination : le namespace),
+     application racine `apps/`.
+   - Si ArgoCD est impossible (repli de RARCH RD-20) : à la place, `helmfile.yaml` ou script
+     documenté de deux `helm upgrade --install`, valeurs versionnées identiques ; ARRÊTE-TOI
+     d'abord pour me le confirmer.
+2. `apps/` (application racine) : `trade-analysis-pipeline` et `trade-analysis-dashboard`,
+   sources OCI épinglées (versions publiées en M-06), `releaseName` du backend = nom de
+   l'actuelle release Helm (lis-le dans les runbooks d'ARCH §5 / §12 ; s'il manque,
+   laisse un marqueur `<RELEASE>` et liste-le dans ton rapport), synchronisation MANUELLE
+   (pas de `automated`, pas de `prune`), AUCUN finaliseur de suppression en cascade.
+3. `projects/trade-analysis/` : `values-pipeline-cloud.yaml`, `values-dashboard-cloud.yaml`
+   (tag d'image `<TAG>` à fournir en R-12, noms des secrets `trade-*`, version d'Argo,
+   `kedroEnv`, hôte de l'Ingress), et `recette/` HORS application racine : Application
+   `trade-analysis-recette` (`kedroEnv=demo`, `workflow.name=trade-pipeline-recette`,
+   planifications suspendues, pas de frontend, aucun secret créé par le chart) ; elle seule
+   porte le finaliseur de cascade (sa suppression doit nettoyer ce qu'elle a créé).
+4. `services/` : dossiers `postgresql/`, `mlflow/`, `argo-workflows/` avec un README qui
+   décrit l'état actuel (services Onyxia, secrets) et renvoie à P-02. Aucun manifeste actif.
+5. Secrets (RARCH RD-19, RS-14) : `bootstrap/secrets.md` liste chaque secret attendu (nom,
+   clés, provenance actuelle) et la commande de création SANS valeur (`--from-env-file`
+   d'un fichier local non versionné). Si External Secrets est disponible (M-00b), propose
+   plutôt des `ExternalSecret` adossés au Vault, inactifs tant que je n'ai pas validé.
+   `.gitignore` exclut tout fichier d'environnement.
+6. CI `.github/workflows/ci.yml` : rendu hors ligne de chaque Application (`helm template`
+   du chart OCI avec ses valeurs), `kubeconform` (schémas Argo Workflows, ArgoCD,
+   CloudNativePG), recherche de valeurs de secrets (motifs de clés, `base64` suspects),
+   `yamllint`. Aucun accès au cluster.
+7. `README.md` et `docs/` : rôle du dépôt (RD-16), arborescence, amorçage (M-06b), ajout
+   d'un projet (report de `deploy/platform/`), montée de version (PR qui change version de
+   chart et tag d'image), retour arrière (`git revert` ; retour d'urgence vers Helm décrit
+   en R-12), règles (aucun secret, aucune modification hors ArgoCD sauf amorçage).
+   `CLAUDE.md` : ces règles, et confirmation obligatoire avant toute commande qui modifie le
+   cluster.
+
+CRITÈRES D'ACCEPTATION
+- CI locale verte (rendu, `kubeconform`, `yamllint`, recherche de secrets).
+- Le rendu de l'Application backend, comparé à `../tradestat-pre-split` (référence
+  `k8s-onyxia-cloud.yaml` de `../trade-analysis/tests/golden/split/`), ne diffère que par les
+  changements admis de RARCH §2.3.
+- Liste des actions de M-06b (commandes exactes d'amorçage et de création des secrets).
+COMMITS
+- Ne crée JAMAIS de commit (ni `git commit`, ni `--amend`, ni rebase, ni tag, ni push) : je
+  relis le diff avant tout commit et je commite moi-même.
+- À la fin, propose le ou les messages de commit au format Conventional Commits, en
+  anglais, comme l'historique du dépôt (release-please en dépend) : `<type>(<portée>):
+  <résumé>` puis un corps court qui explique le pourquoi. Donne pour chaque message la liste
+  exacte des fichiers qu'il regroupe (commande `git add …` prête à copier). Plusieurs
+  commits si le diff contient des changements indépendants.
+````
+
+---
+
+## 🖐 M-06b — Après P-01 : push de `platform`, amorçage
+
+1. Relire le diff de P-01, commiter, `git push -u origin main`, CI verte.
+2. Depuis le service VSCode Onyxia, suivre `platform/README.md` :
+   - amorçage d'ArgoCD si nécessaire (`bootstrap/`), puis de l'`AppProject` et de
+     l'application racine ;
+   - création des secrets manquants (aucun pour l'instant normalement : les secrets
+     `trade-*` existent déjà) ;
+   - vérifier dans ArgoCD que `trade-analysis-pipeline` et `trade-analysis-dashboard`
+     apparaissent **OutOfSync** et ne sont **pas** synchronisées : rien ne doit changer sur
+     le cluster avant R-12.
+3. Noter l'URL d'ArgoCD et le moyen de s'y authentifier (CLI `argocd` ou interface).
+
+---
+
+## R-12 🔌 — Recette post-découpage (zéro recalcul) et bascule de la production sous ArgoCD
+
+- **Modèle** : Opus · **Effort** : high · **Mode plan** : Oui · **Phase** : 3 · **Dépend de** : M-06b
+- **Dépôt** : `trade-analysis` — **session lancée depuis le service VSCode Onyxia**, `claude --add-dir ../platform --add-dir ../tradestat --add-dir ../tradestat-pre-split`
 - **Après** : M-07
 
 ````text
@@ -1207,63 +1425,92 @@ CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifi
   d'un document d'architecture ou de spécification : décris explicitement toute
   l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
 
-Dépôt `trade-analysis`, depuis un service VSCode Onyxia (accès `kubectl`, `helm`,
-PostgreSQL, S3, MLflow, Superset). Lis `CLAUDE.md`, RARCH (§2.3, RD-08, RD-09, RS-05, RS-10,
-RR-01 à RR-03 ; fichier `../tradestat/REFACTORING_ARCHITECTURE.md`), ARCH
-(`PIPELINE_ARCHITECTURE.md` : §5, PD-14, PD-23, PD-28, §12), `helm/README.md`,
-`superset/README.md`.
+Dépôt `trade-analysis` (modifications possibles aussi dans `../platform`), depuis un
+service VSCode Onyxia (accès `kubectl`, `helm`, `argocd` si installé, PostgreSQL, S3,
+MLflow, Superset). Lis `CLAUDE.md`, RARCH (§2.3, RD-08, RD-09, RD-17, RD-19, RD-20, RS-05,
+RS-10, RS-13, RR-01 à RR-03, RR-13 à RR-17, RR-20 ; fichier
+`../tradestat/REFACTORING_ARCHITECTURE.md`), ARCH (`PIPELINE_ARCHITECTURE.md` : §5, PD-14,
+PD-23, PD-28, §12), `helm/README.md`, `superset/README.md`, `../platform/README.md`,
+`../platform/CLAUDE.md`.
 
 TAG D'IMAGE : `<TAG>` = `sha-<court>` publié par `image.yml` (M-06) ; demande-le s'il manque.
 
 RÈGLES : ne JAMAIS afficher ni recopier la valeur d'un secret (clés seulement). Toute
-commande qui modifie le cluster ou les données (`helm install/upgrade/rollback/uninstall`,
-`kubectl apply/create/delete/patch`, suspension ou reprise d'un `CronWorkflow`, `DROP`,
-import Superset) est annoncée en entier et CONFIRMÉE par moi avant exécution. Rappel : pas de CLI `argo` dans le pod ; on soumet un `Workflow` par
-`kubectl create -f` avec `workflowTemplateRef`, `entrypoint` et `activeDeadlineSeconds`.
+commande qui modifie le cluster ou les données (`helm …` hors lecture, `kubectl
+apply/create/delete/patch/annotate/label`, synchronisation ou suppression d'une Application
+ArgoCD, suspension ou reprise d'un `CronWorkflow`, `DROP`, import Superset) est annoncée en
+entier et CONFIRMÉE par moi avant exécution. Toute modification de `../platform` passe par
+un diff que je relis, commite et pousse moi-même : ArgoCD ne lit que ce qui est poussé.
+Rappel : pas de CLI `argo` dans le pod ; on soumet un `Workflow` par `kubectl create -f`
+avec `workflowTemplateRef`, `entrypoint` et `activeDeadlineSeconds`.
 
 OBJECTIF : prouver sur le cluster que le nouveau code est équivalent à l'ancien, puis
-basculer la production vers l'image et le chart de `trade-analysis`, sans recalcul ni
-interruption.
+basculer la production de la release Helm vers les Applications ArgoCD de `platform`
+(backend adopté sans changement de nom, frontend recréé), avec la nouvelle image, sans
+recalcul ni interruption du pipeline. Si M-00b a conclu au repli sans ArgoCD (RARCH
+RD-20), applique la même procédure avec les deux releases Helm de `platform` à la place des
+Applications, et signale-le.
 
 ÉTAPES
 0. Pré-vol (lecture seule) : release de production (`helm list`, `helm history`,
-   `helm get values`, `helm get manifest`, sauvegardés dans le scratchpad), image et tag en
-   cours, état des `CronWorkflow` et dernières exécutions, prochaine exécution planifiée
-   (fenêtre de bascule), secrets (clés), MLflow joignable, accès aux charts OCI
-   `armature-*` (`helm dependency build`).
-1. Comparaison statique : `helm template`, puis `helm upgrade --dry-run=server` du chart du
-   projet avec les valeurs actuelles de production et `image.tag=<TAG>`. Diff avec le
-   manifeste sauvegardé : seules les différences admises (image, labels de chart, commande
-   des pods). Toute autre différence : ARRÊT et correction dans le dépôt.
-2. Release de recette (après confirmation) : `helm install trade-recette …` avec
-   `kedroEnv=demo`, `workflow.name=trade-pipeline-recette`, planifications suspendues,
-   tableau de bord désactivé, mêmes secrets, image `<TAG>`. Soumission d'un `daily` puis
-   d'un `weekly` (`workflowTemplateRef: trade-pipeline-recette`). Critères (RARCH RD-08) :
+   `helm get values`, `helm get manifest`, sauvegardés dans le scratchpad) ; liste des
+   enregistrements de release (`kubectl get secret -l owner=helm,name=<release>`, noms
+   seulement) ; image et tag en cours ; état des `CronWorkflow` et dernières exécutions ;
+   prochaine exécution planifiée (fenêtre de bascule) ; secrets `trade-*` (clés) ; MLflow
+   joignable ; ArgoCD opérationnel, application racine synchronisée, Applications du projet
+   présentes et NON synchronisées ; charts OCI accessibles.
+1. Comparaison statique : rendu des deux charts avec les valeurs de `../platform` et
+   `image.tag=<TAG>`, comparé au manifeste sauvegardé ressource par ressource ; puis diff
+   ArgoCD de `trade-analysis-pipeline` (`argocd app diff` ou interface). Seules les
+   différences admises (RARCH §2.3) sur le backend. Toute autre différence : ARRÊT et
+   correction dans le dépôt concerné.
+2. Recette (après confirmation) : `kubectl apply` de
+   `../platform/projects/trade-analysis/recette/` (avec `<TAG>`), synchronisation. Soumission
+   d'un `daily` puis d'un `weekly` (`workflowTemplateRef: trade-pipeline-recette`).
+   Critères (RARCH RD-08) :
    - toutes les tâches `Succeeded` ;
    - `freshness/units_planned` nul sur partenaires, BACI, réseau, synthèse et cohérence,
      ou expliqué uniquement par des données réellement nouvelles depuis K-17d, à démontrer
      par les registres ;
    - mêmes expériences MLflow demo, rapports de run lisibles ;
-   - objets picklés relus ou régénérés sans erreur (RARCH RR-03).
-3. Retour arrière testé sur la recette : `helm upgrade` de `trade-recette` vers l'ANCIEN
-   chart (`../tradestat-pre-split/helm/trade-analysis`, ancienne image), puis
-   `helm rollback` vers la nouvelle révision. Vérifie l'état des ressources et consigne les
-   commandes exactes. Puis `helm uninstall trade-recette` (après confirmation), en
-   vérifiant qu'aucune ressource partagée n'est supprimée.
-4. Bascule (après confirmation, dans la fenêtre) : `helm upgrade <release de production>`
-   avec le chart du projet, `kedroEnv=cloud`, `<TAG>`, valeurs de production inchangées.
-   Vérifie : mêmes noms de ressources, `CronWorkflow` actifs sur la nouvelle image, Job
-   d'import Superset réussi, tableau de bord de production intact.
+   - objets picklés relus ou régénérés sans erreur (RARCH RR-03) ;
+   - pré-vol `PreSync` exécuté et réussi.
+3. Retour arrière testé sur la recette : `targetRevision` de l'Application de recette
+   pointé sur l'ANCIEN chart (`../tradestat-pre-split/helm/trade-analysis` par chemin git au
+   tag `pre-split`, ancienne image), synchronisation, contrôle des ressources, puis retour
+   sur le nouveau chart. Teste aussi la procédure d'urgence vers Helm sur la recette
+   (suppression de l'Application SANS cascade, `helm install` de l'ancien chart sur les
+   mêmes ressources), consigne les commandes exactes. Puis suppression de la recette (avec
+   cascade, après confirmation), en vérifiant AVANT qu'elle ne possède aucune ressource
+   partagée (secrets, compte de service, ConfigMaps hors recette).
+4. Bascule (après confirmation, dans la fenêtre) :
+   a. suspension des `CronWorkflow` de production ;
+   b. sauvegarde des enregistrements de la release Helm (YAML dans le scratchpad, à
+      conserver hors du dépôt), puis suppression de ces seuls enregistrements, SANS
+      `helm uninstall` : les ressources restent en place ;
+   c. synchronisation de `trade-analysis-pipeline` : adoption des ressources du backend,
+      nouvelle image ; vérification : mêmes noms, mêmes specs aux changements admis près ;
+   d. suppression des ressources de l'ancien Superset (liste tirée du manifeste
+      sauvegardé, sous-chart `dashboard` et Superset, à me montrer avant), puis
+      synchronisation de `trade-analysis-dashboard` : nouveau Superset, Job d'import
+      (`PostSync`) réussi, tableau de bord ouvert sur le schéma de production ;
+   e. reprise des `CronWorkflow` ;
+   f. diff dans `../platform` passant les deux Applications en `automated` + `selfHeal` +
+      `prune` (toujours sans finaliseur de cascade) : je relis, commite et pousse.
 5. Premières exécutions `cloud` (planifiées, ou soumises après confirmation) : `daily` et
    `weekly` réussies ; unités planifiées seulement pour des données nouvelles ; runs dans
-   les mêmes expériences MLflow avec `health: ok` ; maintenance réussie.
-6. Runbooks, avec les commandes EXACTES : ARCH §5 (déploiement, mise à jour, retour
-   arrière, changement d'image), ARCH §12, `helm/README.md`. Journal de RARCH : bascule
+   les mêmes expériences MLflow avec `health: ok` ; maintenance réussie. Vérifie qu'aucun
+   écart (`OutOfSync`) ne subsiste dans ArgoCD.
+6. Runbooks, avec les commandes EXACTES : ARCH §5 (déploiement = PR dans `platform`,
+   changement d'image, retour arrière = `git revert` dans `platform`, retour d'urgence vers
+   Helm), ARCH §12, `helm/README.md`, `../platform/README.md`. Journal de RARCH : bascule
    réalisée, date, tag.
 
 CRITÈRES D'ACCEPTATION
-- Recette demo sans recalcul (ou écarts expliqués) ; retour arrière testé ; bascule
-  réalisée ; une exécution réussie de chaque cadence en `cloud`.
+- Recette demo sans recalcul (ou écarts expliqués) ; retour arrière testé (ArgoCD et
+  urgence Helm) ; bascule réalisée ; une exécution réussie de chaque cadence en `cloud`.
+- Plus aucun enregistrement de release Helm actif pour la production (sauvegarde
+  conservée) ; Applications `Synced` / `Healthy`.
 - Aucun objet de recette restant sur le cluster.
 - Rapport final : tableau des tâches (durée, ressources maximales), écarts constatés,
   décisions, questions restantes.
@@ -1285,7 +1532,8 @@ COMMITS
 
 Pendant une semaine (sept `daily`, deux `weekly`) : tag `health` des runs MLflow, durées
 comparables à celles relevées en K-17d, aucune unité planifiée hors données nouvelles,
-tableau de bord à jour. En cas d'anomalie : `helm rollback` selon le runbook de R-12. Garder
+tableau de bord à jour, Applications ArgoCD `Synced` / `Healthy`. En cas d'anomalie :
+`git revert` dans `platform`, ou retour d'urgence vers Helm, selon le runbook de R-12. Garder
 les anciens tags de l'image `ghcr.io/qbolliet/trade-analysis` dans GHCR (retour arrière).
 
 ## 🖐 M-08 — Avant K-17b
@@ -1305,7 +1553,8 @@ les anciens tags de l'image `ghcr.io/qbolliet/trade-analysis` dans GHCR (retour 
 - **Changements par rapport à la version de `PIPELINE_PROMPTS.md`** : dépôt et chemins
   (`trade-analysis`, fabrique de connecteur `armature.ducklake.build_connector`, code
   fictif lu au tag `pre-split`), soumission par `kubectl create` (pas de CLI `argo`),
-  contrôle de l'absence de la release de recette de R-12, conservation de l'ancienne image.
+  contrôle de l'absence de l'Application de recette de R-12, conservation de l'ancienne
+  image ; Superset recréé par l'Application frontend en R-12.
 
 ````text
 CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifié)
@@ -1361,7 +1610,8 @@ critère n'est pas rempli (et ne supprime alors RIEN).
 - Au moins une exécution `daily` et une `weekly` de production (env `cloud`) réussies
   depuis la bascule (`kubectl get wf`, rapport de run MLflow des expériences de production,
   `health: ok`).
-- Release de recette `trade-recette` (R-12) absente (`helm list`).
+- Application de recette `trade-analysis-recette` (R-12) et ses ressources absentes
+  (`kubectl get applications`, `kubectl get workflowtemplate`).
 - Tableau de bord recetté sur les schémas de PRODUCTION (`dashboard`, PS-30.5) :
   demande-moi de confirmer que je l'ai validé et que ses datasets ne pointent plus sur
   `demo_dashboard`.
@@ -1405,8 +1655,11 @@ proposé. Attends ma confirmation objet par objet.
 1. Argo : suspendre puis supprimer le `CronWorkflow` de transition s'il existe encore ;
    supprimer le `WorkflowTemplate` de transition et les workflows / pods restants.
 2. Superset : supprimer le tableau de bord, les graphiques et les datasets du demo (API ou
-   interface). Le tableau de bord de production est importé par le Job du chart du projet
-   avec le schéma `dashboard` ; conserver la connexion partagée.
+   interface), s'ils existent encore dans le Superset recréé en R-12. Le tableau de bord
+   de production est importé par le Job du chart frontend avec le schéma `dashboard` ;
+   conserver la connexion partagée. Si l'export versionné contient encore des éléments du
+   demo, propose la modification du chart plutôt qu'une suppression manuelle (ArgoCD
+   réimporterait l'export).
 3. Catalogue `serving` : `DROP SCHEMA demo_dashboard CASCADE` (de même pour tout autre
    schéma `demo_*` d'un catalogue PARTAGÉ), par la fabrique de connecteur, en une seule
    transaction.
@@ -1446,14 +1699,122 @@ COMMITS
 
 ---
 
-## K-18 — Nettoyage final des trois dépôts (réécrit)
+## P-02 🔌 — Services partagés sous `platform` : PostgreSQL CloudNativePG, MLflow, Argo Workflows
 
-- **Modèle** : Sonnet · **Effort** : high · **Mode plan** : Oui · **Phase** : 4 · **Dépend de** : K-17b
-- **Dépôt** : `trade-analysis` (principal) · **Lancement** : `claude --add-dir ../tradestat --add-dir ../armature` depuis `trade-analysis`, en local
+- **Modèle** : Opus · **Effort** : high · **Mode plan** : Oui · **Phase** : 4 · **Dépend de** : K-17b (moins de données à migrer : le demo est supprimé)
+- **Dépôt** : `platform` — **session lancée depuis le service VSCode Onyxia**, `claude --add-dir ../trade-analysis --add-dir ../armature --add-dir ../tradestat`
+- **Après** : M-10
+
+````text
+CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifié)
+- Commentaires internes en FRANÇAIS, à formulation nominale (ex. `# Vérification des
+  arguments`, pas `# Vérifier les arguments`) ; expliquer le « pourquoi » plutôt que le
+  « quoi » quand le code est clair.
+- Docstrings en ANGLAIS, selon la convention Google Style : description concise, puis
+  `Args:` (noms, types et descriptions), `Returns:` (type et description), `Raises:`
+  (exceptions possibles) et `Examples:` (cas d'usage concrets, doctest quand possible).
+- Ne cite dans le code, les commentaires et les docstrings aucun identifiant ni paragraphe
+  d'un document d'architecture ou de spécification : décris explicitement toute
+  l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
+- Dépôt sans code Python : commentaires des fichiers YAML en français, à formulation
+  nominale.
+
+Dépôt `platform`, depuis un service VSCode Onyxia. Lis `CLAUDE.md`, `README.md`, RARCH
+(`../tradestat/REFACTORING_ARCHITECTURE.md` : RC-09, RD-16 à RD-19, RS-13, RS-14, RR-16,
+RR-18, RR-19, RQ-17, RQ-18 et les constats de M-00b), ARCH
+(`../trade-analysis/PIPELINE_ARCHITECTURE.md` : §5, §12, maintenance PostgreSQL / DuckLake),
+`../tradestat-pre-split/helm/README.md` (services Onyxia), la page « Contrat plateforme »
+d'`../armature/docs/`.
+
+RÈGLES : ne JAMAIS afficher ni recopier la valeur d'un secret. Toute commande qui modifie le
+cluster ou les données (création de base, restauration, `kubectl apply/delete/patch`,
+synchronisation ArgoCD, suspension ou reprise d'un `CronWorkflow`, suppression d'un service
+Onyxia) est annoncée en entier et CONFIRMÉE par moi. Les manifestes sont poussés par moi
+avant toute synchronisation. Les anciens services Onyxia ne sont JAMAIS supprimés dans ce
+prompt (M-10).
+
+OBJECTIF : remplacer les services lancés depuis l'interface d'Onyxia par des services
+déclarés dans `platform` et réconciliés par ArgoCD, mutualisables entre projets, sans perte
+de données ni recalcul.
+
+ÉTAPES
+0. Pré-vol (lecture seule) : inventaire des services Onyxia (releases, versions, volumes,
+   bases, tailles, rôles), des secrets de découverte et `trade-*` (clés), de la version de
+   l'opérateur CloudNativePG et de ses CRD ; dernières exécutions réussies ; relevé de
+   référence : pour chaque catalogue DuckLake, snapshot courant et nombre de fichiers ;
+   pour MLflow, expériences et nombre de runs.
+1. Manifestes (diff relu et poussé par moi, Applications en synchronisation manuelle) :
+   - `services/postgresql/` : `Cluster` CloudNativePG (version de PostgreSQL identique ou
+     supérieure à l'actuelle, stockage dimensionné sur le relevé), sauvegarde continue vers
+     S3 (`barmanObjectStore` ou greffon selon la version, secret d'amorçage),
+     `ScheduledBackup` quotidien, rôles gérés (`trade` écriture, `trade_reader` lecture,
+     `mlflow`), bases (CRD `Database` si disponible, sinon Job SQL idempotent en hook
+     `PostSync`) aux NOMS ACTUELS des catalogues ;
+   - `services/mlflow/` : chart MLflow épinglé (version de serveur ≥ actuelle), métadonnées
+     dans la base `mlflow`, artefacts sur le même stockage S3 qu'aujourd'hui (aucun
+     déplacement d'artefact), authentification équivalente, Service interne stable ;
+   - `services/argo-workflows/` : seulement si M-00b l'a permis ; sinon README expliquant
+     pourquoi le service Onyxia est conservé ;
+   - Applications correspondantes, `selfHeal` mais SANS `prune` ni finaliseur de cascade ;
+   - CI de `platform` verte.
+2. Création des nouveaux services (après confirmation) et vérification de leur santé, du
+   premier `Backup` réussi et d'une restauration d'essai dans un `Cluster` temporaire
+   (puis supprimé).
+3. Migration dans une fenêtre sans exécution (après confirmation) : suspension des
+   `CronWorkflow` ; `pg_dump` / `pg_restore` de chaque base de catalogue et de la base
+   MLflow vers le nouveau cluster (format personnalisé, rôles propriétaires remappés) ;
+   relevé de l'étape 0 refait sur les nouvelles bases : identique.
+4. Bascule des références : nouveaux secrets (générés par l'opérateur pour PostgreSQL,
+   MLflow) ; diff dans `projects/trade-analysis/` pour que le backend et le frontend les
+   référencent (noms de secrets ou valeurs, selon le contrat plateforme) ; le frontend lit
+   désormais par `trade_reader`. Je relis, pousse ; synchronisation ; reprise des
+   `CronWorkflow`.
+5. Vérification : une exécution `daily` (soumise après confirmation) réussit SANS unité
+   planifiée hors données nouvelles (les registres de fraîcheur sur S3 n'ont pas bougé ;
+   les catalogues sont identiques) ; runs MLflow dans les mêmes expériences, historique
+   visible ; tableau de bord ouvert ; aucune application `OutOfSync`.
+6. Documentation : README des services, runbooks (sauvegarde, restauration à un instant
+   donné, ajout d'un projet : base, rôles, secrets), ARCH §5 et §12 dans
+   `../trade-analysis`, journal de RARCH. Liste des anciens services à arrêter en M-10, avec
+   la sauvegarde finale à faire avant.
+
+CRITÈRES D'ACCEPTATION
+- Relevés avant / après identiques (catalogues, MLflow) ; exécution `daily` sans recalcul ;
+  sauvegarde et restauration d'essai réussies ; Applications `Synced` / `Healthy`.
+- Aucun ancien service supprimé ; procédure de retour (re-pointer les secrets vers les
+  services Onyxia) écrite et testée sur le frontend au minimum.
+COMMITS
+- Ne crée JAMAIS de commit (ni `git commit`, ni `--amend`, ni rebase, ni tag, ni push) : je
+  relis le diff avant tout commit et je commite moi-même.
+- À la fin, propose le ou les messages de commit au format Conventional Commits, en
+  anglais, comme l'historique du dépôt (release-please en dépend) : `<type>(<portée>):
+  <résumé>` puis un corps court qui explique le pourquoi. Donne pour chaque message la liste
+  exacte des fichiers qu'il regroupe (commande `git add …` prête à copier). Plusieurs
+  commits si le diff contient des changements indépendants.
+````
+
+---
+
+## 🖐 M-10 — Après P-02 : surveillance, arrêt des anciens services
+
+1. Une semaine (sept `daily`, deux `weekly`) sur les services de `platform` : `health: ok`,
+   sauvegardes quotidiennes réussies, aucune unité planifiée hors données nouvelles.
+2. Sauvegarde finale des anciennes bases (dump conservé sur S3), puis arrêt des services
+   Onyxia PostgreSQL, MLflow (et Argo Workflows s'il a été remplacé) depuis l'interface
+   d'Onyxia.
+3. Les secrets de découverte d'Onyxia disparaissent avec eux : vérifier qu'aucun chart ne
+   les référence plus (`discovery.enabled` faux partout).
+
+---
+
+## K-18 — Nettoyage final des quatre dépôts (réécrit)
+
+- **Modèle** : Sonnet · **Effort** : high · **Mode plan** : Oui · **Phase** : 4 · **Dépend de** : M-10
+- **Dépôt** : `trade-analysis` (principal) · **Lancement** : `claude --add-dir ../tradestat --add-dir ../armature --add-dir ../platform` depuis `trade-analysis`, en local
 - **Changements par rapport à la version de `PIPELINE_PROMPTS.md`** : la suppression des
   scripts, du code fictif, de `kubernetes/` et des profils `config/profiles/` est déjà
   faite par le découpage (non migrés), et les tests de scripts ont été réécrits en R-10. Il
-  reste l'environnement `demo`, la documentation des trois dépôts, l'archivage des
+  reste l'environnement `demo`, la documentation des quatre dépôts, l'archivage des
   documents de conception et le retrait des références de découpage.
 - **Après** : M-09
 
@@ -1469,12 +1830,12 @@ CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifi
   d'un document d'architecture ou de spécification : décris explicitement toute
   l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
 
-Dépôt principal `trade-analysis` ; dépôts frères modifiés : `../tradestat` et
-`../armature`. Lis les `CLAUDE.md` et `README.md` des trois dépôts,
+Dépôt principal `trade-analysis` ; dépôts frères modifiés : `../tradestat`,
+`../armature` et `../platform`. Lis les `CLAUDE.md` et `README.md` des quatre dépôts,
 `PIPELINE_ARCHITECTURE.md` (ARCH, survol ; PD-02, PD-24), `PIPELINE_PROMPTS.md` (tableau de
 synthèse), `../tradestat/REFACTORING_ARCHITECTURE.md` (RARCH, en entier).
 
-OBJECTIF : laisser les trois dépôts dans un état final cohérent après la migration Kedro et
+OBJECTIF : laisser les quatre dépôts dans un état final cohérent après la migration Kedro et
 le découpage : plus aucun environnement `demo`, plus aucune référence au code fictif ni aux
 scripts, documentation à jour, documents de conception archivés. AVANT toute suppression,
 vérifie avec moi que K-17b a été exécuté (données demo supprimées, production vérifiée) et
@@ -1484,8 +1845,9 @@ fichiers obsolètes au lieu de les supprimer.
 TRAVAIL
 1. `trade-analysis`, environnement demo.
    - À retirer : `config/demo/` ; `demo` de `workflow.chart_environments` (`argo.yml`) ;
-     `helm/trade-analysis/files/dag-demo.yaml` et `values-demo.yaml` ; références
-     `demo_*` dans les paramètres.
+     `helm/trade-analysis-pipeline/files/dag-demo.yaml`, les `values-demo.yaml` des deux
+     charts ; dans `../platform`, `projects/trade-analysis/recette/` et toute valeur demo ;
+     références `demo_*` dans les paramètres.
    - Gardes d'écriture `demo` devenues sans objet : vérifie d'abord qu'aucune ne protège la
      production avant de la retirer.
    - Mentions de `demo` dans le code, la CI, la doc, `helm/README.md`, `superset/README.md`.
@@ -1497,12 +1859,14 @@ TRAVAIL
      accord.
 2. `trade-analysis`, documentation.
    - `README.md` :
-     - structure : `trade_analysis/`, `config/` Kedro, `helm/trade-analysis/`,
-       `superset/`, dépendances `armature` et `tradestat` ;
+     - structure : `trade_analysis/`, `config/` Kedro, `helm/trade-analysis-pipeline/`
+       (backend), `helm/trade-analysis-dashboard/` et `superset/` (frontend),
+       `deploy/platform/`, dépendances `armature` et `tradestat` ;
      - exécution locale : `python -m trade_analysis --env local --pipeline <nom>
        --nodes <nœud>` ;
-     - production : Argo et ses deux cadences, MLflow pour la supervision (un rapport de
-       contrôle par run), Superset (lecture DuckDB du catalogue `serving`) ;
+     - production : déploiement par `platform` (ArgoCD), Argo et ses deux cadences, MLflow
+       pour la supervision (un rapport de contrôle par run), Superset (lecture DuckDB du
+       catalogue `serving` par le rôle de lecture) ;
      - configuration : environnements base / local / cloud / test, forçage, cadences ;
      - maintenance, lien vers la documentation.
    - `CLAUDE.md` : vérifie les règles posées en R-10.
@@ -1519,16 +1883,20 @@ TRAVAIL
 4. `armature` : aucune mention propre au projet commerce (dont `demo`), aucune référence à
    `tradestat` hors historique ; la doc cite le projet comme exemple de déploiement en
    production.
+   `platform` : README et runbooks à jour de l'état final (services déclarés, projets,
+   anciens services Onyxia arrêtés), aucune référence au demo ni à la recette.
 5. Vérifications dans chaque dépôt : `uv run pytest` complet et `lint-imports`.
    - Projet : `kedro trade render-argo --check`, `kedro trade config-check` (base, cloud,
-     test), `armature chart sync --check`, `helm template` des préréglages,
-     `mkdocs build --strict`.
+     test), `armature chart sync --check`, `helm template` des préréglages des deux
+     charts, `mkdocs build --strict`.
    - `armature` : smoke test du template.
+   - `platform` : CI (rendu hors ligne, `kubeconform`, recherche de secrets).
 
 CRITÈRES D'ACCEPTATION
-- Aucune référence morte dans les trois dépôts (`grep -rn`) à `scripts/`, `kedro_pipeline`,
+- Aucune référence morte dans les quatre dépôts (`grep -rn`) à `scripts/`, `kedro_pipeline`,
   `config/demo`, `config/profiles`, `config/datasets/`, `kubernetes/transition`,
-  `*_CONFIG_PATH`, `macroforecast`, `tradekit`.
+  `*_CONFIG_PATH`, `macroforecast`, `tradekit`, `helm/trade-analysis/` (parapluie),
+  `trade-dashboard`, `trade-pipeline` (en tant que chart).
 - `grep -rniE "synthetic|fictif|demo_|SYNTHETIC_CONFIG_PATH|comtrade-mode|eurostat-mode"` ne
   renvoie que des occurrences justifiées, à lister (ex. historique d'ARCH PD-24 marqué
   « retiré », colonne `is_provisional` si elle sert la production).
@@ -1547,10 +1915,10 @@ COMMITS
 
 ## 🖐 M-09 — Après K-18 : fin de parcours
 
-1. Dans chacun des trois dépôts : relecture du diff, commit avec les messages proposés par K-18 sur une branche, PR, CI verte, fusion. Fusionner
+1. Dans chacun des quatre dépôts : relecture du diff, commit avec les messages proposés par K-18 sur une branche, PR, CI verte, fusion. Fusionner
    ensuite les PR de release-please (versions de correctif).
 2. `git worktree remove ../tradestat-pre-split` (le tag `pre-split` reste sur GitHub).
-3. GitHub : descriptions et sujets (*topics*) des trois dépôts, lien croisé dans les README.
+3. GitHub : descriptions et sujets (*topics*) des quatre dépôts, lien croisé dans les README.
 
 ---
 
