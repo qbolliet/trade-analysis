@@ -23,6 +23,7 @@
 | 2026-12-02 | Socle renommé `armature` (squelette de mise en production de tout pipeline, pas seulement statistique) ; publication PyPI non décidée ; aucun prompt ne commite, chacun propose ses messages de commit | RD-01, RQ-01, RQ-03, RQ-14, RS-12 |
 | 2026-12-02 | Dépôt de méthodologie renommé `tradestat` ; le projet de production prend le nom `trade-analysis` (paquet `trade_analysis`) à la place de `trade-vulnerabilities` ; l'image GHCR et le chart du projet gardent leur nom `trade-analysis` | tout le document, RD-01, RD-08, RR-10, RQ-01, RQ-13, M-00, M-06 |
 | 2026-12-03 | Après M-00. `armature` ne gabarise plus que le **backend** (une seule bibliothèque `armature-pipeline`) ; le frontend (Superset) devient un chart applicatif autonome du projet, ou plus tard un frontend unifié de la plateforme. Nouveau dépôt **`platform`** : déploiement GitOps par **ArgoCD** des services partagés (PostgreSQL par l'opérateur CloudNativePG, MLflow, contrôleur Argo Workflows) et des projets. La bascule R-12 se fait **directement sous ArgoCD** : plus de release Helm. Les services avec état sont migrés après, en P-02. Perte des métadonnées Superset acceptée. Deux sites de documentation : celui du socle et le squelette de site des projets | RC-02, RC-09, §2, RD-08, RD-09, RD-12, RD-13, RD-15 à RD-21, RS-01, RS-03, RS-05 à RS-08, RS-10, RS-11, RS-13 à RS-15, RR-13 à RR-19, RQ-06, RQ-13, RQ-15 à RQ-21, §7 |
+| 2026-12-03 | Après M-00b. **ArgoCD** : CRD `applications` / `appprojects` présentes, droit de créer des `Application` dans le namespace, service ArgoCD au catalogue Onyxia : le repli sans ArgoCD est écarté. **CloudNativePG** : CRD `clusters`, `backups`, `scheduledbackups` et `databases` présentes, droit de créer un `Cluster` ; version de l'opérateur non relevée, à lire sur le cluster par le premier prompt qui s'en sert. **Secrets** : External Secrets Operator présent et Vault accessible depuis le namespace. **Argo Workflows** : CRD présentes, contrôleur namespacé installable | RD-17, RD-18, RD-19, RD-20, RS-13, RR-13, RQ-15, RQ-18, RQ-21, §7 |
 
 ## Sommaire
 
@@ -587,7 +588,7 @@ StatefulSets relancent déjà les pods en échec. Ce qui manque aujourd'hui (RC-
 | helmfile, Terraform / OpenTofu | appliquent une fois, sans corriger la dérive ; état Terraform à héberger |
 | Flux | équivalent fonctionnel, sans interface de visualisation ; ArgoCD est de la même famille qu'Argo Workflows |
 | Services lancés depuis l'interface Onyxia | non déclarés, non reproductibles |
-| **ArgoCD** (retenu) | ses CRD sont cluster-scoped : leur disponibilité sur le SSP Cloud est à vérifier (M-00b, RQ-15) |
+| **ArgoCD** (retenu) | ses CRD sont cluster-scoped : elles sont déjà installées sur le SSP Cloud et le namespace peut créer des `Application` (constaté en M-00b, RQ-15) |
 
 **Limites assumées.** ArgoCD ne relance pas un workflow en échec : c'est le rôle du
 `retryStrategy` d'Argo Workflows et des contrôles du rapport de run (tag `health`). ArgoCD
@@ -597,12 +598,19 @@ garantit seulement que ce qui tourne est ce qui est décrit.
 
 **Décision.**
 - **PostgreSQL** par l'**opérateur CloudNativePG** : il est déjà présent sur le cluster
-  (RC-09) ; à confirmer en M-00b. Un `Cluster` partagé est déclaré dans
-  `platform/services/postgresql/`, avec :
-  - sauvegardes continues vers S3 (archivage WAL + `ScheduledBackup`) ;
+  (RC-09) ; confirmé en M-00b (CRD `clusters`, `backups`, `scheduledbackups`, `databases`
+  présentes, droit de créer un `Cluster` dans le namespace). Un `Cluster` partagé est
+  déclaré dans `platform/services/postgresql/`, avec :
+  - sauvegardes continues vers S3 (archivage WAL + `ScheduledBackup`). La version de
+    l'opérateur n'a pas été relevée en M-00b : le prompt qui écrit ce manifeste la lit sur
+    le cluster (`kubectl get deployment -A -l app.kubernetes.io/name=cloudnative-pg -o
+    jsonpath='{..image}'`, ou à défaut le champ `status` d'un `Cluster` existant). À partir
+    de la 1.26, l'archivage S3 intégré (`barmanObjectStore`) est déprécié au profit du
+    plugin Barman Cloud (CRD `objectstores.barmancloud.cnpg.io`) : le manifeste suit ce
+    que la version installée fournit ;
   - **rôles gérés** (`managed.roles`) ;
-  - bases déclarées (CRD `Database` si la version de l'opérateur la fournit, sinon Job SQL
-    idempotent en hook `PostSync`).
+  - bases déclarées par la CRD `Database`, présente sur le cluster (le Job SQL idempotent
+    en hook `PostSync` n'est plus qu'un repli).
 
   Une base par catalogue DuckLake, aux noms inchangés. Pour chaque projet, un rôle
   d'écriture (backend) et un rôle de lecture (frontend). Un rôle et une base pour MLflow.
@@ -611,8 +619,9 @@ garantit seulement que ce qui tourne est ce qui est décrit.
   et les artefacts sur S3. Chaque projet garde ses propres noms d'expériences : c'est déjà
   le cas, et le contrat plateforme (RS-14) l'impose.
 - **Argo Workflows** : un contrôleur namespacé, partagé par les projets du namespace. Le
-  service Onyxia est conservé jusqu'à P-02, puis le contrôleur est déclaré dans `platform`
-  si l'installation namespacée est possible (CRD préinstallées).
+  service Onyxia est conservé jusqu'à P-02, puis le contrôleur est déclaré dans `platform` :
+  l'installation namespacée est possible, les CRD étant préinstallées (constaté en M-00b ;
+  version du contrôleur à relever sur le cluster au moment de P-02 pour épingler le chart).
 - **Mutualisation** : tout nom porté par un projet sur une ressource partagée est
   **préfixé** par le projet. C'est le cas de `WorkflowTemplate`, `CronWorkflow`, mutex,
   secrets, compte de service, bases et rôles PostgreSQL, préfixes S3, expériences MLflow.
@@ -628,9 +637,13 @@ et S3), donc faciles à partager.
 **Décision.** Les secrets ne sont jamais versionnés. Ordre de préférence :
 1. secrets **générés par un opérateur** : CloudNativePG crée un Secret par rôle géré, que
    les charts référencent par nom ;
-2. **External Secrets Operator** alimenté par le Vault du SSP Cloud, si l'opérateur peut
-   être installé (RQ-18) ;
-3. sinon, **secrets d'amorçage** créés une fois par une commande documentée dans `platform`
+2. **External Secrets Operator** alimenté par le Vault du SSP Cloud : l'opérateur est
+   présent et le Vault accessible depuis le namespace (constaté en M-00b, RQ-18). Un
+   `SecretStore` du namespace pointe vers le Vault ; chaque secret non généré par un
+   opérateur (identifiants S3, clés d'API, `SECRET_KEY` de Superset) est un
+   `ExternalSecret` versionné dans `platform`, dont la valeur vit dans le Vault ;
+3. en dernier recours (amorçage du `SecretStore` lui-même, si son authentification au
+   Vault l'exige, ou installation hors plateforme), **secrets d'amorçage** créés une fois par une commande documentée dans `platform`
    (`kubectl create secret … --from-env-file`), puis référencés par nom.
 
 Les charts ne créent plus de secret à partir d'une valeur. Le mode `secrets` du chart
@@ -656,7 +669,8 @@ En R-12 :
 
 Repli si ArgoCD est indisponible (RQ-15) : même découpage en deux charts, installés par deux
 `helm upgrade --install` dont les valeurs sont versionnées dans `platform`. Le GitOps est
-alors reporté.
+alors reporté. M-00b a constaté qu'ArgoCD est disponible : ce repli n'est pas retenu et ne
+sert plus que de retour arrière (RR-17).
 
 **Justification.** C'est le choix de l'utilisateur : ne faire qu'une bascule de
 déploiement. Le risque est contenu, car le backend garde ses noms et le frontend est
@@ -968,8 +982,11 @@ Un téléchargement `statflows` n'est qu'un point d'extension parmi d'autres (RQ
 ### RS-13 — Dépôt `platform`
 
 **Amorçage** (`bootstrap/`, seule étape appliquée à la main) :
-- ArgoCD, s'il n'est pas fourni par la plateforme (RQ-15, RQ-21). L'installation est
-  namespacée, avec le suivi des ressources par annotation ;
+- l'instance ArgoCD du namespace (RQ-21) : service ArgoCD du catalogue Onyxia, dont le
+  chart et les valeurs retenues (version épinglée, installation namespacée, CRD **non**
+  réinstallées car déjà présentes sur le cluster, suivi des ressources par annotation)
+  sont versionnés dans `bootstrap/` pour pouvoir le relancer à l'identique ;
+- le `SecretStore` External Secrets vers le Vault du SSP Cloud (RD-19) ;
 - un `AppProject` qui limite les sources (`ghcr.io/qbolliet/charts`, dépôts `qbolliet/*`) et
   la destination (namespace du projet) ;
 - l'application racine `apps/`.
@@ -1045,7 +1062,7 @@ construction, à un emplacement de navigation choisi par le projet (`armature:` 
 | RR-10 | Liens morts (site de documentation, image, URL de MLflow dans les descriptions Superset) | recherche des URL `qbolliet/trade-analysis` et `qbolliet.github.io/trade-analysis` en R-10 / R-11. Le renommage en `tradestat` (M-00) fait rediriger l'ancienne URL du dépôt, mais la création du nouveau dépôt `trade-analysis` (M-02) rompt cette redirection : les liens qui visent la méthodologie passent à `qbolliet/tradestat`, ceux de l'image et du site du pipeline restent valides pour le projet une fois ses Pages publiées (M-06) |
 | RR-11 | Contexte insuffisant dans les gros prompts (R-03, R-04, R-10) | prompts découpés par couche, commits intermédiaires suggérés, effort `xhigh` |
 | RR-12 | Session Claude Code sans droit sur un dossier frère | lancer avec `claude --add-dir <dossier>` (indiqué pour chaque prompt) |
-| RR-13 | ArgoCD indisponible sur le SSP Cloud (CRD cluster-scoped non installables) | vérification en M-00b, avant R-06 ; repli de RD-20 (deux releases Helm versionnées dans `platform`) |
+| RR-13 | ArgoCD indisponible sur le SSP Cloud (CRD cluster-scoped non installables) | **écarté par M-00b** (CRD présentes, droits de création, service au catalogue Onyxia) ; repli de RD-20 conservé comme retour arrière |
 | RR-14 | `lookup` vide sous ArgoCD : secrets ou version d'Argo non résolus | découverte facultative et désactivée par défaut ; valeurs explicites dans `platform` ; rendu sans cluster testé en CI (RS-05, RS-13) |
 | RR-15 | Conflit de suivi : le label `app.kubernetes.io/instance` posé par Helm interprété par ArgoCD | suivi par annotation (défaut d'ArgoCD ≥ 3, à forcer sinon) ; `releaseName` identique à l'ancienne release |
 | RR-16 | Suppression en cascade d'une Application (finaliseur `resources-finalizer.argocd.argoproj.io`) qui emporte des ressources partagées | aucun finaliseur sur les Applications de production et de services ; recette sans ressource partagée, vérifiée avant suppression ; `prune` activé seulement après la bascule |
@@ -1074,13 +1091,13 @@ construction, à un emplacement de navigation choisi par le projet (`armature:` 
 | RQ-12 | Publication PostgreSQL native dans `armature` | non (aucun besoin avéré) ; à rouvrir avec R-13 |
 | RQ-13 | Noms des charts du projet | `trade-analysis-pipeline` (backend) et `trade-analysis-dashboard` (frontend) ; le nom `trade-analysis` reste celui de l'image et du projet |
 | RQ-14 | Dépendance d'`armature` à `statflows` (stockage JSON des registres, écritures DuckLake, téléchargements) | conservée en R-07 pour ne rien réécrire pendant le découpage. Le cœur n'importe `statflows` que par les modules qui en ont besoin, et l'étape de téléchargement est isolée (RS-03). Passer `statflows` en extra facultatif sera réexaminé quand un projet sans données statistiques adoptera `armature` |
-| RQ-15 | ArgoCD disponible sur le SSP Cloud ? (CRD `applications.argoproj.io` présentes, ou installables ; droit de créer des `Application` dans le namespace) | hypothèse : oui, à vérifier en M-00b. Sinon, repli de RD-20 : deux releases Helm dont les valeurs sont versionnées dans `platform`, GitOps reporté |
+| RQ-15 | ArgoCD disponible sur le SSP Cloud ? (CRD `applications.argoproj.io` présentes, ou installables ; droit de créer des `Application` dans le namespace) | **Constaté le 2026-12-03 (M-00b)** : oui. CRD `applications` et `appprojects` présentes, `kubectl auth can-i create applications.argoproj.io` positif dans le namespace, service ArgoCD au catalogue Onyxia. Repli de RD-20 non retenu |
 | RQ-16 | Nom du dépôt de déploiement | `platform` (à confirmer avant M-02) |
 | RQ-17 | Namespace | namespace utilisateur Onyxia actuel jusqu'à la fin du parcours ; un namespace de **projet** Onyxia (`projet-…`) quand un second projet ou une seconde personne partagera la plateforme (migration à part, hors de ce document) |
-| RQ-18 | Gestion des secrets | External Secrets Operator + Vault du SSP Cloud si l'opérateur est installable (M-00b) ; sinon secrets d'amorçage documentés (RD-19) |
+| RQ-18 | Gestion des secrets | **Constaté le 2026-12-03 (M-00b)** : CRD `externalsecrets.external-secrets.io` présentes et Vault du SSP Cloud accessible depuis le namespace. Retenu : External Secrets Operator + Vault ; secrets d'amorçage limités à ce que le `SecretStore` exige (RD-19) |
 | RQ-19 | Métadonnées Superset à la bascule | **Décidé le 2026-12-03** : perte acceptée (le tableau de bord est réimporté par le Job) |
 | RQ-20 | Moment du passage à ArgoCD | **Décidé le 2026-12-03** : dès la bascule R-12 ; services avec état en P-02 (RD-20) |
-| RQ-21 | Instance ArgoCD | celle de la plateforme si elle existe ; sinon une instance namespacée amorcée par `platform/bootstrap/` |
+| RQ-21 | Instance ArgoCD | Après M-00b : aucune instance partagée de la plateforme n'a été signalée ; Onyxia propose un service ArgoCD au catalogue. Hypothèse retenue : une instance namespacée lancée depuis ce service, dont le chart et les valeurs sont versionnés dans `platform/bootstrap/` (RS-13) |
 
 ---
 
@@ -1091,7 +1108,7 @@ Détail et ordre dans `REFACTORING_PROMPTS.md` (blocs « 🖐 M-xx »). En résu
 | ID | Quand | Où | Action |
 |---|---|---|---|
 | M-00 | avant R-01 | local, GitHub | valider RQ-01 / RQ-04 ; PR `qb-vulnerabilities` → `main` et fusion ; renommer le dépôt et le dossier en `tradestat` ; branche `refacto/split` ; outils `helm`, `git-filter-repo`, `copier` |
-| M-00b | avant R-06 | Onyxia (lecture seule) | vérifier la plateforme : CRD et droits ArgoCD, opérateur CloudNativePG (version, CRD `Database`, rôles gérés, sauvegarde S3), External Secrets / Vault ; consigner dans RQ-15, RQ-18, RQ-21 |
+| M-00b | avant R-06 | Onyxia (lecture seule) | vérifier la plateforme : CRD et droits ArgoCD, opérateur CloudNativePG (version, CRD `Database`, rôles gérés, sauvegarde S3), External Secrets / Vault ; consigner dans RQ-15, RQ-18, RQ-21 — **fait le 2026-12-03** (ArgoCD disponible ; version de CloudNativePG à relever plus tard) |
 | M-01 | après R-06 | GitHub, local | CI verte ; fusion de `refacto/split` ; tag `pre-split` ; arbre de travail `../tradestat-pre-split` |
 | M-02 | avant R-07 | GitHub, local | créer `qbolliet/armature`, `qbolliet/trade-analysis` et `qbolliet/platform` (vides, publics) ; réglages Actions et Pages ; clones dans le dossier parent |
 | M-03 | après R-07 | GitHub | CI verte, fusion, PR de release → `armature` v0.1.0 ; chart OCI `armature-pipeline` public |

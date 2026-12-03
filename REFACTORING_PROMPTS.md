@@ -178,6 +178,13 @@ forme de la bascule R-12 : sous ArgoCD, ou repli sur deux releases Helm.
    **impossible**, appliquer le repli de RD-20 : P-01 produit alors des valeurs Helm
    versionnées et des commandes `helm upgrade --install`, et R-12 s'y adapte.
 
+> **Fait le 2026-12-03.** ArgoCD disponible (CRD, droits, service au catalogue Onyxia) :
+> pas de repli. CloudNativePG : CRD `clusters`, `backups`, `scheduledbackups` et
+> `databases` présentes, droit de créer un `Cluster` ; **version de l'opérateur non
+> relevée** : le prompt qui écrit le manifeste `Cluster` (P-01 / P-02) la lit sur le
+> cluster et la consigne dans RARCH. External Secrets + Vault disponibles. Argo Workflows :
+> CRD présentes, contrôleur namespacé installable.
+
 ---
 
 ## R-01 — Inventaire, manifeste et références de non-régression
