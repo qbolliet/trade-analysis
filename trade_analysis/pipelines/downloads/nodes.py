@@ -26,6 +26,7 @@ from typing import Any, Callable, Dict, Mapping
 # Modules du package
 from kedro_pipeline.io.datasets import DuckLakeCatalogs
 from kedro_pipeline.pipelines._common import finish_step, node_reporting
+from kedro_pipeline.reporting.figures import SECTIONS
 from kedro_pipeline.steps._config import download_location, reference_location, reference_tables
 from kedro_pipeline.steps.downloads import (
     DownloadPlan,
@@ -66,7 +67,7 @@ def fetch_source(
         codelists, report and result), ``metrics`` and ``artifacts``.
     """
     # Suivi dans le run de la tâche (le rapport est publié par l'audit, dernier nœud)
-    reporting = node_reporting(task_of(source), None, name=f"fetch_{source}")
+    reporting = node_reporting(task_of(source), None, name=f"fetch_{source}", sections=SECTIONS)
     table = catalogs.table(download_location(params))
     client = client_factory()
     try:
@@ -183,7 +184,7 @@ def audit_source_coverage(
             ``MAX_ERROR_RATIO``, once the audit outputs and the report of the
             task are recorded.
     """
-    reporting = node_reporting(task_of(plan.source), tracking, name=f"audit_coverage_{plan.source}")
+    reporting = node_reporting(task_of(plan.source), tracking, name=f"audit_coverage_{plan.source}", sections=SECTIONS)
     coverage = audit_download(plan, table, params=params, runtime=runtime, tracker=reporting.step_tracker)
     reported = download_report_result(plan.result, coverage)
     if coverage is None:

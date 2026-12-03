@@ -92,6 +92,18 @@ files:
   - destination: project
     target: .gitignore
     content: motifs Python, Kedro (config/local), charts téléchargés, site
+- path: .importlinter
+  destination: split
+  target: null
+  prompt: R-07
+  note: 'Contrats d''import : chaque dépôt de code garde le contrat qui le concerne.'
+  parts:
+  - destination: tradestat
+    target: .importlinter
+    content: 'contrat : tradestat n''importe ni orchestration, ni suivi, ni armature, ni le projet'
+  - destination: armature
+    target: .importlinter
+    content: 'contrat : armature n''importe ni tradestat, ni le projet (ignore_imports vide à la fin de R-05)'
 - path: CLAUDE.md
   destination: tradestat
   target: CLAUDE.md
@@ -136,6 +148,37 @@ files:
   prompt: K-18
   note: 'Documentation du découpage : reste à la racine pendant le découpage, archivée dans docs/history/ du projet
     en K-18.'
+- path: armature/__init__.py
+  destination: armature
+  target: armature/__init__.py
+  prompt: null
+- path: armature/methodology.py
+  destination: armature
+  target: armature/methodology.py
+  prompt: null
+  note: 'Mécanisme du verrou de méthodologie (empreintes d''AST, lock, --bump / --accept) ; sources
+    résolues par nom de module, déclarations et chemin du lock passés en arguments.'
+- path: armature/tracking/__init__.py
+  destination: armature
+  target: armature/tracking/__init__.py
+  prompt: null
+- path: armature/tracking/base.py
+  destination: armature
+  target: armature/tracking/base.py
+  prompt: null
+- path: armature/tracking/mlflow.py
+  destination: armature
+  target: armature/tracking/mlflow.py
+  prompt: null
+- path: armature/tracking/report.py
+  destination: armature
+  target: armature/tracking/report.py
+  prompt: null
+- path: armature/tracking/sections.py
+  destination: armature
+  target: armature/tracking/sections.py
+  prompt: null
+  note: Registre des sections du rapport de run par étape, renseigné par le projet et injecté.
 - path: config/base/argo.yml
   destination: project
   target: config/base/argo.yml
@@ -741,24 +784,16 @@ files:
   prompt: R-10
   note: Verrou de méthodologie du projet ; aucune revision ne change.
 - path: kedro_pipeline/methodology.py
-  destination: split
-  target: null
-  prompt: R-02
-  note: 'Mécanisme du verrou (empreinte d''AST, lecture et écriture du lock, revisions, commande lock) : armature/methodology.py,
-    sources déclarées par nom de module. Déclarations des sources de la méthodologie : projet (trade_analysis/methodology_sources.py).'
-  parts:
-  - destination: project
-    target: trade_analysis/methodology_sources.py
-    symbols:
-    - METHODOLOGY_SOURCES
-    - _AGGREGATION
-    - _NETWORK_METRICS
-    - _NETWORK_SHARED
-    - _PARTNER_METRICS
-    - _VULNERABILITY_SHARED
-  - destination: armature
-    target: armature/methodology.py
-    rest: true
+  destination: project
+  target: trade_analysis/methodology.py
+  prompt: R-04
+  note: 'Liaison du projet au verrou d''armature (chemin du lock, déclarations, revised, commande
+    `python -m kedro_pipeline.methodology lock`) ; la commande devient `kedro <ns> methodology lock` en R-04.'
+- path: kedro_pipeline/methodology_sources.py
+  destination: project
+  target: trade_analysis/methodology_sources.py
+  prompt: R-10
+  note: Déclarations des sources du verrou de méthodologie, par nom de module tradestat.
 - path: kedro_pipeline/mlflow_hook.py
   destination: armature
   target: armature/kedro/mlflow_hook.py
@@ -853,6 +888,15 @@ files:
   destination: project
   target: trade_analysis/pipelines/vulnerabilities/pipeline.py
   prompt: R-10
+- path: kedro_pipeline/reporting/__init__.py
+  destination: project
+  target: trade_analysis/reporting/__init__.py
+  prompt: R-10
+- path: kedro_pipeline/reporting/figures.py
+  destination: project
+  target: trade_analysis/reporting/figures.py
+  prompt: R-10
+  note: Figures et sections propres aux étapes du commerce ; registre SECTIONS injecté dans le moteur de rapport.
 - path: kedro_pipeline/settings.py
   destination: project
   target: trade_analysis/settings.py
@@ -1736,21 +1780,24 @@ files:
   destination: split
   target: null
   prompt: R-07
-  note: 'Scindé test par test selon le code testé : armature (4 test(s)); project (2 test(s)). Les fonctions d''aide
-    et fixtures locales sont copiées dans chaque dépôt qui en a besoin.'
+  note: 'Scindé test par test selon le code testé : armature (5 test(s)) sur le mécanisme ; project (3 test(s))
+    sur le verrou et les déclarations du projet. Les fonctions d''aide et fixtures locales sont copiées dans
+    chaque dépôt qui en a besoin.'
   parts:
   - destination: armature
     target: tests/test_methodology_lock.py
     symbols:
     - test_bump_and_accept
     - test_code_hash_depends_on_every_source
+    - test_command_line_checks_and_records_the_decision
     - test_hash_ignores_comments_docstrings_and_layout
-    - test_lock_is_up_to_date
+    - test_sources_are_resolved_by_module_name
     prompt: R-07
   - destination: project
     target: tests/test_methodology_lock.py
     symbols:
     - test_every_declared_source_exists
+    - test_lock_is_up_to_date
     - test_revision_enters_the_fingerprints_only_when_positive
     prompt: R-10
   - destination:
@@ -1932,6 +1979,11 @@ files:
   target: null
   prompt: R-10
   note: Tests du monde fictif.
+- path: tests/test_tradestat_isolation.py
+  destination: tradestat
+  target: tests/test_tradestat_isolation.py
+  prompt: null
+  note: Import de tradestat et de tous ses sous-modules sans aucun paquet d'orchestration.
 - path: tests/test_write_compaction.py
   destination: split
   target: null
@@ -2037,7 +2089,7 @@ files:
   destination: split
   target: null
   prompt: R-07
-  note: 'Scindé test par test selon le code testé : armature (5 test(s)); project (2 test(s)). Les fonctions d''aide
+  note: 'Scindé test par test selon le code testé : armature (5 test(s)); project (3 test(s)). Les fonctions d''aide
     et fixtures locales sont copiées dans chaque dépôt qui en a besoin.'
   parts:
   - destination: armature
@@ -2052,6 +2104,7 @@ files:
   - destination: project
     target: tests/tracking/test_report_html.py
     symbols:
+    - test_every_trade_step_declares_its_report_layout
     - test_with_plotly_the_baci_sections_carry_real_figures
     - test_without_plotly_sections_keep_their_tables_but_lose_their_figures
     prompt: R-10
@@ -2069,6 +2122,15 @@ files:
   target: tests/tracking/test_scripts_report_e2e.py
   prompt: R-10
   note: 'Test d''un script historique : réécrit sur les fonctions d''étape, mêmes assertions.'
+- path: tests/tracking/test_sections_registry.py
+  destination: armature
+  target: tests/tracking/test_sections_registry.py
+  prompt: R-07
+- path: tests/tracking/test_tracker_conformance.py
+  destination: project
+  target: tests/tracking/test_tracker_conformance.py
+  prompt: R-10
+  note: Conformité des traqueurs d'armature au protocole de tradestat (seul le projet importe les deux).
 - path: tests/vulnerabilities/__init__.py
   destination: tradestat
   target: tests/vulnerabilities/__init__.py
@@ -2190,66 +2252,12 @@ files:
   destination: tradestat
   target: tradestat/storage/saver.py
   prompt: null
-- path: tradestat/tracking/__init__.py
-  destination: split
-  target: null
-  prompt: R-02
-  note: Façade du paquet de suivi. Les cinq noms conservés sont exposés par le module tradestat/tracking.py ; les
-    autres réexports (traqueurs de capture, MLflow) le sont par armature/tracking/__init__.py.
-  parts:
-  - destination: tradestat
-    target: tradestat/tracking.py
-    symbols:
-    - NULL_TRACKER
-    - NullTracker
-    - RunTracker
-    - flatten_metrics
-    - run_params
-  - destination: armature
-    target: armature/tracking/__init__.py
-    rest: true
-- path: tradestat/tracking/base.py
-  destination: split
-  target: null
-  prompt: R-02
-  note: 'Le protocole minimal reste dans tradestat (module tradestat/tracking.py) : RunTracker, NullTracker, NULL_TRACKER,
-    flatten_metrics, run_params, avec leurs dépendances privées (MetricSeries, _walk, _clean_key, flatten_params
-    et les constantes de nettoyage des clés), copiées si armature en a aussi besoin. Les traqueurs de capture et
-    d''enregistrement, ArtifactCollector, log_metrics_series et rekey_metrics partent dans armature/tracking/base.py,
-    avec un protocole RunTracker structurellement identique.'
-  parts:
-  - destination: tradestat
-    target: tradestat/tracking.py
-    symbols:
-    - MetricSeries
-    - NULL_TRACKER
-    - NullTracker
-    - RunTracker
-    - _FORBIDDEN_KEY_CHARS
-    - _MAX_PARAM_LENGTH
-    - _clean_key
-    - _walk
-    - flatten_metrics
-    - flatten_params
-    - logger
-    - run_params
-  - destination: armature
-    target: armature/tracking/base.py
-    rest: true
-- path: tradestat/tracking/figures.py
-  destination: project
-  target: trade_analysis/reporting/figures.py
-  prompt: R-02
-  note: Figures et sections propres aux étapes du commerce ; déclarées au registre de sections du rapport.
-- path: tradestat/tracking/mlflow.py
-  destination: armature
-  target: armature/tracking/mlflow.py
-  prompt: R-02
-- path: tradestat/tracking/report.py
-  destination: armature
-  target: armature/tracking/report.py
-  prompt: R-02
-  note: Moteur de rapport pur ; le registre des sections par étape est injecté (armature/tracking/sections.py).
+- path: tradestat/tracking.py
+  destination: tradestat
+  target: tradestat/tracking.py
+  prompt: null
+  note: 'Protocole minimal de suivi de la méthodologie : RunTracker, NullTracker, NULL_TRACKER, flatten_metrics,
+    run_params (et leurs dépendances privées).'
 - path: tradestat/trade/__init__.py
   destination: tradestat
   target: tradestat/trade/__init__.py

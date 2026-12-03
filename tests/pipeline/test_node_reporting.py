@@ -14,7 +14,8 @@ import pytest
 from kedro_pipeline.io.tracking import build_node_report, node_unit_runs
 from kedro_pipeline.pipelines._common import NodeReporting, finish_step
 from kedro_pipeline.steps.result import StepResult
-from tradestat.tracking import CapturingTracker
+from armature.tracking import CapturingTracker
+from armature.tracking.sections import SectionsRegistry
 
 TRACKING = {
     "CHECKS": {
@@ -24,6 +25,8 @@ TRACKING = {
     },
     "REPORT": {"HTML": False},
 }
+# Registre vide : ces tests portent sur les contrôles et la publication, pas sur les sections
+NO_SECTIONS = SectionsRegistry()
 
 
 # ── Rapport d'un nœud ──────────────────────────────────────────────────────
@@ -35,7 +38,9 @@ def test_unit_runs_are_checked_one_by_one() -> None:
         "HS2022": StepResult("network", 1, 1, metrics={"network/import/cells/n_total": 0.0}),
     }
     result = StepResult("network", 2, 2, children=children, reportable=False)
-    report = build_node_report(result, node="compute_network_vulnerabilities", tracking=TRACKING)
+    report = build_node_report(
+        result, node="compute_network_vulnerabilities", tracking=TRACKING, sections=NO_SECTIONS
+    )
     labels = [(item.check.label, item.status) for item in report.checks]
     assert labels[2:] == [("Cellules — HS2017", "passed"), ("Cellules — HS2022", "warning")]
     assert report.health == "warning" and report.units.planned == 2
@@ -43,7 +48,9 @@ def test_unit_runs_are_checked_one_by_one() -> None:
 
 def test_an_idle_node_is_reported_without_configured_checks() -> None:
     result = StepResult("network", reportable=False)
-    report = build_node_report(result, node="compute_network_vulnerabilities", tracking=TRACKING)
+    report = build_node_report(
+        result, node="compute_network_vulnerabilities", tracking=TRACKING, sections=NO_SECTIONS
+    )
     assert report.health == "ok" and len(report.checks) == 2
     assert report.key_figures == ["rien à recalculer : toutes les unités sont à jour"]
 
@@ -74,7 +81,9 @@ def test_the_report_is_published_after_the_registries_and_before_the_failure() -
             super().set_tags(tags)
 
     tracker = _Tracker()
-    reporting = NodeReporting("publish_serving", TRACKING, step_tracker=tracker, report_tracker=tracker)
+    reporting = NodeReporting(
+        "publish_serving", TRACKING, sections=NO_SECTIONS, step_tracker=tracker, report_tracker=tracker
+    )
     with pytest.raises(RuntimeError) as raised:
         finish_step(StepResult("serving", 1, 0, failures={"publication": "boom"}), _Registry(), reporting=reporting)
     assert journal[0] == "registry" and "report" in journal
@@ -156,7 +165,7 @@ def test_every_reporting_node_reads_the_tracking_parameters() -> None:
 
 
 def test_stream_sends_every_query_in_batches_and_flushes_the_remainder() -> None:
-    from tradestat.tracking import CapturingTracker, RecordingTracker, log_metrics_series
+    from armature.tracking import CapturingTracker, RecordingTracker, log_metrics_series
 
     # Le suivi groupé conserve chaque point à son pas
     recorder = RecordingTracker()

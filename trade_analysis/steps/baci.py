@@ -79,7 +79,7 @@ from kedro_pipeline.steps.result import (
 from tradestat.trade.methodology import methodology_params
 from tradestat.trade.processing import BACI_FINGERPRINT_EXCLUDED, BaciConfig
 from tradestat.trade.processing import DEFAULT_CONFIG  # noqa: F401  (exemples des docstrings)
-from tradestat.tracking import RunTracker
+from armature.tracking import RunTracker
 
 # Initialisation du logger
 logger = logging.getLogger(__name__)
@@ -1353,7 +1353,7 @@ def baci_section_metrics(report: Any) -> Dict[str, float]:
     """
     from dataclasses import fields as dataclass_fields
 
-    from tradestat.tracking import flatten_metrics
+    from armature.tracking import flatten_metrics
 
     metrics: Dict[str, float] = {}
     for item in dataclass_fields(report):
@@ -1382,7 +1382,7 @@ def harmonization_metrics(report: Any) -> Dict[str, float]:
         >>> harmonization_metrics(HsHarmonizationReport(n_codes_mapped=4))["harmonization/n_codes_mapped"]
         4.0
     """
-    from tradestat.tracking import flatten_metrics
+    from armature.tracking import flatten_metrics
 
     return flatten_metrics(report, prefix=HARMONIZATION_SECTION, sep="/")
 

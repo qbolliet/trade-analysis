@@ -9,30 +9,11 @@ projet, à `tradestat` ou non migré ; un fichier destiné à `tradestat` n'impo
 destiné ailleurs qu'à `tradestat`. Chaque couplage est attribué à la première étape, à
 partir de R-02, qui déplace ou scinde le fichier importateur ou le fichier importé.
 
-Total : 40 couplage(s) à supprimer, 157 couplage(s) informatif(s).
+Total : 25 couplage(s) à supprimer, 157 couplage(s) informatif(s).
 
 ## R-02 — frontière de la méthodologie (suivi d'exécution, verrou méthodologique)
 
-16 couplage(s).
-
-| Fichier:ligne | Import | Cible | Règle |
-|---|---|---|---|
-| `kedro_pipeline/io/tracking.py:39` (armature) | `tradestat.tracking:NULL_TRACKER` | `tradestat/tracking/__init__.py` (tradestat) | armature must not import tradestat code |
-| `kedro_pipeline/io/tracking.py:39` (armature) | `tradestat.tracking:RunTracker` | `tradestat/tracking/__init__.py` (tradestat) | armature must not import tradestat code |
-| `kedro_pipeline/io/tracking.py:40` (armature) | `tradestat.tracking.base:MetricSeries` | `tradestat/tracking/base.py` (tradestat) | armature must not import tradestat code |
-| `kedro_pipeline/io/tracking.py:330` (armature) | `tradestat.tracking:figures` | `tradestat/tracking/figures.py` (project) | armature must not import project code |
-| `kedro_pipeline/pipelines/_common.py:44` (armature) | `tradestat.tracking:RunTracker` | `tradestat/tracking/__init__.py` (tradestat) | armature must not import tradestat code |
-| `kedro_pipeline/steps/downloads.py:61` (armature) | `tradestat.tracking:RunTracker` | `tradestat/tracking/__init__.py` (tradestat) | armature must not import tradestat code |
-| `kedro_pipeline/steps/maintenance.py:44` (armature) | `tradestat.tracking:RunTracker` | `tradestat/tracking/__init__.py` (tradestat) | armature must not import tradestat code |
-| `kedro_pipeline/steps/result.py:29` (armature) | `tradestat.tracking:NULL_TRACKER` | `tradestat/tracking/__init__.py` (tradestat) | armature must not import tradestat code |
-| `kedro_pipeline/steps/result.py:29` (armature) | `tradestat.tracking:RunTracker` | `tradestat/tracking/__init__.py` (tradestat) | armature must not import tradestat code |
-| `tests/test_baci_passes.py:26` (tradestat) | `tradestat.tracking:CapturingTracker` | `tradestat/tracking/__init__.py` (armature) | tradestat must not import armature code |
-| `tests/tracking/test_active_run_tracking.py:25` (armature) | `tradestat.tracking:NULL_TRACKER` | `tradestat/tracking/__init__.py` (tradestat) | armature must not import tradestat code |
-| `tests/tracking/test_base_tracking.py:10` (armature) | `tradestat.tracking:NullTracker` | `tradestat/tracking/__init__.py` (tradestat) | armature must not import tradestat code |
-| `tests/tracking/test_publish_run_report.py:17` (armature) | `tradestat.tracking:NullTracker` | `tradestat/tracking/__init__.py` (tradestat) | armature must not import tradestat code |
-| `tradestat/tracking/mlflow.py:15` (armature) | `tradestat.tracking.base:MetricSeries` | `tradestat/tracking/base.py` (tradestat) | armature must not import tradestat code |
-| `tradestat/tracking/mlflow.py:15` (armature) | `tradestat.tracking.base:NULL_TRACKER` | `tradestat/tracking/base.py` (tradestat) | armature must not import tradestat code |
-| `tradestat/tracking/mlflow.py:15` (armature) | `tradestat.tracking.base:RunTracker` | `tradestat/tracking/base.py` (tradestat) | armature must not import tradestat code |
+0 couplage(s).
 
 ## R-03 — socle 1/3 (DuckLake, fraîcheur, curseurs, service, maintenance, résultat d'étape)
 
@@ -44,7 +25,7 @@ Total : 40 couplage(s) à supprimer, 157 couplage(s) informatif(s).
 
 ## R-04 — socle 2/3 (intégration Kedro, MLflow, Argo, commandes d'administration)
 
-18 couplage(s).
+19 couplage(s).
 
 | Fichier:ligne | Import | Cible | Règle |
 |---|---|---|---|
@@ -54,6 +35,7 @@ Total : 40 couplage(s) à supprimer, 157 couplage(s) informatif(s).
 | `kedro_pipeline/config.py:456` (armature) | `kedro_pipeline.settings:CONFIG_LOADER_ARGS` | `kedro_pipeline/settings.py` (project) | armature must not import project code |
 | `kedro_pipeline/config_check.py:173` (armature) | `kedro_pipeline.io.datasets:ConcordanceCacheDataset` | `kedro_pipeline/io/datasets.py` (project) | armature must not import project code |
 | `kedro_pipeline/deploy/render.py:596` (armature) | `kedro_pipeline.pipeline_registry:register_pipelines` | `kedro_pipeline/pipeline_registry.py` (project) | armature must not import project code |
+| `kedro_pipeline/pipelines/maintenance/nodes.py:18` (armature) | `kedro_pipeline.reporting.figures:SECTIONS` | `kedro_pipeline/reporting/figures.py` (project) | armature must not import project code |
 | `kedro_pipeline/steps/serving.py:41` (armature) | `kedro_pipeline.config:nomenclature_macros_sql` | `kedro_pipeline/config.py` (project) | armature must not import project code |
 | `tests/deploy/test_run_command.py:18` (armature) | `kedro_pipeline:cli` | `kedro_pipeline/cli.py` (project) | armature must not import project code |
 | `tests/pipeline/test_node_plumbing.py:15` (armature) | `kedro_pipeline.io.datasets:ConcordanceCache` | `kedro_pipeline/io/datasets.py` (project) | armature must not import project code |

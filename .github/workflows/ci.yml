@@ -20,6 +20,10 @@ jobs:
       # Sans l'extra `optimal-transport` (jax) pour la vitesse : import paresseux
       - run: uv sync --frozen --group dev --extra tracking
 
+      # Contrats d'import (.importlinter) : méthodologie sans orchestration, socle sans
+      # méthodologie ni projet
+      - run: uv run lint-imports
+
       - run: uv run pytest -m "not slow"
 
       # Données du DAG du chart trade-pipeline à jour avec les pipelines et argo.yml

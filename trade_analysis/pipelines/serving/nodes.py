@@ -7,6 +7,7 @@ from typing import Any, Dict, Mapping
 # Modules du package
 from kedro_pipeline.io.datasets import DuckLakeCatalogs
 from kedro_pipeline.pipelines._common import finish_step, node_reporting
+from kedro_pipeline.reporting.figures import SECTIONS
 from kedro_pipeline.steps._config import serving_location
 from kedro_pipeline.steps.serving import publish_serving, source_tables
 
@@ -48,7 +49,7 @@ def publish_serving_node(
     Raises:
         Exception: The publication failure, once the metrics are saved.
     """
-    reporting = node_reporting("publish_serving", tracking)
+    reporting = node_reporting("publish_serving", tracking, sections=SECTIONS)
     locations, tables = source_tables(
         eurostat=eurostat, comtrade=comtrade, vulnerabilities=vulnerabilities, synthesis=synthesis
     )

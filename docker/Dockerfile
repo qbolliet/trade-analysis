@@ -37,6 +37,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 # Code source et configuration (config/local/ est exclu par .dockerignore)
 COPY tradestat/ tradestat/
+COPY armature/ armature/
 COPY scripts/ scripts/
 COPY kedro_pipeline/ kedro_pipeline/
 COPY config/ config/

@@ -117,7 +117,7 @@ import numpy as np
 import pandas as pd
 
 # Module de suivi d'exécution (objet nul par défaut)
-from tradestat.tracking import (
+from armature.tracking import (
     ArtifactCollector,
     CapturingTracker,
     RecordingTracker,
@@ -1514,7 +1514,7 @@ def compute_synthesis_context(
     Returns:
         ``(df_scores, df_fit, report)`` of the context.
     """
-    from tradestat.tracking import NULL_TRACKER
+    from armature.tracking import NULL_TRACKER
 
     return run_synthesis(
         df_context,
@@ -1731,7 +1731,7 @@ def run_from_connections(
         this call, and the number of contexts attempted.
     """
     if tracker is None:
-        from tradestat.tracking import NULL_TRACKER
+        from armature.tracking import NULL_TRACKER
 
         tracker = NULL_TRACKER
     # Enregistrement de ce qui est journalisé : source des contrôles et du rapport de run
@@ -1994,7 +1994,7 @@ def run_incremental_synthesis(
         RuntimeError: If the catalog exposes no snapshot to pin the reads at.
     """
     if tracker is None:
-        from tradestat.tracking import NULL_TRACKER
+        from armature.tracking import NULL_TRACKER
 
         tracker = NULL_TRACKER
     tracker = CapturingTracker(tracker)

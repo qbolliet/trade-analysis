@@ -25,6 +25,7 @@
 | 2026-12-03 | Après M-00. `armature` ne gabarise plus que le **backend** (une seule bibliothèque `armature-pipeline`) ; le frontend (Superset) devient un chart applicatif autonome du projet, ou plus tard un frontend unifié de la plateforme. Nouveau dépôt **`platform`** : déploiement GitOps par **ArgoCD** des services partagés (PostgreSQL par l'opérateur CloudNativePG, MLflow, contrôleur Argo Workflows) et des projets. La bascule R-12 se fait **directement sous ArgoCD** : plus de release Helm. Les services avec état sont migrés après, en P-02. Perte des métadonnées Superset acceptée. Deux sites de documentation : celui du socle et le squelette de site des projets | RC-02, RC-09, §2, RD-08, RD-09, RD-12, RD-13, RD-15 à RD-21, RS-01, RS-03, RS-05 à RS-08, RS-10, RS-11, RS-13 à RS-15, RR-13 à RR-19, RQ-06, RQ-13, RQ-15 à RQ-21, §7 |
 | 2026-12-03 | Après M-00b. **ArgoCD** : CRD `applications` / `appprojects` présentes, droit de créer des `Application` dans le namespace, service ArgoCD au catalogue Onyxia : le repli sans ArgoCD est écarté. **CloudNativePG** : CRD `clusters`, `backups`, `scheduledbackups` et `databases` présentes, droit de créer un `Cluster` ; version de l'opérateur non relevée, à lire sur le cluster par le premier prompt qui s'en sert. **Secrets** : External Secrets Operator présent et Vault accessible depuis le namespace. **Argo Workflows** : CRD présentes, contrôleur namespacé installable | RD-17, RD-18, RD-19, RD-20, RS-13, RR-13, RQ-15, RQ-18, RQ-21, §7 |
 | 2026-12-03 | Après R-01. Manifeste exhaustif `refactoring/split-manifest.yml` (fait foi) et rapport de couplage. RS-01 corrigé : documents retirés du suivi par `f5f06ec` hors manifeste ; `CLAUDE.md` suivi (tradestat) ; cinq noms conservés par `tradestat/tracking.py` ; `ConcordanceCache` au projet ; `tests/sqlite_catalog.py` au projet ; `tests/baci_synthetic.py` copié (tradestat, projet) ; `tests/conftest.py` réparti fixture par fixture ; tests mixtes scindés test par test ; tests ne portant que sur `statflows` ; `test_write_compaction.py` copié ; `values.schema.json` du chart backend dans la bibliothèque ; rendu SQL de service par `string.Template` et non Jinja ; fichiers non suivis relevés dans `refactoring/untracked.md` | RS-01, RD-13 |
+| 2026-12-03 | Après R-02. Septième changement admis : injection des déclarations du projet (registre des sections du rapport, sources et chemin du verrou passés en arguments, signatures internes modifiées en conséquence, valeurs inchangées). RD-05 corrigé : le libellé de chaque source entre dans `code_hash`, qui change donc avec la résolution par module (arbres syntaxiques identiques, `revision` inchangées, `--accept` seul). `kedro_pipeline/methodology.py` reste au projet comme liaison au verrou et porte la commande `python -m kedro_pipeline.methodology lock` jusqu'à R-04. `armature.tracking.run_params` reçoit le nom du paquet versionné (plus de défaut `tradestat`). Le nœud de maintenance importe le registre des sections du projet jusqu'à R-04 | §2.3, RD-04, RD-05, RS-01, RS-02 |
 
 ## Sommaire
 
@@ -289,7 +290,13 @@ justifié) :
 - chemins d'import Python ;
 - chaînes `type:` des datasets du catalogue Kedro ;
 - label `helm.sh/chart` (nom et version du chart ; le nom de l'image ne change pas) ;
-- `code_hash` du verrou s'il dépend de chemins (jamais `revision`).
+- `code_hash` du verrou s'il dépend de chemins (jamais `revision`) ;
+- injection des déclarations du projet (décision du 2026-12-03, R-02) : une fonction interne
+  reçoit en argument ce qu'elle lisait elle-même dans le code du commerce (registre des
+  sections du rapport de run, sources du verrou déclarées par nom de module, chemin du
+  verrou). Sa signature change en conséquence, et une fonction peut être remplacée par la
+  déclaration qu'elle encapsulait (`report_layout` → `SECTIONS`). Le projet passe les mêmes
+  déclarations : aucune valeur calculée, aucun rapport, aucune empreinte ne change.
 
 S'y ajoutent les changements de **déploiement** (décision du 2026-12-03) :
 - la release Helm est remplacée par deux Applications ArgoCD ;
@@ -372,6 +379,14 @@ Les **figures par étape** (`figures.py`) vont au projet. Le moteur de rapport l
 par un **registre de sections** (`armature.tracking.sections`) que le projet renseigne dans
 ses settings.
 
+*Réalisé en R-02.* Le registre (`SectionsRegistry`) n'est jamais global : il est passé en
+argument à `build_step_report` / `build_node_report` et à `node_reporting`. Les nœuds du
+projet et les scripts passent `kedro_pipeline.reporting.figures.SECTIONS`. Le nœud de
+maintenance (générique) l'importe encore du projet ; R-04 lève ce couplage par la fabrique
+du pipeline de maintenance et `project_settings(report_sections=…)`. Le `run_params`
+d'`armature` exige le nom du paquet dont il journalise la version (clé
+`<paquet>_version`), et celui de `tradestat` garde `tradestat_version`.
+
 **Justification.** La méthodologie journalise des métriques sans connaître MLflow : c'est
 du typage structurel, sans dépendance. Dupliquer une centaine de lignes de protocole coûte
 moins qu'une dépendance de `tradestat` vers le socle. Un test de conformité dans le projet
@@ -393,9 +408,17 @@ quand le projet **adopte** une nouvelle version de `tradestat`. La montée de ve
 automatiquement »), et `tradestat` ne dépend pas du socle. Pour un projet de prévision, les
 déclarations viseraient les modules de `tsforecast` et du projet.
 
-**Conséquence.** Si l'empreinte d'AST change avec la résolution par module (elle ne
-devrait pas : même source, même arbre), le changement se règle par `--accept` sans
-`--bump`. Les `revision` sont inchangées, donc les empreintes de fraîcheur aussi.
+**Conséquence.** L'empreinte d'AST de chaque source est inchangée par la résolution par
+module (même source, même arbre : vérifié en R-02 sur les 59 sources). En revanche,
+`code_hash` condense les couples `source=empreinte`, et le libellé des sources passe de
+`tradestat/…/x.py` à `tradestat.….x`. Tous les `code_hash` changent donc, une fois. Le
+changement s'est réglé par `--accept` sans `--bump`. Les `revision` sont inchangées, donc
+les empreintes de fraîcheur aussi.
+
+*Réalisé en R-02.* `kedro_pipeline/methodology.py` reste au projet jusqu'à R-04. Il lie le
+mécanisme au projet (`LOCK`, `load_lock`, `revised`) et garde la commande
+`python -m kedro_pipeline.methodology lock`, que R-04 remplace par `kedro <ns> methodology
+lock`.
 
 ### RD-06 — Points d'extension limités à ce que deux projets justifient
 
@@ -716,7 +739,7 @@ en est le pré-remplissage, que R-01 corrige et complète.
 | `tradestat/trade/**`, `tradestat/storage/**`, `tradestat/__init__.py` | **tradestat** (reste) | |
 | `tradestat/tracking/base.py` (5 noms : `RunTracker`, `NullTracker`, `NULL_TRACKER`, `flatten_metrics`, `run_params`, et leurs dépendances privées `MetricSeries`, `flatten_params`, `_walk`, `_clean_key`) | **tradestat** `tracking.py` | RD-04 |
 | `tradestat/tracking/{base (reste), mlflow, report}.py` | **armature** `tracking/` | RD-04 |
-| `tradestat/tracking/figures.py` | **projet** `reporting/figures.py` | registre de sections |
+| `tradestat/tracking/figures.py` | **projet** `reporting/figures.py` | registre de sections ; fait en R-02 (`kedro_pipeline/reporting/figures.py`, registre `SECTIONS`) |
 | `kedro_pipeline/io/{ducklake, cursors, maintenance}.py` | **armature** `ducklake/` | exemples de docstrings neutralisés |
 | `kedro_pipeline/io/freshness.py` | **armature** `freshness/` | |
 | `kedro_pipeline/io/{serving, datasets, mlflow_datasets, download_report}.py` | **armature** `serving/`, `kedro/`, `steps/downloads.py` ; `ConcordanceCache` et `ConcordanceCacheDataset` (cache des tables UNSD) → **projet** | `io/datasets.py` à scinder |
@@ -732,7 +755,7 @@ en est le pré-remplissage, que R-01 corrige et complète.
 | `kedro_pipeline/cli.py` | **armature** `kedro/cli.py` (`make_cli`) ; groupe `trade` → **projet** | |
 | `kedro_pipeline/config.py` | `load_parameters`, résolveurs → **armature** `kedro/config.py` ; millésimes, macros SQL → **projet** | à scinder |
 | `kedro_pipeline/config_check.py` | mécanisme → **armature** ; `expected_datasets` → **projet** | à scinder |
-| `kedro_pipeline/methodology.py` | mécanisme → **armature** ; `METHODOLOGY_SOURCES` → **projet** | RD-05 |
+| `kedro_pipeline/methodology.py` | mécanisme → **armature** ; `METHODOLOGY_SOURCES` → **projet** | RD-05 ; fait en R-02 : `armature/methodology.py`, `kedro_pipeline/methodology_sources.py` ; le reste (liaison au verrou, commande `python -m … lock`) → **projet** jusqu'à R-04 |
 | `kedro_pipeline/methodology.lock` | **projet** | |
 | `kedro_pipeline/{settings, pipeline_registry, __init__, __main__}.py` | **projet** | settings via `armature.kedro.project_settings` |
 | `kedro_pipeline/pipelines/_common.py` | **armature** `kedro/nodes.py` | cadences paramétrées |
@@ -784,12 +807,12 @@ des informations d'accès.
 |---|---|
 | `armature.ducklake` | `DuckLakeLocation`, `build_connector`, `pg_credentials_from_env`, `s3_credentials_from_env`, `DuckLakeTable`, `BorrowedReader`, `attached_catalog_alias`, `workflow_run_id`, `download_buffering_options` ; `cursors.{current_snapshot, time_travel, oldest_cursors, …}` |
 | `armature.freshness` | `FreshnessRegistry`, `Unit`, `UpstreamMark`, `fingerprint`, `ForceSpec`, `units_to_compute`, `summarize_upstream`, `utc_now` |
-| `armature.tracking` | `RunTracker`, `NULL_TRACKER`, `CapturingTracker`, `RecordingTracker`, `ActiveRunTracker`, `log_metrics_series`, `rekey_metrics` ; `report.{evaluate_checks, render_markdown, render_html}` ; `sections.{SectionsRegistry}` ; `publish.{build_tracker, publish_run_report, publish_failure, close_stale_runs, node_unit_runs}` |
+| `armature.tracking` | `RunTracker`, `NULL_TRACKER`, `CapturingTracker`, `RecordingTracker`, `ActiveRunTracker`, `log_metrics_series`, `rekey_metrics` ; `report.{evaluate_checks, render_markdown, render_html}` ; `sections.{SectionsRegistry}` ; `publish.{build_tracker, publish_run_report, publish_failure, close_stale_runs, node_unit_runs}` ; `NullTracker`, `ArtifactCollector`, `flatten_metrics`, `flatten_params`, `run_params`, `MlflowTracker`, `get_tracker` |
 | `armature.steps` | `StepResult`, `StepProgress`, `UnitRuns`, `capturing`, `shared_runs`, `failure_message` ; `run_maintenance` ; `run_download` ; `publish_serving` |
 | `armature.serving` | `ServingCatalog`, `ServingTableSpec`, `ServingPublicationError` |
 | `armature.kedro` | `project_settings`, `load_parameters`, `RunHooks`, `GuardedMlflowHook`, `DuckLakeTableDataset`, `FreshnessRegistryDataset`, `ServingCatalogDataset`, datasets MLflow, `node_reporting`, `make_cli`, `pipelines.maintenance.create_pipeline` |
 | `armature.deploy` | `RenderConfig`, `EntryPointSettings`, `MachineSpec`, `build_dag`, `render_chart_data` |
-| `armature.methodology` | `MethodologyLock`, `revised`, commande `lock` |
+| `armature.methodology` | `MethodologyLock`, `revised`, `source_hash`, `code_hash`, `load_lock`, `stale_names`, `update_lock`, `write_lock`, `main` (commande `check` / `lock`) |
 | `armature.parallel` | `resolve_n_jobs`, `parallel_map`, `serialisable_exception` |
 
 Les noms exacts sont ceux du code actuel, que R-03 à R-05 déplacent. La table fixe la

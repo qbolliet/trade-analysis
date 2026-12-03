@@ -50,7 +50,7 @@ from statflows.core.download import _now
 import pandas as pd
 
 # Module de suivi d'exécution (objet nul par défaut)
-from tradestat.tracking import (
+from armature.tracking import (
     ArtifactCollector,
     CapturingTracker,
     RecordingTracker,
@@ -224,7 +224,7 @@ def compute_coherence_context(
     Returns:
         ``(df_diagnostics, report)`` of the context.
     """
-    from tradestat.tracking import NULL_TRACKER
+    from armature.tracking import NULL_TRACKER
 
     return run_coherence(
         df_metrics,
@@ -488,7 +488,7 @@ def run_from_connections(
         created on this call, and the number of contexts attempted.
     """
     if tracker is None:
-        from tradestat.tracking import NULL_TRACKER
+        from armature.tracking import NULL_TRACKER
 
         tracker = NULL_TRACKER
     # Enregistrement de ce qui est journalisé : source des contrôles et du rapport de run
@@ -698,7 +698,7 @@ def run_incremental_coherence(
         ValueError: If several processes are requested without a ``reader``.
     """
     if tracker is None:
-        from tradestat.tracking import NULL_TRACKER
+        from armature.tracking import NULL_TRACKER
 
         tracker = NULL_TRACKER
     tracker = CapturingTracker(tracker)

@@ -7,8 +7,8 @@ import sys
 import pandas as pd
 import pytest
 
-from tradestat.tracking import figures
-from tradestat.tracking.report import Check, RunReport, Section, Units, build_report
+from kedro_pipeline.reporting import figures
+from armature.tracking.report import Check, RunReport, Section, Units, build_report
 
 
 def _report(sections) -> RunReport:
@@ -95,3 +95,12 @@ def test_without_plotly_sections_keep_their_tables_but_lose_their_figures(monkey
     assert "Coefficients" in gravity.tables
     page = _report(sections).to_html()
     assert "Gravité" in page and "log_dist" in page and "plotly" not in page.lower()
+
+
+def test_every_trade_step_declares_its_report_layout() -> None:
+    # Registre du projet : une mise en page complète par étape du pipeline du commerce
+    steps = ("download", "baci", "partners", "network", "synthesis", "coherence", "serving", "maintenance")
+    assert figures.SECTIONS.steps == steps
+    assert figures.SECTIONS.layout("download") == (figures.key_figures_downloads, figures.sections_downloads)
+    assert all(None not in figures.SECTIONS.layout(step) for step in steps)
+    assert figures.SECTIONS.layout("unknown") == (None, None)

@@ -23,6 +23,7 @@ from kedro_pipeline.io.datasets import ConcordanceCache, DuckLakeCatalogs
 from kedro_pipeline.io.freshness import FreshnessRegistry
 from kedro_pipeline.io.registry_views import DownloadRegistryView
 from kedro_pipeline.pipelines._common import finish_step, force_spec, node_reporting, run_id
+from kedro_pipeline.reporting.figures import SECTIONS
 from kedro_pipeline.steps._config import (
     HS_REFERENCE_TABLES,
     download_location,
@@ -105,7 +106,7 @@ def prepare_baci_node(
     """
     # Instant de référence capturé avant tout traitement
     now = datetime.now(timezone.utc)
-    reporting = node_reporting("prepare_baci", tracking)
+    reporting = node_reporting("prepare_baci", tracking, sections=SECTIONS)
     client = comtrade_client()
     try:
         plan = plan_download(client, source="comtrade", params=comtrade_params, runtime=runtime)
@@ -209,7 +210,7 @@ def process_baci_vintage(
         Exception: The failure of the re-estimation, once the registry and the
             metrics are saved.
     """
-    reporting = node_reporting(f"process_baci_{vintage.lower()}", tracking)
+    reporting = node_reporting(f"process_baci_{vintage.lower()}", tracking, sections=SECTIONS)
     if vintage in scope.targets and scope.scopes.get(vintage):
         try:
             result = run_baci_vintage(

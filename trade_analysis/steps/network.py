@@ -84,7 +84,7 @@ from kedro_pipeline.steps.result import (
 
 # Module de suivi d'exécution
 from kedro_pipeline.io.tracking import flow_run_metrics
-from tradestat.tracking import RecordingTracker
+from armature.tracking import RecordingTracker
 # Module de calcul des indicateurs
 from tradestat.trade.vulnerabilities import (
     DEFAULT_NETWORK_METRIC_CLASSES,

@@ -126,7 +126,7 @@ from kedro_pipeline.steps.result import (
 )
 # Module de suivi d'exécution (objet nul par défaut)
 from kedro_pipeline.io.tracking import flow_run_metrics
-from tradestat.tracking import NULL_TRACKER
+from armature.tracking import NULL_TRACKER
 # Module de calcul des indicateurs
 from tradestat.trade.vulnerabilities import (
     DEFAULT_METRIC_CLASSES,

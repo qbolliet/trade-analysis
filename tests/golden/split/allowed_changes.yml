@@ -29,6 +29,15 @@
 #      - le frontend (Superset) est recréé sous de nouveaux noms : seuls l'export
 #        du tableau de bord et la configuration de lecture du catalogue de service
 #        sont comparés, les métadonnées propres à Superset sont perdues.
+#   7. Injection des déclarations du projet : une fonction interne du pipeline
+#      reçoit en argument ce qu'elle lisait elle-même dans le code du commerce, afin
+#      que le mécanisme devienne générique : le registre des sections du rapport de
+#      run (chiffres clés et sections de chaque étape), les sources du verrou de
+#      méthodologie (déclarées par nom de module) et le chemin de ce verrou. Sa
+#      signature gagne ou perd les paramètres correspondants, et une fonction peut
+#      être remplacée par la déclaration qu'elle encapsulait. Le projet passe les
+#      mêmes déclarations qu'avant : aucune valeur calculée, aucun rapport, aucune
+#      empreinte de fraîcheur ne change.
 #
 # Schéma d'une entrée de `changes` :
 #
@@ -44,4 +53,1709 @@
 #     prompt: étape du découpage qui introduit le changement
 #
 # Une entrée qui ne s'applique plus à rien est signalée comme obsolète.
-changes: []
+changes:
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io/publish_failure/signature
+  before: '(tracker: tradestat.tracking.base.RunTracker, node: str, exc: BaseException, params: Mapping[str, Any],
+    *, step: Optional[str] = None, context: Optional[Mapping[str, Any]] = None) -> None'
+  after: '(tracker: armature.tracking.base.RunTracker, node: str, exc: BaseException, params: Mapping[str, Any],
+    *, step: Optional[str] = None, context: Optional[Mapping[str, Any]] = None) -> None'
+  justification: '2. Chemins d''import : les annotations et valeurs par défaut désignent les classes de suivi sous
+    leur nouveau module `armature.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io/publish_run_report/signature
+  before: '(tracker: tradestat.tracking.base.RunTracker, report: tradestat.tracking.report.RunReport, params: Mapping[str,
+    Any]) -> None'
+  after: '(tracker: armature.tracking.base.RunTracker, report: armature.tracking.report.RunReport, params: Mapping[str,
+    Any]) -> None'
+  justification: '2. Chemins d''import : les annotations et valeurs par défaut désignent les classes de suivi sous
+    leur nouveau module `armature.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.tracking/UnitTracker/signature
+  before: '(inner: tradestat.tracking.base.RunTracker, label: str, step: Optional[int]) -> None'
+  after: '(inner: armature.tracking.base.RunTracker, label: str, step: Optional[int]) -> None'
+  justification: '2. Chemins d''import : les annotations et valeurs par défaut désignent les classes de suivi sous
+    leur nouveau module `armature.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.tracking/build_node_report/signature
+  before: '(result: Any, *, node: str, tracking: Mapping[str, Any], context: Optional[Mapping[str, Any]] = None)
+    -> tradestat.tracking.report.RunReport'
+  after: '(result: Any, *, node: str, tracking: Mapping[str, Any], sections: armature.tracking.sections.SectionsRegistry,
+    context: Optional[Mapping[str, Any]] = None) -> armature.tracking.report.RunReport'
+  justification: '7. Injection des déclarations du projet : le registre des sections du rapport (`sections`, un
+    `SectionsRegistry`) est passé en argument au lieu d''être lu dans les figures du commerce ; les nœuds et les
+    scripts passent `kedro_pipeline.reporting.figures.SECTIONS`, même table étape -> (chiffres clés, sections),
+    donc rapports identiques. Annotations : chemins d''import vers `armature.tracking` (catégorie 2).'
+  prompt: R-02
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.tracking/build_step_report/signature
+  before: '(result: Any, *, node: str, params: Mapping[str, Any], context: Optional[Mapping[str, Any]] = None, title:
+    str = '''') -> tradestat.tracking.report.RunReport'
+  after: '(result: Any, *, node: str, params: Mapping[str, Any], sections: armature.tracking.sections.SectionsRegistry,
+    context: Optional[Mapping[str, Any]] = None, title: str = '''') -> armature.tracking.report.RunReport'
+  justification: '7. Injection des déclarations du projet : le registre des sections du rapport (`sections`, un
+    `SectionsRegistry`) est passé en argument au lieu d''être lu dans les figures du commerce ; les nœuds et les
+    scripts passent `kedro_pipeline.reporting.figures.SECTIONS`, même table étape -> (chiffres clés, sections),
+    donc rapports identiques. Annotations : chemins d''import vers `armature.tracking` (catégorie 2).'
+  prompt: R-02
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.tracking/build_tracker/signature
+  before: '(*, log_tables: bool = True) -> tradestat.tracking.base.RunTracker'
+  after: '(*, log_tables: bool = True) -> armature.tracking.base.RunTracker'
+  justification: '2. Chemins d''import : les annotations et valeurs par défaut désignent les classes de suivi sous
+    leur nouveau module `armature.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.tracking/node_unit_runs/signature
+  before: '(tracker: Optional[tradestat.tracking.base.RunTracker] = None) -> Any'
+  after: '(tracker: Optional[armature.tracking.base.RunTracker] = None) -> Any'
+  justification: '2. Chemins d''import : les annotations et valeurs par défaut désignent les classes de suivi sous
+    leur nouveau module `armature.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.tracking/publish_failure/signature
+  before: '(tracker: tradestat.tracking.base.RunTracker, node: str, exc: BaseException, params: Mapping[str, Any],
+    *, step: Optional[str] = None, context: Optional[Mapping[str, Any]] = None) -> None'
+  after: '(tracker: armature.tracking.base.RunTracker, node: str, exc: BaseException, params: Mapping[str, Any],
+    *, step: Optional[str] = None, context: Optional[Mapping[str, Any]] = None) -> None'
+  justification: '2. Chemins d''import : les annotations et valeurs par défaut désignent les classes de suivi sous
+    leur nouveau module `armature.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.tracking/publish_run_report/signature
+  before: '(tracker: tradestat.tracking.base.RunTracker, report: tradestat.tracking.report.RunReport, params: Mapping[str,
+    Any]) -> None'
+  after: '(tracker: armature.tracking.base.RunTracker, report: armature.tracking.report.RunReport, params: Mapping[str,
+    Any]) -> None'
+  justification: '2. Chemins d''import : les annotations et valeurs par défaut désignent les classes de suivi sous
+    leur nouveau module `armature.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.tracking/report_layout
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.io.tracking.report_layout
+    signature: '(step: str) -> Tuple[Optional[Callable[..., Any]], Optional[Callable[..., Any]]]'
+  after: null
+  justification: '7. Injection des déclarations du projet : la table étape -> (chiffres clés, sections) devient
+    le registre `kedro_pipeline.reporting.figures.SECTIONS`, injecté là où le rapport est construit ; même contenu.'
+  prompt: R-02
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.methodology/LOCK
+  before: null
+  after:
+    kind: constant
+    qualified_name: kedro_pipeline.methodology.LOCK
+    value: 'MethodologyLock(path=Path(''<REPO_ROOT>/kedro_pipeline/methodology.lock''), sources={''HHI'': (''tradestat.trade.vulnerabilities.metrics::HerfindahlHirschmanIndex''...'
+  justification: '7. Injection des déclarations du projet : liaison du projet au mécanisme générique : `LOCK` réunit
+    le chemin du verrou, les déclarations et la commande ; `load_lock()` lit le verrou du projet (même fichier,
+    même contenu, même mise en cache qu''avant).'
+  prompt: R-02
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.methodology/METHODOLOGY_SOURCES
+  before:
+    kind: constant
+    qualified_name: kedro_pipeline.methodology.METHODOLOGY_SOURCES
+    value: '{''HHI'': (''tradestat/trade/vulnerabilities/metrics.py::HerfindahlHirschmanIndex'', ''tradestat/trade/vulnerabilities/base.py'',
+      ''tradestat/trade/vulnerabilities/runner.py'', ''tradestat/trade/methodology...'
+  after: null
+  justification: '2. Chemins d''import : déclarations déplacées dans `kedro_pipeline.methodology_sources` (voir
+    l''entrée de ce module).'
+  prompt: R-02
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.methodology/REVISION_KEY
+  before:
+    kind: constant
+    qualified_name: kedro_pipeline.methodology.REVISION_KEY
+    value: '''methodology_revision'''
+  after: null
+  justification: '2. Chemins d''import et 7. Injection des déclarations du projet : `REVISION_KEY` part dans le
+    mécanisme générique `armature.methodology`, où les déclarations, le chemin du verrou et la commande sont des
+    arguments (plus de valeur par défaut propre au projet ni de racine de dépôt) ; algorithme d''empreinte inchangé.'
+  prompt: R-02
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.methodology/ROOT
+  before:
+    kind: constant
+    qualified_name: kedro_pipeline.methodology.ROOT
+    value: Path('<REPO_ROOT>')
+  after: null
+  justification: '7. Injection des déclarations du projet : la racine du dépôt ne sert plus, les sources étant résolues
+    par nom de module (importlib) et non plus par chemin relatif au dépôt.'
+  prompt: R-02
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.methodology/code_hash
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.methodology.code_hash
+    signature: '(name: ''str'', root: ''Path'' = Path(''<REPO_ROOT>''), sources: ''Optional[Mapping[str, Sequence[str]]]''
+      = None) -> ''str'''
+  after: null
+  justification: '2. Chemins d''import et 7. Injection des déclarations du projet : `code_hash` part dans le mécanisme
+    générique `armature.methodology`, où les déclarations, le chemin du verrou et la commande sont des arguments
+    (plus de valeur par défaut propre au projet ni de racine de dépôt) ; algorithme d''empreinte inchangé.'
+  prompt: R-02
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.methodology/load_lock
+  before: null
+  after:
+    kind: function
+    qualified_name: kedro_pipeline.methodology.load_lock
+    signature: () -> 'Dict[str, Dict[str, Any]]'
+  justification: '7. Injection des déclarations du projet : liaison du projet au mécanisme générique : `LOCK` réunit
+    le chemin du verrou, les déclarations et la commande ; `load_lock()` lit le verrou du projet (même fichier,
+    même contenu, même mise en cache qu''avant).'
+  prompt: R-02
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.methodology/revision
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.methodology.revision
+    signature: '(name: ''str'', lock: ''Optional[Mapping[str, Mapping[str, Any]]]'' = None) -> ''int'''
+  after: null
+  justification: '2. Chemins d''import et 7. Injection des déclarations du projet : `revision` part dans le mécanisme
+    générique `armature.methodology`, où les déclarations, le chemin du verrou et la commande sont des arguments
+    (plus de valeur par défaut propre au projet ni de racine de dépôt) ; algorithme d''empreinte inchangé.'
+  prompt: R-02
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.methodology/source_hash
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.methodology.source_hash
+    signature: '(spec: ''str'', root: ''Path'' = Path(''<REPO_ROOT>'')) -> ''str'''
+  after: null
+  justification: '2. Chemins d''import et 7. Injection des déclarations du projet : `source_hash` part dans le mécanisme
+    générique `armature.methodology`, où les déclarations, le chemin du verrou et la commande sont des arguments
+    (plus de valeur par défaut propre au projet ni de racine de dépôt) ; algorithme d''empreinte inchangé.'
+  prompt: R-02
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.methodology/stale_message
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.methodology.stale_message
+    signature: '(stale: ''Mapping[str, str]'') -> ''str'''
+  after: null
+  justification: '2. Chemins d''import et 7. Injection des déclarations du projet : `stale_message` part dans le
+    mécanisme générique `armature.methodology`, où les déclarations, le chemin du verrou et la commande sont des
+    arguments (plus de valeur par défaut propre au projet ni de racine de dépôt) ; algorithme d''empreinte inchangé.'
+  prompt: R-02
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.methodology/stale_names
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.methodology.stale_names
+    signature: '(lock: ''Mapping[str, Mapping[str, Any]]'', root: ''Path'' = Path(''<REPO_ROOT>''), sources: ''Optional[Mapping[str,
+      Sequence[str]]]'' = None) -> ''Dict[str, str]'''
+  after: null
+  justification: '2. Chemins d''import et 7. Injection des déclarations du projet : `stale_names` part dans le mécanisme
+    générique `armature.methodology`, où les déclarations, le chemin du verrou et la commande sont des arguments
+    (plus de valeur par défaut propre au projet ni de racine de dépôt) ; algorithme d''empreinte inchangé.'
+  prompt: R-02
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.methodology/update_lock
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.methodology.update_lock
+    signature: '(lock: ''Mapping[str, Mapping[str, Any]]'', *, bump: ''Sequence[str]'' = (), accept: ''Sequence[str]''
+      = (), root: ''Path'' = Path(''<REPO_ROOT>''), sources: ''Optional[Mapping[str, Sequence[str]]]'' = None) ->
+      ''Dict[str, Dict[str, Any]]'''
+  after: null
+  justification: '2. Chemins d''import et 7. Injection des déclarations du projet : `update_lock` part dans le mécanisme
+    générique `armature.methodology`, où les déclarations, le chemin du verrou et la commande sont des arguments
+    (plus de valeur par défaut propre au projet ni de racine de dépôt) ; algorithme d''empreinte inchangé.'
+  prompt: R-02
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.methodology/write_lock
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.methodology.write_lock
+    signature: '(lock: ''Mapping[str, Mapping[str, Any]]'', path: ''Path'' = Path(''<REPO_ROOT>/kedro_pipeline/methodology.lock''))
+      -> ''None'''
+  after: null
+  justification: '2. Chemins d''import et 7. Injection des déclarations du projet : `write_lock` part dans le mécanisme
+    générique `armature.methodology`, où les déclarations, le chemin du verrou et la commande sont des arguments
+    (plus de valeur par défaut propre au projet ni de racine de dépôt) ; algorithme d''empreinte inchangé.'
+  prompt: R-02
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.methodology_sources
+  before: null
+  after:
+    METHODOLOGY_SOURCES:
+      kind: constant
+      qualified_name: kedro_pipeline.methodology_sources.METHODOLOGY_SOURCES
+      value: '{''HHI'': (''tradestat.trade.vulnerabilities.metrics::HerfindahlHirschmanIndex'', ''tradestat.trade.vulnerabilities.base'',
+        ''tradestat.trade.vulnerabilities.runner'', ''tradestat.trade.methodology''), ''CDI2...'
+  justification: '2. Chemins d''import et 7. Injection des déclarations du projet : les déclarations du verrou quittent
+    `kedro_pipeline.methodology` pour ce module et s''écrivent en noms de module (mêmes sources, même ordre) ; elles
+    sont passées en argument au mécanisme générique `armature.methodology`.'
+  prompt: R-02
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.pipelines._common/NodeReporting/signature
+  before: '(node: ''str'', tracking: ''Mapping[str, Any]'', step_tracker: ''RunTracker'', report_tracker: ''RunTracker'',
+    started_at: ''float'' = <factory>, step: ''Optional[str]'' = None) -> None'
+  after: '(node: ''str'', tracking: ''Mapping[str, Any]'', sections: ''SectionsRegistry'', step_tracker: ''RunTracker'',
+    report_tracker: ''RunTracker'', started_at: ''float'' = <factory>, step: ''Optional[str]'' = None) -> None'
+  justification: '7. Injection des déclarations du projet : le suivi d''un nœud reçoit le registre des sections
+    du rapport qu''il transmet à `build_node_report` ; chaque nœud passe `SECTIONS`, rapports identiques.'
+  prompt: R-02
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.pipelines._common/node_reporting/signature
+  before: '(node: ''str'', tracking: ''Optional[Mapping[str, Any]]'', *, name: ''Optional[str]'' = None) -> ''NodeReporting'''
+  after: '(node: ''str'', tracking: ''Optional[Mapping[str, Any]]'', *, sections: ''SectionsRegistry'', name: ''Optional[str]''
+    = None) -> ''NodeReporting'''
+  justification: '7. Injection des déclarations du projet : le suivi d''un nœud reçoit le registre des sections
+    du rapport qu''il transmet à `build_node_report` ; chaque nœud passe `SECTIONS`, rapports identiques.'
+  prompt: R-02
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.reporting.figures
+  before: null
+  after:
+    SECTIONS:
+      kind: constant
+      qualified_name: kedro_pipeline.reporting.figures.SECTIONS
+      value: SectionsRegistry(steps=['download', 'baci', 'partners', 'network', 'synthesis', 'coherence', 'serving',
+        'maintenance'])
+    key_figures_baci:
+      kind: function
+      qualified_name: kedro_pipeline.reporting.figures.key_figures_baci
+      signature: '(metrics: ''Mapping[str, float]'') -> ''List[str]'''
+    key_figures_coherence:
+      kind: function
+      qualified_name: kedro_pipeline.reporting.figures.key_figures_coherence
+      signature: '(metrics: ''Mapping[str, float]'') -> ''List[str]'''
+    key_figures_downloads:
+      kind: function
+      qualified_name: kedro_pipeline.reporting.figures.key_figures_downloads
+      signature: '(metrics: ''Mapping[str, float]'') -> ''List[str]'''
+    key_figures_maintenance:
+      kind: function
+      qualified_name: kedro_pipeline.reporting.figures.key_figures_maintenance
+      signature: '(metrics: ''Mapping[str, float]'') -> ''List[str]'''
+    key_figures_network_vulnerabilities:
+      kind: function
+      qualified_name: kedro_pipeline.reporting.figures.key_figures_network_vulnerabilities
+      signature: '(metrics: ''Mapping[str, float]'') -> ''List[str]'''
+    key_figures_partner_vulnerabilities:
+      kind: function
+      qualified_name: kedro_pipeline.reporting.figures.key_figures_partner_vulnerabilities
+      signature: '(metrics: ''Mapping[str, float]'') -> ''List[str]'''
+    key_figures_serving:
+      kind: function
+      qualified_name: kedro_pipeline.reporting.figures.key_figures_serving
+      signature: '(metrics: ''Mapping[str, float]'') -> ''List[str]'''
+    key_figures_synthesis:
+      kind: function
+      qualified_name: kedro_pipeline.reporting.figures.key_figures_synthesis
+      signature: '(metrics: ''Mapping[str, float]'') -> ''List[str]'''
+    logger:
+      kind: constant
+      qualified_name: kedro_pipeline.reporting.figures.logger
+      value: <Logger kedro_pipeline.reporting.figures (WARNING)>
+    sections_baci:
+      kind: function
+      qualified_name: kedro_pipeline.reporting.figures.sections_baci
+      signature: '(metrics: ''Mapping[str, float]'', artifacts: ''Mapping[str, pd.DataFrame]'') -> ''List[Section]'''
+    sections_coherence:
+      kind: function
+      qualified_name: kedro_pipeline.reporting.figures.sections_coherence
+      signature: '(metrics: ''Mapping[str, float]'', artifacts: ''Mapping[str, pd.DataFrame]'') -> ''List[Section]'''
+    sections_downloads:
+      kind: function
+      qualified_name: kedro_pipeline.reporting.figures.sections_downloads
+      signature: '(metrics: ''Mapping[str, float]'', artifacts: ''Mapping[str, pd.DataFrame]'') -> ''List[Section]'''
+    sections_maintenance:
+      kind: function
+      qualified_name: kedro_pipeline.reporting.figures.sections_maintenance
+      signature: '(metrics: ''Mapping[str, float]'', artifacts: ''Mapping[str, pd.DataFrame]'') -> ''List[Section]'''
+    sections_network_vulnerabilities:
+      kind: function
+      qualified_name: kedro_pipeline.reporting.figures.sections_network_vulnerabilities
+      signature: '(metrics: ''Mapping[str, float]'', artifacts: ''Mapping[str, pd.DataFrame]'') -> ''List[Section]'''
+    sections_partner_vulnerabilities:
+      kind: function
+      qualified_name: kedro_pipeline.reporting.figures.sections_partner_vulnerabilities
+      signature: '(metrics: ''Mapping[str, float]'', artifacts: ''Mapping[str, pd.DataFrame]'') -> ''List[Section]'''
+    sections_serving:
+      kind: function
+      qualified_name: kedro_pipeline.reporting.figures.sections_serving
+      signature: '(metrics: ''Mapping[str, float]'', artifacts: ''Mapping[str, pd.DataFrame]'') -> ''List[Section]'''
+    sections_synthesis:
+      kind: function
+      qualified_name: kedro_pipeline.reporting.figures.sections_synthesis
+      signature: '(metrics: ''Mapping[str, float]'', artifacts: ''Mapping[str, pd.DataFrame]'') -> ''List[Section]'''
+  justification: '2. Chemins d''import : module déplacé depuis `tradestat.tracking.figures`, fonctions inchangées
+    ; il déclare en plus le registre `SECTIONS` (catégorie 7), qui reprend la table de l''ancienne fonction `report_layout`.'
+  prompt: R-02
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.baci/run_baci_vintage/signature
+  before: '(vintage: str, scope: kedro_pipeline.steps.baci.BaciScope, comtrade: Any, state: kedro_pipeline.io.freshness.FreshnessRegistry,
+    *, params: Mapping[str, Any], tracker: Optional[tradestat.tracking.base.RunTracker] = None, progress: Optional[kedro_pipeline.steps.result.StepProgress]
+    = None, run_id: Optional[str] = None, passes_runner: Optional[Callable[..., Any]] = None) -> kedro_pipeline.steps.result.StepResult'
+  after: '(vintage: str, scope: kedro_pipeline.steps.baci.BaciScope, comtrade: Any, state: kedro_pipeline.io.freshness.FreshnessRegistry,
+    *, params: Mapping[str, Any], tracker: Optional[armature.tracking.base.RunTracker] = None, progress: Optional[kedro_pipeline.steps.result.StepProgress]
+    = None, run_id: Optional[str] = None, passes_runner: Optional[Callable[..., Any]] = None) -> kedro_pipeline.steps.result.StepResult'
+  justification: '2. Chemins d''import : les annotations et valeurs par défaut désignent les classes de suivi sous
+    leur nouveau module `armature.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.partners/compute_partner_units/signature
+  before: '(source_conn: ''Any'', result_conn: ''Any'', *, plans: ''Mapping[Unit, UnitPlan]'', registry: ''FreshnessRegistry'',
+    units: ''Mapping[Unit, UpstreamMark]'', requested: ''Mapping[str, str]'', force: ''ForceSpec'', source_catalog_alias:
+    ''str'', source_schema: ''str'', result_catalog_alias: ''str'', result_schema: ''str'', config: ''VulnerabilityConfig'',
+    nomenclatures: ''Mapping[str, int]'', flows: ''Sequence[str]'' = (''import'',), target_vintage: ''Optional[str]''
+    = None, sources: ''Optional[Mapping[Unit, FrozenSet[str]]]'' = None, concordances: ''Optional[Mapping[Tuple[str,
+    str], pd.DataFrame]]'' = None, on_unmapped: ''str'' = ''drop'', is_provisional: ''bool'' = False, n_waiting:
+    ''Optional[int]'' = None, metrics: ''Optional[Sequence[VulnerabilityMetric]]'' = None, backend: ''str'' = ''pandas'',
+    tracker: ''Any'' = <tradestat.tracking.base.NullTracker object at 0x…>, log_artifacts: ''bool'' = True, measure_drift:
+    ''bool'' = True, run_id: ''Optional[str]'' = None, commit_message: ''Optional[str]'' = None, now: ''Optional[datetime]''
+    = None) -> ''PartnerStepResult'''
+  after: '(source_conn: ''Any'', result_conn: ''Any'', *, plans: ''Mapping[Unit, UnitPlan]'', registry: ''FreshnessRegistry'',
+    units: ''Mapping[Unit, UpstreamMark]'', requested: ''Mapping[str, str]'', force: ''ForceSpec'', source_catalog_alias:
+    ''str'', source_schema: ''str'', result_catalog_alias: ''str'', result_schema: ''str'', config: ''VulnerabilityConfig'',
+    nomenclatures: ''Mapping[str, int]'', flows: ''Sequence[str]'' = (''import'',), target_vintage: ''Optional[str]''
+    = None, sources: ''Optional[Mapping[Unit, FrozenSet[str]]]'' = None, concordances: ''Optional[Mapping[Tuple[str,
+    str], pd.DataFrame]]'' = None, on_unmapped: ''str'' = ''drop'', is_provisional: ''bool'' = False, n_waiting:
+    ''Optional[int]'' = None, metrics: ''Optional[Sequence[VulnerabilityMetric]]'' = None, backend: ''str'' = ''pandas'',
+    tracker: ''Any'' = <armature.tracking.base.NullTracker object at 0x…>, log_artifacts: ''bool'' = True, measure_drift:
+    ''bool'' = True, run_id: ''Optional[str]'' = None, commit_message: ''Optional[str]'' = None, now: ''Optional[datetime]''
+    = None) -> ''PartnerStepResult'''
+  justification: '2. Chemins d''import : les annotations et valeurs par défaut désignent les classes de suivi sous
+    leur nouveau module `armature.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat/run_baci/signature
+  before: '(df_comtrade: ''pd.DataFrame'', df_dist: ''pd.DataFrame'', df_geo: ''pd.DataFrame'', *, config: ''BaciConfig''
+    = BaciConfig(schema=ComtradeSchema(flow_col=''flowCode'', import_code=''M'', export_code=''X'', reporter_iso_col=''reporterISO'',
+    partner_iso_col=''partnerISO'', partner_code_col=''partnerCode'', product_col=''cmdCode'', period_col=''period'',
+    value_col=''primaryValue'', qty_col=''qty'', qty_unit_col=''qtyUnitCode'', netwgt_col=''netWgt'', cif_value_col=''cifvalue'',
+    fob_value_col=''fobvalue'', classification_col=''classificationCode'', dist_iso_o_col=''iso_o'', dist_iso_d_col=''iso_d'',
+    distance_column=''distw'', contig_col=''contig'', geo_iso_col=''iso3'', landlocked_col=''landlocked''), tonne_conversion_factors={8:
+    0.001, 21: 1.0}, min_mirror_flows=10, max_conversion_std=2.5, prefer_netwgt=True, cook_factor=4.0, min_sigma_ratio=0.1,
+    cif_share_threshold=0.5, regime_granularity=''country_year'', fas_countries=(''CAN'',), excluded_pairs=((''BEL'',
+    ''LUX''),), period_start=None, period_end=None, apply_nes=True, world_partner_code=0, nes_partner_codes=(899,),
+    nes_skip_codes=(490,), primary_keys=(''exporter'', ''importer'', ''product'', ''year'')), apply_nes: ''Optional[bool]''
+    = None, period_start: ''Optional[int]'' = None, period_end: ''Optional[int]'' = None, tracker: ''RunTracker''
+    = <tradestat.tracking.base.NullTracker object at 0x…>, log_artifacts: ''bool'' = True) -> ''Tuple[pd.DataFrame,
+    BaciReport]'''
+  after: '(df_comtrade: ''pd.DataFrame'', df_dist: ''pd.DataFrame'', df_geo: ''pd.DataFrame'', *, config: ''BaciConfig''
+    = BaciConfig(schema=ComtradeSchema(flow_col=''flowCode'', import_code=''M'', export_code=''X'', reporter_iso_col=''reporterISO'',
+    partner_iso_col=''partnerISO'', partner_code_col=''partnerCode'', product_col=''cmdCode'', period_col=''period'',
+    value_col=''primaryValue'', qty_col=''qty'', qty_unit_col=''qtyUnitCode'', netwgt_col=''netWgt'', cif_value_col=''cifvalue'',
+    fob_value_col=''fobvalue'', classification_col=''classificationCode'', dist_iso_o_col=''iso_o'', dist_iso_d_col=''iso_d'',
+    distance_column=''distw'', contig_col=''contig'', geo_iso_col=''iso3'', landlocked_col=''landlocked''), tonne_conversion_factors={8:
+    0.001, 21: 1.0}, min_mirror_flows=10, max_conversion_std=2.5, prefer_netwgt=True, cook_factor=4.0, min_sigma_ratio=0.1,
+    cif_share_threshold=0.5, regime_granularity=''country_year'', fas_countries=(''CAN'',), excluded_pairs=((''BEL'',
+    ''LUX''),), period_start=None, period_end=None, apply_nes=True, world_partner_code=0, nes_partner_codes=(899,),
+    nes_skip_codes=(490,), primary_keys=(''exporter'', ''importer'', ''product'', ''year'')), apply_nes: ''Optional[bool]''
+    = None, period_start: ''Optional[int]'' = None, period_end: ''Optional[int]'' = None, tracker: ''RunTracker''
+    = <tradestat.tracking.NullTracker object at 0x…>, log_artifacts: ''bool'' = True) -> ''Tuple[pd.DataFrame, BaciReport]'''
+  justification: '2. Chemins d''import : la classe de l''objet nul `NULL_TRACKER` (valeur par défaut du traqueur)
+    passe du module `tradestat.tracking.base` au module `tradestat.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat/run_coherence/signature
+  before: '(df_metrics: ''pd.DataFrame'', df_scores: ''pd.DataFrame'', synthesis_config: ''SynthesisConfig'', config:
+    ''CoherenceConfig'', *, df_fit_diagnostics: ''Optional[pd.DataFrame]'' = None, tracker: ''RunTracker'' = <tradestat.tracking.base.NullTracker
+    object at 0x…>, log_artifacts: ''bool'' = True) -> ''Tuple[pd.DataFrame, CoherenceRunReport]'''
+  after: '(df_metrics: ''pd.DataFrame'', df_scores: ''pd.DataFrame'', synthesis_config: ''SynthesisConfig'', config:
+    ''CoherenceConfig'', *, df_fit_diagnostics: ''Optional[pd.DataFrame]'' = None, tracker: ''RunTracker'' = <tradestat.tracking.NullTracker
+    object at 0x…>, log_artifacts: ''bool'' = True) -> ''Tuple[pd.DataFrame, CoherenceRunReport]'''
+  justification: '2. Chemins d''import : la classe de l''objet nul `NULL_TRACKER` (valeur par défaut du traqueur)
+    passe du module `tradestat.tracking.base` au module `tradestat.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat/run_network_vulnerabilities/signature
+  before: '(source_conn: ''duckdb.DuckDBPyConnection'', *, source_catalog_alias: ''str'', source_schema: ''str'',
+    classification: ''str'', result_schema: ''str'', result_conn: ''Optional[duckdb.DuckDBPyConnection]'' = None,
+    result_catalog_alias: ''Optional[str]'' = None, metrics: ''Optional[Sequence[NetworkVulnerabilityMetric]]''
+    = None, config: ''NetworkVulnerabilityConfig'' = NetworkVulnerabilityConfig(key_columns=(''classification'',
+    ''product'', ''year''), classification_col=''classification'', exporter_col=''exporter'', importer_col=''importer'',
+    value_col=''reconciled_value'', product_col=''product'', period_col=''year'', flow_col=''flow'', import_flow=1,
+    export_flow=2, reporter_col=''exporter'', partner_col=''importer'', centrality_risk_threshold=2.5, high_score_threshold=0.5,
+    unit_score_threshold=1.0, shares_tolerance=1e-09, min_graph_nodes=3, spof_rank_keys=(''classification'', ''year''),
+    spof_n_quantiles=10, drift_relative_change=0.1, psi_n_bins=10, metric_alert_thresholds=((''CENTRALITY_RISK'',
+    2.5), (''CLUSTERING_W'', 0.5), (''DIAMETER'', 4.0), (''WORLD_HHI'', 0.5), (''SPOF'', 0.9), (''SPOF_DECILE'',
+    9.0)), ranking_metric=''SPOF'', artifact_top_n=50, artifact_max_rows=10000), flows: ''Sequence[str]'' = (''import'',),
+    flow_codes: ''Optional[Mapping[str, int]]'' = None, backend: ''str'' = ''pandas'', tracker: ''RunTracker'' =
+    <tradestat.tracking.base.NullTracker object at 0x…>, log_artifacts: ''bool'' = True, df_previous: ''Optional[nw.DataFrame]''
+    = None, write_options: ''Optional[Mapping[str, Any]]'' = None, writer: ''Optional[TableWriter]'' = None, annotate:
+    ''Optional[Callable[[nw.DataFrame], nw.DataFrame]]'' = None) -> ''NetworkVulnerabilityReport'''
+  after: '(source_conn: ''duckdb.DuckDBPyConnection'', *, source_catalog_alias: ''str'', source_schema: ''str'',
+    classification: ''str'', result_schema: ''str'', result_conn: ''Optional[duckdb.DuckDBPyConnection]'' = None,
+    result_catalog_alias: ''Optional[str]'' = None, metrics: ''Optional[Sequence[NetworkVulnerabilityMetric]]''
+    = None, config: ''NetworkVulnerabilityConfig'' = NetworkVulnerabilityConfig(key_columns=(''classification'',
+    ''product'', ''year''), classification_col=''classification'', exporter_col=''exporter'', importer_col=''importer'',
+    value_col=''reconciled_value'', product_col=''product'', period_col=''year'', flow_col=''flow'', import_flow=1,
+    export_flow=2, reporter_col=''exporter'', partner_col=''importer'', centrality_risk_threshold=2.5, high_score_threshold=0.5,
+    unit_score_threshold=1.0, shares_tolerance=1e-09, min_graph_nodes=3, spof_rank_keys=(''classification'', ''year''),
+    spof_n_quantiles=10, drift_relative_change=0.1, psi_n_bins=10, metric_alert_thresholds=((''CENTRALITY_RISK'',
+    2.5), (''CLUSTERING_W'', 0.5), (''DIAMETER'', 4.0), (''WORLD_HHI'', 0.5), (''SPOF'', 0.9), (''SPOF_DECILE'',
+    9.0)), ranking_metric=''SPOF'', artifact_top_n=50, artifact_max_rows=10000), flows: ''Sequence[str]'' = (''import'',),
+    flow_codes: ''Optional[Mapping[str, int]]'' = None, backend: ''str'' = ''pandas'', tracker: ''RunTracker'' =
+    <tradestat.tracking.NullTracker object at 0x…>, log_artifacts: ''bool'' = True, df_previous: ''Optional[nw.DataFrame]''
+    = None, write_options: ''Optional[Mapping[str, Any]]'' = None, writer: ''Optional[TableWriter]'' = None, annotate:
+    ''Optional[Callable[[nw.DataFrame], nw.DataFrame]]'' = None) -> ''NetworkVulnerabilityReport'''
+  justification: '2. Chemins d''import : la classe de l''objet nul `NULL_TRACKER` (valeur par défaut du traqueur)
+    passe du module `tradestat.tracking.base` au module `tradestat.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat/run_synthesis/signature
+  before: '(df_metrics: ''pd.DataFrame'', config: ''SynthesisConfig'', *, methods: ''Optional[Sequence[str]]'' =
+    None, df_existing_scores: ''Optional[pd.DataFrame]'' = None, tracker: ''RunTracker'' = <tradestat.tracking.base.NullTracker
+    object at 0x…>, log_artifacts: ''bool'' = True) -> ''Tuple[pd.DataFrame, pd.DataFrame, SynthesisReport]'''
+  after: '(df_metrics: ''pd.DataFrame'', config: ''SynthesisConfig'', *, methods: ''Optional[Sequence[str]]'' =
+    None, df_existing_scores: ''Optional[pd.DataFrame]'' = None, tracker: ''RunTracker'' = <tradestat.tracking.NullTracker
+    object at 0x…>, log_artifacts: ''bool'' = True) -> ''Tuple[pd.DataFrame, pd.DataFrame, SynthesisReport]'''
+  justification: '2. Chemins d''import : la classe de l''objet nul `NULL_TRACKER` (valeur par défaut du traqueur)
+    passe du module `tradestat.tracking.base` au module `tradestat.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat/run_vulnerabilities/signature
+  before: '(source_conn: ''duckdb.DuckDBPyConnection'', *, source_catalog_alias: ''str'', source_schema: ''str'',
+    result_schema: ''str'', result_conn: ''Optional[duckdb.DuckDBPyConnection]'' = None, result_catalog_alias: ''Optional[str]''
+    = None, reporters_products: ''Optional[Collection[Tuple[str, str]]]'' = None, metrics: ''Optional[Sequence[VulnerabilityMetric]]''
+    = None, config: ''VulnerabilityConfig'' = VulnerabilityConfig(key_columns=(''freq'', ''reporter'', ''product'',
+    ''flow'', ''indicators'', ''TIME_PERIOD''), partner_col=''partner'', value_col=''OBS_VALUE'', flow_col=''flow'',
+    world_code=''WORLD'', extra_eu_code=''EXT_EU'', import_flow=1, export_flow=2, aggregate_codes=(''WORLD'', ''QW''),
+    exclude_underscore_partners=True, reporter_col=''reporter'', product_col=''product'', period_col=''TIME_PERIOD'',
+    high_score_threshold=0.5, unit_score_threshold=1.0, shares_lower_bound=0.9, shares_tolerance=1e-09, drift_relative_change=0.1,
+    psi_n_bins=10, metric_alert_thresholds=((''HHI'', 0.5), (''CDI2'', 0.5), (''CDI3'', 1.0)), ranking_metric=None,
+    artifact_top_n=50, artifact_max_rows=10000), flows: ''Sequence[str]'' = (''import'',), flow_codes: ''Optional[Mapping[str,
+    int]]'' = None, backend: ''str'' = ''pandas'', tracker: ''RunTracker'' = <tradestat.tracking.base.NullTracker
+    object at 0x…>, log_artifacts: ''bool'' = True, df_previous: ''Optional[nw.DataFrame]'' = None, write_options:
+    ''Optional[Mapping[str, Any]]'' = None, writer: ''Optional[TableWriter]'' = None) -> ''VulnerabilityReport'''
+  after: '(source_conn: ''duckdb.DuckDBPyConnection'', *, source_catalog_alias: ''str'', source_schema: ''str'',
+    result_schema: ''str'', result_conn: ''Optional[duckdb.DuckDBPyConnection]'' = None, result_catalog_alias: ''Optional[str]''
+    = None, reporters_products: ''Optional[Collection[Tuple[str, str]]]'' = None, metrics: ''Optional[Sequence[VulnerabilityMetric]]''
+    = None, config: ''VulnerabilityConfig'' = VulnerabilityConfig(key_columns=(''freq'', ''reporter'', ''product'',
+    ''flow'', ''indicators'', ''TIME_PERIOD''), partner_col=''partner'', value_col=''OBS_VALUE'', flow_col=''flow'',
+    world_code=''WORLD'', extra_eu_code=''EXT_EU'', import_flow=1, export_flow=2, aggregate_codes=(''WORLD'', ''QW''),
+    exclude_underscore_partners=True, reporter_col=''reporter'', product_col=''product'', period_col=''TIME_PERIOD'',
+    high_score_threshold=0.5, unit_score_threshold=1.0, shares_lower_bound=0.9, shares_tolerance=1e-09, drift_relative_change=0.1,
+    psi_n_bins=10, metric_alert_thresholds=((''HHI'', 0.5), (''CDI2'', 0.5), (''CDI3'', 1.0)), ranking_metric=None,
+    artifact_top_n=50, artifact_max_rows=10000), flows: ''Sequence[str]'' = (''import'',), flow_codes: ''Optional[Mapping[str,
+    int]]'' = None, backend: ''str'' = ''pandas'', tracker: ''RunTracker'' = <tradestat.tracking.NullTracker object
+    at 0x…>, log_artifacts: ''bool'' = True, df_previous: ''Optional[nw.DataFrame]'' = None, write_options: ''Optional[Mapping[str,
+    Any]]'' = None, writer: ''Optional[TableWriter]'' = None) -> ''VulnerabilityReport'''
+  justification: '2. Chemins d''import : la classe de l''objet nul `NULL_TRACKER` (valeur par défaut du traqueur)
+    passe du module `tradestat.tracking.base` au module `tradestat.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.tracking/ActiveRunTracker
+  before:
+    kind: class
+    methods:
+      log_dict:
+        kind: method
+        signature: '(self, obj: ''Mapping[str, Any]'', artifact_file: ''str'') -> ''None'''
+      log_metrics:
+        kind: method
+        signature: '(self, metrics: ''Mapping[str, float]'', step: ''Optional[int]'' = None) -> ''None'''
+      log_metrics_series:
+        kind: method
+        signature: '(self, series: ''MetricSeries'') -> ''None'''
+      log_params:
+        kind: method
+        signature: '(self, params: ''Mapping[str, Any]'') -> ''None'''
+      log_table:
+        kind: method
+        signature: '(self, df_table: ''pd.DataFrame'', artifact_file: ''str'') -> ''None'''
+      log_text:
+        kind: method
+        signature: '(self, text: ''str'', artifact_file: ''str'') -> ''None'''
+      set_tags:
+        kind: method
+        signature: '(self, tags: ''Mapping[str, str]'') -> ''None'''
+    qualified_name: tradestat.tracking.ActiveRunTracker
+    signature: '(*, log_tables: ''bool'' = True) -> ''None'''
+  after: null
+  justification: '2. Chemins d''import : `tradestat.tracking` ne garde que la surface de suivi dont la méthodologie
+    a besoin ; `ActiveRunTracker` s''importe désormais de `armature.tracking`, inchangé.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.tracking/ArtifactCollector
+  before:
+    kind: class
+    methods:
+      add:
+        kind: method
+        signature: '(self, rank: ''int'', recorder: "''RecordingTracker''") -> ''None'''
+      replay:
+        kind: method
+        signature: '(self, target: "''RunTracker''") -> ''None'''
+    qualified_name: tradestat.tracking.ArtifactCollector
+    signature: () -> 'None'
+  after: null
+  justification: '2. Chemins d''import : `tradestat.tracking` ne garde que la surface de suivi dont la méthodologie
+    a besoin ; `ArtifactCollector` s''importe désormais de `armature.tracking`, inchangé.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.tracking/CapturingTracker
+  before:
+    kind: class
+    methods:
+      log_dict:
+        kind: method
+        signature: '(self, obj: ''Mapping[str, Any]'', artifact_file: ''str'') -> ''None'''
+      log_metrics:
+        kind: method
+        signature: '(self, metrics: ''Mapping[str, float]'', step: ''Optional[int]'' = None) -> ''None'''
+      log_metrics_series:
+        kind: method
+        signature: '(self, series: ''MetricSeries'') -> ''None'''
+      log_params:
+        kind: method
+        signature: '(self, params: ''Mapping[str, Any]'') -> ''None'''
+      log_table:
+        kind: method
+        signature: '(self, df_table: ''pd.DataFrame'', artifact_file: ''str'') -> ''None'''
+      log_text:
+        kind: method
+        signature: '(self, text: ''str'', artifact_file: ''str'') -> ''None'''
+      set_tags:
+        kind: method
+        signature: '(self, tags: ''Mapping[str, str]'') -> ''None'''
+    qualified_name: tradestat.tracking.CapturingTracker
+    signature: '(inner: "Optional[''RunTracker'']" = None) -> ''None'''
+  after: null
+  justification: '2. Chemins d''import : `tradestat.tracking` ne garde que la surface de suivi dont la méthodologie
+    a besoin ; `CapturingTracker` s''importe désormais de `armature.tracking`, inchangé.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.tracking/MlflowTracker
+  before:
+    kind: class
+    methods:
+      log_dict:
+        kind: method
+        signature: '(self, obj: ''Mapping[str, Any]'', artifact_file: ''str'') -> ''None'''
+      log_metrics:
+        kind: method
+        signature: '(self, metrics: ''Mapping[str, float]'', step: ''Optional[int]'' = None) -> ''None'''
+      log_metrics_series:
+        kind: method
+        signature: '(self, series: ''MetricSeries'') -> ''None'''
+      log_params:
+        kind: method
+        signature: '(self, params: ''Mapping[str, Any]'') -> ''None'''
+      log_table:
+        kind: method
+        signature: '(self, df_table: ''pd.DataFrame'', artifact_file: ''str'') -> ''None'''
+      log_text:
+        kind: method
+        signature: '(self, text: ''str'', artifact_file: ''str'') -> ''None'''
+      set_tags:
+        kind: method
+        signature: '(self, tags: ''Mapping[str, str]'') -> ''None'''
+    qualified_name: tradestat.tracking.MlflowTracker
+    signature: '(*, tracking_uri: ''str'', experiment: ''Optional[str]'' = None, run_name: ''Optional[str]'' = None,
+      tags: ''Optional[Mapping[str, str]]'' = None) -> ''None'''
+  after: null
+  justification: '2. Chemins d''import : `tradestat.tracking` ne garde que la surface de suivi dont la méthodologie
+    a besoin ; `MlflowTracker` s''importe désormais de `armature.tracking`, inchangé.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.tracking/NULL_TRACKER/value
+  before: <tradestat.tracking.base.NullTracker object at 0x…>
+  after: <tradestat.tracking.NullTracker object at 0x…>
+  justification: '2. Chemins d''import : la classe de l''objet nul `NULL_TRACKER` (valeur par défaut du traqueur)
+    passe du module `tradestat.tracking.base` au module `tradestat.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.tracking/RecordingTracker
+  before:
+    kind: class
+    methods:
+      log_dict:
+        kind: method
+        signature: '(self, obj: ''Mapping[str, Any]'', artifact_file: ''str'') -> ''None'''
+      log_metrics:
+        kind: method
+        signature: '(self, metrics: ''Mapping[str, float]'', step: ''Optional[int]'' = None) -> ''None'''
+      log_metrics_series:
+        kind: method
+        signature: '(self, series: ''MetricSeries'') -> ''None'''
+      log_params:
+        kind: method
+        signature: '(self, params: ''Mapping[str, Any]'') -> ''None'''
+      log_table:
+        kind: method
+        signature: '(self, df_table: ''pd.DataFrame'', artifact_file: ''str'') -> ''None'''
+      log_text:
+        kind: method
+        signature: '(self, text: ''str'', artifact_file: ''str'') -> ''None'''
+      replay:
+        kind: method
+        signature: '(self, target: "''RunTracker''", *, only_last_per_artifact: ''bool'' = False) -> ''None'''
+      set_tags:
+        kind: method
+        signature: '(self, tags: ''Mapping[str, str]'') -> ''None'''
+    qualified_name: tradestat.tracking.RecordingTracker
+    signature: () -> 'None'
+  after: null
+  justification: '2. Chemins d''import : `tradestat.tracking` ne garde que la surface de suivi dont la méthodologie
+    a besoin ; `RecordingTracker` s''importe désormais de `armature.tracking`, inchangé.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.tracking/flatten_params
+  before:
+    kind: function
+    qualified_name: tradestat.tracking.flatten_params
+    signature: '(payload: ''Any'', prefix: ''str'' = '''') -> ''Dict[str, str]'''
+  after: null
+  justification: '2. Chemins d''import : `tradestat.tracking` ne garde que la surface de suivi dont la méthodologie
+    a besoin ; `flatten_params` s''importe désormais de `armature.tracking`, inchangé.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.tracking/get_tracker
+  before:
+    kind: function
+    qualified_name: tradestat.tracking.get_tracker
+    signature: '(tracking_uri: ''Optional[str]'' = None, experiment: ''Optional[str]'' = None, run_name: ''Optional[str]''
+      = None, tags: ''Optional[Mapping[str, str]]'' = None) -> ''RunTracker'''
+  after: null
+  justification: '2. Chemins d''import : `tradestat.tracking` ne garde que la surface de suivi dont la méthodologie
+    a besoin ; `get_tracker` s''importe désormais de `armature.tracking`, inchangé.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.tracking/log_metrics_series
+  before:
+    kind: function
+    qualified_name: tradestat.tracking.log_metrics_series
+    signature: '(tracker: "''RunTracker''", series: ''MetricSeries'') -> ''None'''
+  after: null
+  justification: '2. Chemins d''import : `tradestat.tracking` ne garde que la surface de suivi dont la méthodologie
+    a besoin ; `log_metrics_series` s''importe désormais de `armature.tracking`, inchangé.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.tracking/rekey_metrics
+  before:
+    kind: function
+    qualified_name: tradestat.tracking.rekey_metrics
+    signature: '(metrics: ''Mapping[str, float]'', sep: ''str'' = ''/'') -> ''Dict[str, float]'''
+  after: null
+  justification: '2. Chemins d''import : `tradestat.tracking` ne garde que la surface de suivi dont la méthodologie
+    a besoin ; `rekey_metrics` s''importe désormais de `armature.tracking`, inchangé.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.tracking.base
+  before:
+    ArtifactCollector:
+      kind: class
+      methods:
+        add:
+          kind: method
+          signature: '(self, rank: ''int'', recorder: "''RecordingTracker''") -> ''None'''
+        replay:
+          kind: method
+          signature: '(self, target: "''RunTracker''") -> ''None'''
+      qualified_name: tradestat.tracking.base.ArtifactCollector
+      signature: () -> 'None'
+    CapturingTracker:
+      kind: class
+      methods:
+        log_dict:
+          kind: method
+          signature: '(self, obj: ''Mapping[str, Any]'', artifact_file: ''str'') -> ''None'''
+        log_metrics:
+          kind: method
+          signature: '(self, metrics: ''Mapping[str, float]'', step: ''Optional[int]'' = None) -> ''None'''
+        log_metrics_series:
+          kind: method
+          signature: '(self, series: ''MetricSeries'') -> ''None'''
+        log_params:
+          kind: method
+          signature: '(self, params: ''Mapping[str, Any]'') -> ''None'''
+        log_table:
+          kind: method
+          signature: '(self, df_table: ''pd.DataFrame'', artifact_file: ''str'') -> ''None'''
+        log_text:
+          kind: method
+          signature: '(self, text: ''str'', artifact_file: ''str'') -> ''None'''
+        set_tags:
+          kind: method
+          signature: '(self, tags: ''Mapping[str, str]'') -> ''None'''
+      qualified_name: tradestat.tracking.base.CapturingTracker
+      signature: '(inner: "Optional[''RunTracker'']" = None) -> ''None'''
+    MetricSeries:
+      kind: function
+      qualified_name: tradestat.tracking.base.MetricSeries
+      signature: (*args, **kwargs)
+    NULL_TRACKER:
+      kind: constant
+      qualified_name: tradestat.tracking.base.NULL_TRACKER
+      value: <tradestat.tracking.base.NullTracker object at 0x…>
+    NullTracker:
+      kind: class
+      methods:
+        log_dict:
+          kind: method
+          signature: '(self, obj: ''Mapping[str, Any]'', artifact_file: ''str'') -> ''None'''
+        log_metrics:
+          kind: method
+          signature: '(self, metrics: ''Mapping[str, float]'', step: ''Optional[int]'' = None) -> ''None'''
+        log_metrics_series:
+          kind: method
+          signature: '(self, series: ''MetricSeries'') -> ''None'''
+        log_params:
+          kind: method
+          signature: '(self, params: ''Mapping[str, Any]'') -> ''None'''
+        log_table:
+          kind: method
+          signature: '(self, df_table: ''pd.DataFrame'', artifact_file: ''str'') -> ''None'''
+        log_text:
+          kind: method
+          signature: '(self, text: ''str'', artifact_file: ''str'') -> ''None'''
+        set_tags:
+          kind: method
+          signature: '(self, tags: ''Mapping[str, str]'') -> ''None'''
+      qualified_name: tradestat.tracking.base.NullTracker
+      signature: ()
+    RecordingTracker:
+      kind: class
+      methods:
+        log_dict:
+          kind: method
+          signature: '(self, obj: ''Mapping[str, Any]'', artifact_file: ''str'') -> ''None'''
+        log_metrics:
+          kind: method
+          signature: '(self, metrics: ''Mapping[str, float]'', step: ''Optional[int]'' = None) -> ''None'''
+        log_metrics_series:
+          kind: method
+          signature: '(self, series: ''MetricSeries'') -> ''None'''
+        log_params:
+          kind: method
+          signature: '(self, params: ''Mapping[str, Any]'') -> ''None'''
+        log_table:
+          kind: method
+          signature: '(self, df_table: ''pd.DataFrame'', artifact_file: ''str'') -> ''None'''
+        log_text:
+          kind: method
+          signature: '(self, text: ''str'', artifact_file: ''str'') -> ''None'''
+        replay:
+          kind: method
+          signature: '(self, target: "''RunTracker''", *, only_last_per_artifact: ''bool'' = False) -> ''None'''
+        set_tags:
+          kind: method
+          signature: '(self, tags: ''Mapping[str, str]'') -> ''None'''
+      qualified_name: tradestat.tracking.base.RecordingTracker
+      signature: () -> 'None'
+    RunTracker:
+      kind: class
+      methods:
+        log_dict:
+          kind: method
+          signature: '(self, obj: ''Mapping[str, Any]'', artifact_file: ''str'') -> ''None'''
+        log_metrics:
+          kind: method
+          signature: '(self, metrics: ''Mapping[str, float]'', step: ''Optional[int]'' = None) -> ''None'''
+        log_params:
+          kind: method
+          signature: '(self, params: ''Mapping[str, Any]'') -> ''None'''
+        log_table:
+          kind: method
+          signature: '(self, df_table: ''pd.DataFrame'', artifact_file: ''str'') -> ''None'''
+        log_text:
+          kind: method
+          signature: '(self, text: ''str'', artifact_file: ''str'') -> ''None'''
+        set_tags:
+          kind: method
+          signature: '(self, tags: ''Mapping[str, str]'') -> ''None'''
+      qualified_name: tradestat.tracking.base.RunTracker
+      signature: (*args, **kwargs)
+    flatten_metrics:
+      kind: function
+      qualified_name: tradestat.tracking.base.flatten_metrics
+      signature: '(payload: ''Any'', prefix: ''str'' = '''', sep: ''str'' = ''.'') -> ''Dict[str, float]'''
+    flatten_params:
+      kind: function
+      qualified_name: tradestat.tracking.base.flatten_params
+      signature: '(payload: ''Any'', prefix: ''str'' = '''') -> ''Dict[str, str]'''
+    log_metrics_series:
+      kind: function
+      qualified_name: tradestat.tracking.base.log_metrics_series
+      signature: '(tracker: "''RunTracker''", series: ''MetricSeries'') -> ''None'''
+    logger:
+      kind: constant
+      qualified_name: tradestat.tracking.base.logger
+      value: <Logger tradestat.tracking.base (WARNING)>
+    rekey_metrics:
+      kind: function
+      qualified_name: tradestat.tracking.base.rekey_metrics
+      signature: '(metrics: ''Mapping[str, float]'', sep: ''str'' = ''/'') -> ''Dict[str, float]'''
+    run_params:
+      kind: function
+      qualified_name: tradestat.tracking.base.run_params
+      signature: '(config: ''Any'', context: ''Optional[Mapping[str, Any]]'' = None, *, prefix: ''str'' = ''config'',
+        package: ''str'' = ''tradestat'') -> ''Dict[str, str]'''
+  after: null
+  justification: '2. Chemins d''import : le module part tel quel dans `armature.tracking.base` (socle) ; la méthodologie
+    n''en dépend plus.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.tracking.figures
+  before:
+    key_figures_baci:
+      kind: function
+      qualified_name: tradestat.tracking.figures.key_figures_baci
+      signature: '(metrics: ''Mapping[str, float]'') -> ''List[str]'''
+    key_figures_coherence:
+      kind: function
+      qualified_name: tradestat.tracking.figures.key_figures_coherence
+      signature: '(metrics: ''Mapping[str, float]'') -> ''List[str]'''
+    key_figures_downloads:
+      kind: function
+      qualified_name: tradestat.tracking.figures.key_figures_downloads
+      signature: '(metrics: ''Mapping[str, float]'') -> ''List[str]'''
+    key_figures_maintenance:
+      kind: function
+      qualified_name: tradestat.tracking.figures.key_figures_maintenance
+      signature: '(metrics: ''Mapping[str, float]'') -> ''List[str]'''
+    key_figures_network_vulnerabilities:
+      kind: function
+      qualified_name: tradestat.tracking.figures.key_figures_network_vulnerabilities
+      signature: '(metrics: ''Mapping[str, float]'') -> ''List[str]'''
+    key_figures_partner_vulnerabilities:
+      kind: function
+      qualified_name: tradestat.tracking.figures.key_figures_partner_vulnerabilities
+      signature: '(metrics: ''Mapping[str, float]'') -> ''List[str]'''
+    key_figures_serving:
+      kind: function
+      qualified_name: tradestat.tracking.figures.key_figures_serving
+      signature: '(metrics: ''Mapping[str, float]'') -> ''List[str]'''
+    key_figures_synthesis:
+      kind: function
+      qualified_name: tradestat.tracking.figures.key_figures_synthesis
+      signature: '(metrics: ''Mapping[str, float]'') -> ''List[str]'''
+    logger:
+      kind: constant
+      qualified_name: tradestat.tracking.figures.logger
+      value: <Logger tradestat.tracking.figures (WARNING)>
+    sections_baci:
+      kind: function
+      qualified_name: tradestat.tracking.figures.sections_baci
+      signature: '(metrics: ''Mapping[str, float]'', artifacts: ''Mapping[str, pd.DataFrame]'') -> ''List[Section]'''
+    sections_coherence:
+      kind: function
+      qualified_name: tradestat.tracking.figures.sections_coherence
+      signature: '(metrics: ''Mapping[str, float]'', artifacts: ''Mapping[str, pd.DataFrame]'') -> ''List[Section]'''
+    sections_downloads:
+      kind: function
+      qualified_name: tradestat.tracking.figures.sections_downloads
+      signature: '(metrics: ''Mapping[str, float]'', artifacts: ''Mapping[str, pd.DataFrame]'') -> ''List[Section]'''
+    sections_maintenance:
+      kind: function
+      qualified_name: tradestat.tracking.figures.sections_maintenance
+      signature: '(metrics: ''Mapping[str, float]'', artifacts: ''Mapping[str, pd.DataFrame]'') -> ''List[Section]'''
+    sections_network_vulnerabilities:
+      kind: function
+      qualified_name: tradestat.tracking.figures.sections_network_vulnerabilities
+      signature: '(metrics: ''Mapping[str, float]'', artifacts: ''Mapping[str, pd.DataFrame]'') -> ''List[Section]'''
+    sections_partner_vulnerabilities:
+      kind: function
+      qualified_name: tradestat.tracking.figures.sections_partner_vulnerabilities
+      signature: '(metrics: ''Mapping[str, float]'', artifacts: ''Mapping[str, pd.DataFrame]'') -> ''List[Section]'''
+    sections_serving:
+      kind: function
+      qualified_name: tradestat.tracking.figures.sections_serving
+      signature: '(metrics: ''Mapping[str, float]'', artifacts: ''Mapping[str, pd.DataFrame]'') -> ''List[Section]'''
+    sections_synthesis:
+      kind: function
+      qualified_name: tradestat.tracking.figures.sections_synthesis
+      signature: '(metrics: ''Mapping[str, float]'', artifacts: ''Mapping[str, pd.DataFrame]'') -> ''List[Section]'''
+  after: null
+  justification: '2. Chemins d''import : les figures du rapport de run, propres aux étapes du pipeline du commerce,
+    partent telles quelles dans `kedro_pipeline.reporting.figures` (projet).'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.tracking.mlflow
+  before:
+    ActiveRunTracker:
+      kind: class
+      methods:
+        log_dict:
+          kind: method
+          signature: '(self, obj: ''Mapping[str, Any]'', artifact_file: ''str'') -> ''None'''
+        log_metrics:
+          kind: method
+          signature: '(self, metrics: ''Mapping[str, float]'', step: ''Optional[int]'' = None) -> ''None'''
+        log_metrics_series:
+          kind: method
+          signature: '(self, series: ''MetricSeries'') -> ''None'''
+        log_params:
+          kind: method
+          signature: '(self, params: ''Mapping[str, Any]'') -> ''None'''
+        log_table:
+          kind: method
+          signature: '(self, df_table: ''pd.DataFrame'', artifact_file: ''str'') -> ''None'''
+        log_text:
+          kind: method
+          signature: '(self, text: ''str'', artifact_file: ''str'') -> ''None'''
+        set_tags:
+          kind: method
+          signature: '(self, tags: ''Mapping[str, str]'') -> ''None'''
+      qualified_name: tradestat.tracking.mlflow.ActiveRunTracker
+      signature: '(*, log_tables: ''bool'' = True) -> ''None'''
+    MlflowTracker:
+      kind: class
+      methods:
+        log_dict:
+          kind: method
+          signature: '(self, obj: ''Mapping[str, Any]'', artifact_file: ''str'') -> ''None'''
+        log_metrics:
+          kind: method
+          signature: '(self, metrics: ''Mapping[str, float]'', step: ''Optional[int]'' = None) -> ''None'''
+        log_metrics_series:
+          kind: method
+          signature: '(self, series: ''MetricSeries'') -> ''None'''
+        log_params:
+          kind: method
+          signature: '(self, params: ''Mapping[str, Any]'') -> ''None'''
+        log_table:
+          kind: method
+          signature: '(self, df_table: ''pd.DataFrame'', artifact_file: ''str'') -> ''None'''
+        log_text:
+          kind: method
+          signature: '(self, text: ''str'', artifact_file: ''str'') -> ''None'''
+        set_tags:
+          kind: method
+          signature: '(self, tags: ''Mapping[str, str]'') -> ''None'''
+      qualified_name: tradestat.tracking.mlflow.MlflowTracker
+      signature: '(*, tracking_uri: ''str'', experiment: ''Optional[str]'' = None, run_name: ''Optional[str]'' =
+        None, tags: ''Optional[Mapping[str, str]]'' = None) -> ''None'''
+    get_tracker:
+      kind: function
+      qualified_name: tradestat.tracking.mlflow.get_tracker
+      signature: '(tracking_uri: ''Optional[str]'' = None, experiment: ''Optional[str]'' = None, run_name: ''Optional[str]''
+        = None, tags: ''Optional[Mapping[str, str]]'' = None) -> ''RunTracker'''
+    logger:
+      kind: constant
+      qualified_name: tradestat.tracking.mlflow.logger
+      value: <Logger tradestat.tracking.mlflow (WARNING)>
+  after: null
+  justification: '2. Chemins d''import : le module part tel quel dans `armature.tracking.mlflow` (socle) ; la méthodologie
+    n''en dépend plus.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.tracking.report
+  before:
+    Check:
+      kind: class
+      methods: {}
+      qualified_name: tradestat.tracking.report.Check
+      signature: '(metric: ''str'', op: ''str'', threshold: ''float'', severity: ''str'' = ''warning'', label: ''str''
+        = '''') -> None'
+    CheckResult:
+      kind: class
+      methods: {}
+      qualified_name: tradestat.tracking.report.CheckResult
+      signature: '(check: ''Check'', value: ''Optional[float]'', status: ''str'') -> None'
+    RunReport:
+      kind: class
+      methods:
+        checks_frame:
+          kind: method
+          signature: (self) -> 'pd.DataFrame'
+        failures_frame:
+          kind: method
+          signature: (self) -> 'pd.DataFrame'
+        to_html:
+          kind: method
+          signature: '(self, plotly_js: ''str'' = ''inline'', max_table_rows: ''int'' = 50) -> ''str'''
+        to_markdown:
+          kind: method
+          signature: '(self, max_chars: ''Optional[int]'' = None) -> ''str'''
+      qualified_name: tradestat.tracking.report.RunReport
+      signature: '(node: ''str'', title: ''str'' = '''', health: ''str'' = ''ok'', context: ''Dict[str, Any]'' =
+        <factory>, units: ''Units'' = <factory>, checks: ''List[CheckResult]'' = <factory>, key_figures: ''List[str]''
+        = <factory>, sections: ''List[Section]'' = <factory>, tables: ''Dict[str, pd.DataFrame]'' = <factory>, failures:
+        ''Dict[str, str]'' = <factory>, max_failures_listed: ''int'' = 20) -> None'
+    Section:
+      kind: class
+      methods: {}
+      qualified_name: tradestat.tracking.report.Section
+      signature: '(title: ''str'', figures: ''List[Any]'' = <factory>, tables: ''Dict[str, pd.DataFrame]'' = <factory>,
+        notes: ''List[str]'' = <factory>) -> None'
+    Units:
+      kind: class
+      methods:
+        planned_text:
+          kind: method
+          signature: (self) -> 'str'
+      qualified_name: tradestat.tracking.report.Units
+      signature: '(planned: ''int'' = 0, succeeded: ''int'' = 0, failed: ''int'' = 0, planned_label: ''Optional[str]''
+        = None) -> None'
+    build_report:
+      kind: function
+      qualified_name: tradestat.tracking.report.build_report
+      signature: '(node: ''str'', *, metrics: ''Mapping[str, float]'', checks: ''Sequence[Check]'', units: ''Units'',
+        failures: ''Optional[Mapping[str, str]]'' = None, title: ''str'' = '''', context: ''Optional[Mapping[str,
+        Any]]'' = None, key_figures: ''Optional[Sequence[str]]'' = None, sections: ''Optional[Sequence[Section]]''
+        = None, tables: ''Optional[Mapping[str, pd.DataFrame]]'' = None, max_failures_listed: ''int'' = 20) -> ''RunReport'''
+    checks_for_node:
+      kind: function
+      qualified_name: tradestat.tracking.report.checks_for_node
+      signature: '(node: ''str'', config: ''Mapping[str, Any]'') -> ''List[Check]'''
+    count_results:
+      kind: function
+      qualified_name: tradestat.tracking.report.count_results
+      signature: '(results: ''Sequence[CheckResult]'') -> ''Dict[str, int]'''
+    evaluate_checks:
+      kind: function
+      qualified_name: tradestat.tracking.report.evaluate_checks
+      signature: '(metrics: ''Mapping[str, float]'', checks: ''Sequence[Check]'', *, n_planned: ''int'', n_succeeded:
+        ''int'', failures: ''Mapping[str, str]'') -> ''List[CheckResult]'''
+    failed_labels:
+      kind: function
+      qualified_name: tradestat.tracking.report.failed_labels
+      signature: '(results: ''Sequence[CheckResult]'', max_chars: ''int'' = 250) -> ''str'''
+    failure_markdown:
+      kind: function
+      qualified_name: tradestat.tracking.report.failure_markdown
+      signature: '(node: ''str'', exc: ''BaseException'', *, step: ''Optional[str]'' = None, context: ''Optional[Mapping[str,
+        Any]]'' = None, max_chars: ''Optional[int]'' = None) -> ''str'''
+    format_duration:
+      kind: function
+      qualified_name: tradestat.tracking.report.format_duration
+      signature: '(seconds: ''Optional[float]'') -> ''str'''
+    format_number:
+      kind: function
+      qualified_name: tradestat.tracking.report.format_number
+      signature: '(value: ''Optional[float]'') -> ''str'''
+    health:
+      kind: function
+      qualified_name: tradestat.tracking.report.health
+      signature: '(results: ''Sequence[CheckResult]'') -> ''str'''
+  after: null
+  justification: '2. Chemins d''import : le module part tel quel dans `armature.tracking.report` (socle) ; la méthodologie
+    n''en dépend plus.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.trade/run_baci/signature
+  before: '(df_comtrade: ''pd.DataFrame'', df_dist: ''pd.DataFrame'', df_geo: ''pd.DataFrame'', *, config: ''BaciConfig''
+    = BaciConfig(schema=ComtradeSchema(flow_col=''flowCode'', import_code=''M'', export_code=''X'', reporter_iso_col=''reporterISO'',
+    partner_iso_col=''partnerISO'', partner_code_col=''partnerCode'', product_col=''cmdCode'', period_col=''period'',
+    value_col=''primaryValue'', qty_col=''qty'', qty_unit_col=''qtyUnitCode'', netwgt_col=''netWgt'', cif_value_col=''cifvalue'',
+    fob_value_col=''fobvalue'', classification_col=''classificationCode'', dist_iso_o_col=''iso_o'', dist_iso_d_col=''iso_d'',
+    distance_column=''distw'', contig_col=''contig'', geo_iso_col=''iso3'', landlocked_col=''landlocked''), tonne_conversion_factors={8:
+    0.001, 21: 1.0}, min_mirror_flows=10, max_conversion_std=2.5, prefer_netwgt=True, cook_factor=4.0, min_sigma_ratio=0.1,
+    cif_share_threshold=0.5, regime_granularity=''country_year'', fas_countries=(''CAN'',), excluded_pairs=((''BEL'',
+    ''LUX''),), period_start=None, period_end=None, apply_nes=True, world_partner_code=0, nes_partner_codes=(899,),
+    nes_skip_codes=(490,), primary_keys=(''exporter'', ''importer'', ''product'', ''year'')), apply_nes: ''Optional[bool]''
+    = None, period_start: ''Optional[int]'' = None, period_end: ''Optional[int]'' = None, tracker: ''RunTracker''
+    = <tradestat.tracking.base.NullTracker object at 0x…>, log_artifacts: ''bool'' = True) -> ''Tuple[pd.DataFrame,
+    BaciReport]'''
+  after: '(df_comtrade: ''pd.DataFrame'', df_dist: ''pd.DataFrame'', df_geo: ''pd.DataFrame'', *, config: ''BaciConfig''
+    = BaciConfig(schema=ComtradeSchema(flow_col=''flowCode'', import_code=''M'', export_code=''X'', reporter_iso_col=''reporterISO'',
+    partner_iso_col=''partnerISO'', partner_code_col=''partnerCode'', product_col=''cmdCode'', period_col=''period'',
+    value_col=''primaryValue'', qty_col=''qty'', qty_unit_col=''qtyUnitCode'', netwgt_col=''netWgt'', cif_value_col=''cifvalue'',
+    fob_value_col=''fobvalue'', classification_col=''classificationCode'', dist_iso_o_col=''iso_o'', dist_iso_d_col=''iso_d'',
+    distance_column=''distw'', contig_col=''contig'', geo_iso_col=''iso3'', landlocked_col=''landlocked''), tonne_conversion_factors={8:
+    0.001, 21: 1.0}, min_mirror_flows=10, max_conversion_std=2.5, prefer_netwgt=True, cook_factor=4.0, min_sigma_ratio=0.1,
+    cif_share_threshold=0.5, regime_granularity=''country_year'', fas_countries=(''CAN'',), excluded_pairs=((''BEL'',
+    ''LUX''),), period_start=None, period_end=None, apply_nes=True, world_partner_code=0, nes_partner_codes=(899,),
+    nes_skip_codes=(490,), primary_keys=(''exporter'', ''importer'', ''product'', ''year'')), apply_nes: ''Optional[bool]''
+    = None, period_start: ''Optional[int]'' = None, period_end: ''Optional[int]'' = None, tracker: ''RunTracker''
+    = <tradestat.tracking.NullTracker object at 0x…>, log_artifacts: ''bool'' = True) -> ''Tuple[pd.DataFrame, BaciReport]'''
+  justification: '2. Chemins d''import : la classe de l''objet nul `NULL_TRACKER` (valeur par défaut du traqueur)
+    passe du module `tradestat.tracking.base` au module `tradestat.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.trade/run_coherence/signature
+  before: '(df_metrics: ''pd.DataFrame'', df_scores: ''pd.DataFrame'', synthesis_config: ''SynthesisConfig'', config:
+    ''CoherenceConfig'', *, df_fit_diagnostics: ''Optional[pd.DataFrame]'' = None, tracker: ''RunTracker'' = <tradestat.tracking.base.NullTracker
+    object at 0x…>, log_artifacts: ''bool'' = True) -> ''Tuple[pd.DataFrame, CoherenceRunReport]'''
+  after: '(df_metrics: ''pd.DataFrame'', df_scores: ''pd.DataFrame'', synthesis_config: ''SynthesisConfig'', config:
+    ''CoherenceConfig'', *, df_fit_diagnostics: ''Optional[pd.DataFrame]'' = None, tracker: ''RunTracker'' = <tradestat.tracking.NullTracker
+    object at 0x…>, log_artifacts: ''bool'' = True) -> ''Tuple[pd.DataFrame, CoherenceRunReport]'''
+  justification: '2. Chemins d''import : la classe de l''objet nul `NULL_TRACKER` (valeur par défaut du traqueur)
+    passe du module `tradestat.tracking.base` au module `tradestat.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.trade/run_network_vulnerabilities/signature
+  before: '(source_conn: ''duckdb.DuckDBPyConnection'', *, source_catalog_alias: ''str'', source_schema: ''str'',
+    classification: ''str'', result_schema: ''str'', result_conn: ''Optional[duckdb.DuckDBPyConnection]'' = None,
+    result_catalog_alias: ''Optional[str]'' = None, metrics: ''Optional[Sequence[NetworkVulnerabilityMetric]]''
+    = None, config: ''NetworkVulnerabilityConfig'' = NetworkVulnerabilityConfig(key_columns=(''classification'',
+    ''product'', ''year''), classification_col=''classification'', exporter_col=''exporter'', importer_col=''importer'',
+    value_col=''reconciled_value'', product_col=''product'', period_col=''year'', flow_col=''flow'', import_flow=1,
+    export_flow=2, reporter_col=''exporter'', partner_col=''importer'', centrality_risk_threshold=2.5, high_score_threshold=0.5,
+    unit_score_threshold=1.0, shares_tolerance=1e-09, min_graph_nodes=3, spof_rank_keys=(''classification'', ''year''),
+    spof_n_quantiles=10, drift_relative_change=0.1, psi_n_bins=10, metric_alert_thresholds=((''CENTRALITY_RISK'',
+    2.5), (''CLUSTERING_W'', 0.5), (''DIAMETER'', 4.0), (''WORLD_HHI'', 0.5), (''SPOF'', 0.9), (''SPOF_DECILE'',
+    9.0)), ranking_metric=''SPOF'', artifact_top_n=50, artifact_max_rows=10000), flows: ''Sequence[str]'' = (''import'',),
+    flow_codes: ''Optional[Mapping[str, int]]'' = None, backend: ''str'' = ''pandas'', tracker: ''RunTracker'' =
+    <tradestat.tracking.base.NullTracker object at 0x…>, log_artifacts: ''bool'' = True, df_previous: ''Optional[nw.DataFrame]''
+    = None, write_options: ''Optional[Mapping[str, Any]]'' = None, writer: ''Optional[TableWriter]'' = None, annotate:
+    ''Optional[Callable[[nw.DataFrame], nw.DataFrame]]'' = None) -> ''NetworkVulnerabilityReport'''
+  after: '(source_conn: ''duckdb.DuckDBPyConnection'', *, source_catalog_alias: ''str'', source_schema: ''str'',
+    classification: ''str'', result_schema: ''str'', result_conn: ''Optional[duckdb.DuckDBPyConnection]'' = None,
+    result_catalog_alias: ''Optional[str]'' = None, metrics: ''Optional[Sequence[NetworkVulnerabilityMetric]]''
+    = None, config: ''NetworkVulnerabilityConfig'' = NetworkVulnerabilityConfig(key_columns=(''classification'',
+    ''product'', ''year''), classification_col=''classification'', exporter_col=''exporter'', importer_col=''importer'',
+    value_col=''reconciled_value'', product_col=''product'', period_col=''year'', flow_col=''flow'', import_flow=1,
+    export_flow=2, reporter_col=''exporter'', partner_col=''importer'', centrality_risk_threshold=2.5, high_score_threshold=0.5,
+    unit_score_threshold=1.0, shares_tolerance=1e-09, min_graph_nodes=3, spof_rank_keys=(''classification'', ''year''),
+    spof_n_quantiles=10, drift_relative_change=0.1, psi_n_bins=10, metric_alert_thresholds=((''CENTRALITY_RISK'',
+    2.5), (''CLUSTERING_W'', 0.5), (''DIAMETER'', 4.0), (''WORLD_HHI'', 0.5), (''SPOF'', 0.9), (''SPOF_DECILE'',
+    9.0)), ranking_metric=''SPOF'', artifact_top_n=50, artifact_max_rows=10000), flows: ''Sequence[str]'' = (''import'',),
+    flow_codes: ''Optional[Mapping[str, int]]'' = None, backend: ''str'' = ''pandas'', tracker: ''RunTracker'' =
+    <tradestat.tracking.NullTracker object at 0x…>, log_artifacts: ''bool'' = True, df_previous: ''Optional[nw.DataFrame]''
+    = None, write_options: ''Optional[Mapping[str, Any]]'' = None, writer: ''Optional[TableWriter]'' = None, annotate:
+    ''Optional[Callable[[nw.DataFrame], nw.DataFrame]]'' = None) -> ''NetworkVulnerabilityReport'''
+  justification: '2. Chemins d''import : la classe de l''objet nul `NULL_TRACKER` (valeur par défaut du traqueur)
+    passe du module `tradestat.tracking.base` au module `tradestat.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.trade/run_synthesis/signature
+  before: '(df_metrics: ''pd.DataFrame'', config: ''SynthesisConfig'', *, methods: ''Optional[Sequence[str]]'' =
+    None, df_existing_scores: ''Optional[pd.DataFrame]'' = None, tracker: ''RunTracker'' = <tradestat.tracking.base.NullTracker
+    object at 0x…>, log_artifacts: ''bool'' = True) -> ''Tuple[pd.DataFrame, pd.DataFrame, SynthesisReport]'''
+  after: '(df_metrics: ''pd.DataFrame'', config: ''SynthesisConfig'', *, methods: ''Optional[Sequence[str]]'' =
+    None, df_existing_scores: ''Optional[pd.DataFrame]'' = None, tracker: ''RunTracker'' = <tradestat.tracking.NullTracker
+    object at 0x…>, log_artifacts: ''bool'' = True) -> ''Tuple[pd.DataFrame, pd.DataFrame, SynthesisReport]'''
+  justification: '2. Chemins d''import : la classe de l''objet nul `NULL_TRACKER` (valeur par défaut du traqueur)
+    passe du module `tradestat.tracking.base` au module `tradestat.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.trade/run_vulnerabilities/signature
+  before: '(source_conn: ''duckdb.DuckDBPyConnection'', *, source_catalog_alias: ''str'', source_schema: ''str'',
+    result_schema: ''str'', result_conn: ''Optional[duckdb.DuckDBPyConnection]'' = None, result_catalog_alias: ''Optional[str]''
+    = None, reporters_products: ''Optional[Collection[Tuple[str, str]]]'' = None, metrics: ''Optional[Sequence[VulnerabilityMetric]]''
+    = None, config: ''VulnerabilityConfig'' = VulnerabilityConfig(key_columns=(''freq'', ''reporter'', ''product'',
+    ''flow'', ''indicators'', ''TIME_PERIOD''), partner_col=''partner'', value_col=''OBS_VALUE'', flow_col=''flow'',
+    world_code=''WORLD'', extra_eu_code=''EXT_EU'', import_flow=1, export_flow=2, aggregate_codes=(''WORLD'', ''QW''),
+    exclude_underscore_partners=True, reporter_col=''reporter'', product_col=''product'', period_col=''TIME_PERIOD'',
+    high_score_threshold=0.5, unit_score_threshold=1.0, shares_lower_bound=0.9, shares_tolerance=1e-09, drift_relative_change=0.1,
+    psi_n_bins=10, metric_alert_thresholds=((''HHI'', 0.5), (''CDI2'', 0.5), (''CDI3'', 1.0)), ranking_metric=None,
+    artifact_top_n=50, artifact_max_rows=10000), flows: ''Sequence[str]'' = (''import'',), flow_codes: ''Optional[Mapping[str,
+    int]]'' = None, backend: ''str'' = ''pandas'', tracker: ''RunTracker'' = <tradestat.tracking.base.NullTracker
+    object at 0x…>, log_artifacts: ''bool'' = True, df_previous: ''Optional[nw.DataFrame]'' = None, write_options:
+    ''Optional[Mapping[str, Any]]'' = None, writer: ''Optional[TableWriter]'' = None) -> ''VulnerabilityReport'''
+  after: '(source_conn: ''duckdb.DuckDBPyConnection'', *, source_catalog_alias: ''str'', source_schema: ''str'',
+    result_schema: ''str'', result_conn: ''Optional[duckdb.DuckDBPyConnection]'' = None, result_catalog_alias: ''Optional[str]''
+    = None, reporters_products: ''Optional[Collection[Tuple[str, str]]]'' = None, metrics: ''Optional[Sequence[VulnerabilityMetric]]''
+    = None, config: ''VulnerabilityConfig'' = VulnerabilityConfig(key_columns=(''freq'', ''reporter'', ''product'',
+    ''flow'', ''indicators'', ''TIME_PERIOD''), partner_col=''partner'', value_col=''OBS_VALUE'', flow_col=''flow'',
+    world_code=''WORLD'', extra_eu_code=''EXT_EU'', import_flow=1, export_flow=2, aggregate_codes=(''WORLD'', ''QW''),
+    exclude_underscore_partners=True, reporter_col=''reporter'', product_col=''product'', period_col=''TIME_PERIOD'',
+    high_score_threshold=0.5, unit_score_threshold=1.0, shares_lower_bound=0.9, shares_tolerance=1e-09, drift_relative_change=0.1,
+    psi_n_bins=10, metric_alert_thresholds=((''HHI'', 0.5), (''CDI2'', 0.5), (''CDI3'', 1.0)), ranking_metric=None,
+    artifact_top_n=50, artifact_max_rows=10000), flows: ''Sequence[str]'' = (''import'',), flow_codes: ''Optional[Mapping[str,
+    int]]'' = None, backend: ''str'' = ''pandas'', tracker: ''RunTracker'' = <tradestat.tracking.NullTracker object
+    at 0x…>, log_artifacts: ''bool'' = True, df_previous: ''Optional[nw.DataFrame]'' = None, write_options: ''Optional[Mapping[str,
+    Any]]'' = None, writer: ''Optional[TableWriter]'' = None) -> ''VulnerabilityReport'''
+  justification: '2. Chemins d''import : la classe de l''objet nul `NULL_TRACKER` (valeur par défaut du traqueur)
+    passe du module `tradestat.tracking.base` au module `tradestat.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.trade.aggregation/run_coherence/signature
+  before: '(df_metrics: ''pd.DataFrame'', df_scores: ''pd.DataFrame'', synthesis_config: ''SynthesisConfig'', config:
+    ''CoherenceConfig'', *, df_fit_diagnostics: ''Optional[pd.DataFrame]'' = None, tracker: ''RunTracker'' = <tradestat.tracking.base.NullTracker
+    object at 0x…>, log_artifacts: ''bool'' = True) -> ''Tuple[pd.DataFrame, CoherenceRunReport]'''
+  after: '(df_metrics: ''pd.DataFrame'', df_scores: ''pd.DataFrame'', synthesis_config: ''SynthesisConfig'', config:
+    ''CoherenceConfig'', *, df_fit_diagnostics: ''Optional[pd.DataFrame]'' = None, tracker: ''RunTracker'' = <tradestat.tracking.NullTracker
+    object at 0x…>, log_artifacts: ''bool'' = True) -> ''Tuple[pd.DataFrame, CoherenceRunReport]'''
+  justification: '2. Chemins d''import : la classe de l''objet nul `NULL_TRACKER` (valeur par défaut du traqueur)
+    passe du module `tradestat.tracking.base` au module `tradestat.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.trade.aggregation/run_synthesis/signature
+  before: '(df_metrics: ''pd.DataFrame'', config: ''SynthesisConfig'', *, methods: ''Optional[Sequence[str]]'' =
+    None, df_existing_scores: ''Optional[pd.DataFrame]'' = None, tracker: ''RunTracker'' = <tradestat.tracking.base.NullTracker
+    object at 0x…>, log_artifacts: ''bool'' = True) -> ''Tuple[pd.DataFrame, pd.DataFrame, SynthesisReport]'''
+  after: '(df_metrics: ''pd.DataFrame'', config: ''SynthesisConfig'', *, methods: ''Optional[Sequence[str]]'' =
+    None, df_existing_scores: ''Optional[pd.DataFrame]'' = None, tracker: ''RunTracker'' = <tradestat.tracking.NullTracker
+    object at 0x…>, log_artifacts: ''bool'' = True) -> ''Tuple[pd.DataFrame, pd.DataFrame, SynthesisReport]'''
+  justification: '2. Chemins d''import : la classe de l''objet nul `NULL_TRACKER` (valeur par défaut du traqueur)
+    passe du module `tradestat.tracking.base` au module `tradestat.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.trade.aggregation.coherence/run_coherence/signature
+  before: '(df_metrics: ''pd.DataFrame'', df_scores: ''pd.DataFrame'', synthesis_config: ''SynthesisConfig'', config:
+    ''CoherenceConfig'', *, df_fit_diagnostics: ''Optional[pd.DataFrame]'' = None, tracker: ''RunTracker'' = <tradestat.tracking.base.NullTracker
+    object at 0x…>, log_artifacts: ''bool'' = True) -> ''Tuple[pd.DataFrame, CoherenceRunReport]'''
+  after: '(df_metrics: ''pd.DataFrame'', df_scores: ''pd.DataFrame'', synthesis_config: ''SynthesisConfig'', config:
+    ''CoherenceConfig'', *, df_fit_diagnostics: ''Optional[pd.DataFrame]'' = None, tracker: ''RunTracker'' = <tradestat.tracking.NullTracker
+    object at 0x…>, log_artifacts: ''bool'' = True) -> ''Tuple[pd.DataFrame, CoherenceRunReport]'''
+  justification: '2. Chemins d''import : la classe de l''objet nul `NULL_TRACKER` (valeur par défaut du traqueur)
+    passe du module `tradestat.tracking.base` au module `tradestat.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.trade.aggregation.synthesis/run_synthesis/signature
+  before: '(df_metrics: ''pd.DataFrame'', config: ''SynthesisConfig'', *, methods: ''Optional[Sequence[str]]'' =
+    None, df_existing_scores: ''Optional[pd.DataFrame]'' = None, tracker: ''RunTracker'' = <tradestat.tracking.base.NullTracker
+    object at 0x…>, log_artifacts: ''bool'' = True) -> ''Tuple[pd.DataFrame, pd.DataFrame, SynthesisReport]'''
+  after: '(df_metrics: ''pd.DataFrame'', config: ''SynthesisConfig'', *, methods: ''Optional[Sequence[str]]'' =
+    None, df_existing_scores: ''Optional[pd.DataFrame]'' = None, tracker: ''RunTracker'' = <tradestat.tracking.NullTracker
+    object at 0x…>, log_artifacts: ''bool'' = True) -> ''Tuple[pd.DataFrame, pd.DataFrame, SynthesisReport]'''
+  justification: '2. Chemins d''import : la classe de l''objet nul `NULL_TRACKER` (valeur par défaut du traqueur)
+    passe du module `tradestat.tracking.base` au module `tradestat.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.trade.processing/run_baci/signature
+  before: '(df_comtrade: ''pd.DataFrame'', df_dist: ''pd.DataFrame'', df_geo: ''pd.DataFrame'', *, config: ''BaciConfig''
+    = BaciConfig(schema=ComtradeSchema(flow_col=''flowCode'', import_code=''M'', export_code=''X'', reporter_iso_col=''reporterISO'',
+    partner_iso_col=''partnerISO'', partner_code_col=''partnerCode'', product_col=''cmdCode'', period_col=''period'',
+    value_col=''primaryValue'', qty_col=''qty'', qty_unit_col=''qtyUnitCode'', netwgt_col=''netWgt'', cif_value_col=''cifvalue'',
+    fob_value_col=''fobvalue'', classification_col=''classificationCode'', dist_iso_o_col=''iso_o'', dist_iso_d_col=''iso_d'',
+    distance_column=''distw'', contig_col=''contig'', geo_iso_col=''iso3'', landlocked_col=''landlocked''), tonne_conversion_factors={8:
+    0.001, 21: 1.0}, min_mirror_flows=10, max_conversion_std=2.5, prefer_netwgt=True, cook_factor=4.0, min_sigma_ratio=0.1,
+    cif_share_threshold=0.5, regime_granularity=''country_year'', fas_countries=(''CAN'',), excluded_pairs=((''BEL'',
+    ''LUX''),), period_start=None, period_end=None, apply_nes=True, world_partner_code=0, nes_partner_codes=(899,),
+    nes_skip_codes=(490,), primary_keys=(''exporter'', ''importer'', ''product'', ''year'')), apply_nes: ''Optional[bool]''
+    = None, period_start: ''Optional[int]'' = None, period_end: ''Optional[int]'' = None, tracker: ''RunTracker''
+    = <tradestat.tracking.base.NullTracker object at 0x…>, log_artifacts: ''bool'' = True) -> ''Tuple[pd.DataFrame,
+    BaciReport]'''
+  after: '(df_comtrade: ''pd.DataFrame'', df_dist: ''pd.DataFrame'', df_geo: ''pd.DataFrame'', *, config: ''BaciConfig''
+    = BaciConfig(schema=ComtradeSchema(flow_col=''flowCode'', import_code=''M'', export_code=''X'', reporter_iso_col=''reporterISO'',
+    partner_iso_col=''partnerISO'', partner_code_col=''partnerCode'', product_col=''cmdCode'', period_col=''period'',
+    value_col=''primaryValue'', qty_col=''qty'', qty_unit_col=''qtyUnitCode'', netwgt_col=''netWgt'', cif_value_col=''cifvalue'',
+    fob_value_col=''fobvalue'', classification_col=''classificationCode'', dist_iso_o_col=''iso_o'', dist_iso_d_col=''iso_d'',
+    distance_column=''distw'', contig_col=''contig'', geo_iso_col=''iso3'', landlocked_col=''landlocked''), tonne_conversion_factors={8:
+    0.001, 21: 1.0}, min_mirror_flows=10, max_conversion_std=2.5, prefer_netwgt=True, cook_factor=4.0, min_sigma_ratio=0.1,
+    cif_share_threshold=0.5, regime_granularity=''country_year'', fas_countries=(''CAN'',), excluded_pairs=((''BEL'',
+    ''LUX''),), period_start=None, period_end=None, apply_nes=True, world_partner_code=0, nes_partner_codes=(899,),
+    nes_skip_codes=(490,), primary_keys=(''exporter'', ''importer'', ''product'', ''year'')), apply_nes: ''Optional[bool]''
+    = None, period_start: ''Optional[int]'' = None, period_end: ''Optional[int]'' = None, tracker: ''RunTracker''
+    = <tradestat.tracking.NullTracker object at 0x…>, log_artifacts: ''bool'' = True) -> ''Tuple[pd.DataFrame, BaciReport]'''
+  justification: '2. Chemins d''import : la classe de l''objet nul `NULL_TRACKER` (valeur par défaut du traqueur)
+    passe du module `tradestat.tracking.base` au module `tradestat.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.trade.processing/run_baci_passes/signature
+  before: '(io: ''BaciPassIO'', df_dist: ''pd.DataFrame'', df_geo: ''pd.DataFrame'', *, config: ''BaciConfig'' =
+    BaciConfig(schema=ComtradeSchema(flow_col=''flowCode'', import_code=''M'', export_code=''X'', reporter_iso_col=''reporterISO'',
+    partner_iso_col=''partnerISO'', partner_code_col=''partnerCode'', product_col=''cmdCode'', period_col=''period'',
+    value_col=''primaryValue'', qty_col=''qty'', qty_unit_col=''qtyUnitCode'', netwgt_col=''netWgt'', cif_value_col=''cifvalue'',
+    fob_value_col=''fobvalue'', classification_col=''classificationCode'', dist_iso_o_col=''iso_o'', dist_iso_d_col=''iso_d'',
+    distance_column=''distw'', contig_col=''contig'', geo_iso_col=''iso3'', landlocked_col=''landlocked''), tonne_conversion_factors={8:
+    0.001, 21: 1.0}, min_mirror_flows=10, max_conversion_std=2.5, prefer_netwgt=True, cook_factor=4.0, min_sigma_ratio=0.1,
+    cif_share_threshold=0.5, regime_granularity=''country_year'', fas_countries=(''CAN'',), excluded_pairs=((''BEL'',
+    ''LUX''),), period_start=None, period_end=None, apply_nes=True, world_partner_code=0, nes_partner_codes=(899,),
+    nes_skip_codes=(490,), primary_keys=(''exporter'', ''importer'', ''product'', ''year'')), apply_nes: ''Optional[bool]''
+    = None, period_start: ''Optional[int]'' = None, period_end: ''Optional[int]'' = None, tracker: ''RunTracker''
+    = <tradestat.tracking.base.NullTracker object at 0x…>, log_artifacts: ''bool'' = True, memory_probe: ''Optional[Callable[[],
+    float]]'' = None) -> ''Tuple[BaciReport, pd.DataFrame]'''
+  after: '(io: ''BaciPassIO'', df_dist: ''pd.DataFrame'', df_geo: ''pd.DataFrame'', *, config: ''BaciConfig'' =
+    BaciConfig(schema=ComtradeSchema(flow_col=''flowCode'', import_code=''M'', export_code=''X'', reporter_iso_col=''reporterISO'',
+    partner_iso_col=''partnerISO'', partner_code_col=''partnerCode'', product_col=''cmdCode'', period_col=''period'',
+    value_col=''primaryValue'', qty_col=''qty'', qty_unit_col=''qtyUnitCode'', netwgt_col=''netWgt'', cif_value_col=''cifvalue'',
+    fob_value_col=''fobvalue'', classification_col=''classificationCode'', dist_iso_o_col=''iso_o'', dist_iso_d_col=''iso_d'',
+    distance_column=''distw'', contig_col=''contig'', geo_iso_col=''iso3'', landlocked_col=''landlocked''), tonne_conversion_factors={8:
+    0.001, 21: 1.0}, min_mirror_flows=10, max_conversion_std=2.5, prefer_netwgt=True, cook_factor=4.0, min_sigma_ratio=0.1,
+    cif_share_threshold=0.5, regime_granularity=''country_year'', fas_countries=(''CAN'',), excluded_pairs=((''BEL'',
+    ''LUX''),), period_start=None, period_end=None, apply_nes=True, world_partner_code=0, nes_partner_codes=(899,),
+    nes_skip_codes=(490,), primary_keys=(''exporter'', ''importer'', ''product'', ''year'')), apply_nes: ''Optional[bool]''
+    = None, period_start: ''Optional[int]'' = None, period_end: ''Optional[int]'' = None, tracker: ''RunTracker''
+    = <tradestat.tracking.NullTracker object at 0x…>, log_artifacts: ''bool'' = True, memory_probe: ''Optional[Callable[[],
+    float]]'' = None) -> ''Tuple[BaciReport, pd.DataFrame]'''
+  justification: '2. Chemins d''import : la classe de l''objet nul `NULL_TRACKER` (valeur par défaut du traqueur)
+    passe du module `tradestat.tracking.base` au module `tradestat.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.trade.processing.baci/run_baci/signature
+  before: '(df_comtrade: ''pd.DataFrame'', df_dist: ''pd.DataFrame'', df_geo: ''pd.DataFrame'', *, config: ''BaciConfig''
+    = BaciConfig(schema=ComtradeSchema(flow_col=''flowCode'', import_code=''M'', export_code=''X'', reporter_iso_col=''reporterISO'',
+    partner_iso_col=''partnerISO'', partner_code_col=''partnerCode'', product_col=''cmdCode'', period_col=''period'',
+    value_col=''primaryValue'', qty_col=''qty'', qty_unit_col=''qtyUnitCode'', netwgt_col=''netWgt'', cif_value_col=''cifvalue'',
+    fob_value_col=''fobvalue'', classification_col=''classificationCode'', dist_iso_o_col=''iso_o'', dist_iso_d_col=''iso_d'',
+    distance_column=''distw'', contig_col=''contig'', geo_iso_col=''iso3'', landlocked_col=''landlocked''), tonne_conversion_factors={8:
+    0.001, 21: 1.0}, min_mirror_flows=10, max_conversion_std=2.5, prefer_netwgt=True, cook_factor=4.0, min_sigma_ratio=0.1,
+    cif_share_threshold=0.5, regime_granularity=''country_year'', fas_countries=(''CAN'',), excluded_pairs=((''BEL'',
+    ''LUX''),), period_start=None, period_end=None, apply_nes=True, world_partner_code=0, nes_partner_codes=(899,),
+    nes_skip_codes=(490,), primary_keys=(''exporter'', ''importer'', ''product'', ''year'')), apply_nes: ''Optional[bool]''
+    = None, period_start: ''Optional[int]'' = None, period_end: ''Optional[int]'' = None, tracker: ''RunTracker''
+    = <tradestat.tracking.base.NullTracker object at 0x…>, log_artifacts: ''bool'' = True) -> ''Tuple[pd.DataFrame,
+    BaciReport]'''
+  after: '(df_comtrade: ''pd.DataFrame'', df_dist: ''pd.DataFrame'', df_geo: ''pd.DataFrame'', *, config: ''BaciConfig''
+    = BaciConfig(schema=ComtradeSchema(flow_col=''flowCode'', import_code=''M'', export_code=''X'', reporter_iso_col=''reporterISO'',
+    partner_iso_col=''partnerISO'', partner_code_col=''partnerCode'', product_col=''cmdCode'', period_col=''period'',
+    value_col=''primaryValue'', qty_col=''qty'', qty_unit_col=''qtyUnitCode'', netwgt_col=''netWgt'', cif_value_col=''cifvalue'',
+    fob_value_col=''fobvalue'', classification_col=''classificationCode'', dist_iso_o_col=''iso_o'', dist_iso_d_col=''iso_d'',
+    distance_column=''distw'', contig_col=''contig'', geo_iso_col=''iso3'', landlocked_col=''landlocked''), tonne_conversion_factors={8:
+    0.001, 21: 1.0}, min_mirror_flows=10, max_conversion_std=2.5, prefer_netwgt=True, cook_factor=4.0, min_sigma_ratio=0.1,
+    cif_share_threshold=0.5, regime_granularity=''country_year'', fas_countries=(''CAN'',), excluded_pairs=((''BEL'',
+    ''LUX''),), period_start=None, period_end=None, apply_nes=True, world_partner_code=0, nes_partner_codes=(899,),
+    nes_skip_codes=(490,), primary_keys=(''exporter'', ''importer'', ''product'', ''year'')), apply_nes: ''Optional[bool]''
+    = None, period_start: ''Optional[int]'' = None, period_end: ''Optional[int]'' = None, tracker: ''RunTracker''
+    = <tradestat.tracking.NullTracker object at 0x…>, log_artifacts: ''bool'' = True) -> ''Tuple[pd.DataFrame, BaciReport]'''
+  justification: '2. Chemins d''import : la classe de l''objet nul `NULL_TRACKER` (valeur par défaut du traqueur)
+    passe du module `tradestat.tracking.base` au module `tradestat.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.trade.processing.baci/run_baci_passes/signature
+  before: '(io: ''BaciPassIO'', df_dist: ''pd.DataFrame'', df_geo: ''pd.DataFrame'', *, config: ''BaciConfig'' =
+    BaciConfig(schema=ComtradeSchema(flow_col=''flowCode'', import_code=''M'', export_code=''X'', reporter_iso_col=''reporterISO'',
+    partner_iso_col=''partnerISO'', partner_code_col=''partnerCode'', product_col=''cmdCode'', period_col=''period'',
+    value_col=''primaryValue'', qty_col=''qty'', qty_unit_col=''qtyUnitCode'', netwgt_col=''netWgt'', cif_value_col=''cifvalue'',
+    fob_value_col=''fobvalue'', classification_col=''classificationCode'', dist_iso_o_col=''iso_o'', dist_iso_d_col=''iso_d'',
+    distance_column=''distw'', contig_col=''contig'', geo_iso_col=''iso3'', landlocked_col=''landlocked''), tonne_conversion_factors={8:
+    0.001, 21: 1.0}, min_mirror_flows=10, max_conversion_std=2.5, prefer_netwgt=True, cook_factor=4.0, min_sigma_ratio=0.1,
+    cif_share_threshold=0.5, regime_granularity=''country_year'', fas_countries=(''CAN'',), excluded_pairs=((''BEL'',
+    ''LUX''),), period_start=None, period_end=None, apply_nes=True, world_partner_code=0, nes_partner_codes=(899,),
+    nes_skip_codes=(490,), primary_keys=(''exporter'', ''importer'', ''product'', ''year'')), apply_nes: ''Optional[bool]''
+    = None, period_start: ''Optional[int]'' = None, period_end: ''Optional[int]'' = None, tracker: ''RunTracker''
+    = <tradestat.tracking.base.NullTracker object at 0x…>, log_artifacts: ''bool'' = True, memory_probe: ''Optional[Callable[[],
+    float]]'' = None) -> ''Tuple[BaciReport, pd.DataFrame]'''
+  after: '(io: ''BaciPassIO'', df_dist: ''pd.DataFrame'', df_geo: ''pd.DataFrame'', *, config: ''BaciConfig'' =
+    BaciConfig(schema=ComtradeSchema(flow_col=''flowCode'', import_code=''M'', export_code=''X'', reporter_iso_col=''reporterISO'',
+    partner_iso_col=''partnerISO'', partner_code_col=''partnerCode'', product_col=''cmdCode'', period_col=''period'',
+    value_col=''primaryValue'', qty_col=''qty'', qty_unit_col=''qtyUnitCode'', netwgt_col=''netWgt'', cif_value_col=''cifvalue'',
+    fob_value_col=''fobvalue'', classification_col=''classificationCode'', dist_iso_o_col=''iso_o'', dist_iso_d_col=''iso_d'',
+    distance_column=''distw'', contig_col=''contig'', geo_iso_col=''iso3'', landlocked_col=''landlocked''), tonne_conversion_factors={8:
+    0.001, 21: 1.0}, min_mirror_flows=10, max_conversion_std=2.5, prefer_netwgt=True, cook_factor=4.0, min_sigma_ratio=0.1,
+    cif_share_threshold=0.5, regime_granularity=''country_year'', fas_countries=(''CAN'',), excluded_pairs=((''BEL'',
+    ''LUX''),), period_start=None, period_end=None, apply_nes=True, world_partner_code=0, nes_partner_codes=(899,),
+    nes_skip_codes=(490,), primary_keys=(''exporter'', ''importer'', ''product'', ''year'')), apply_nes: ''Optional[bool]''
+    = None, period_start: ''Optional[int]'' = None, period_end: ''Optional[int]'' = None, tracker: ''RunTracker''
+    = <tradestat.tracking.NullTracker object at 0x…>, log_artifacts: ''bool'' = True, memory_probe: ''Optional[Callable[[],
+    float]]'' = None) -> ''Tuple[BaciReport, pd.DataFrame]'''
+  justification: '2. Chemins d''import : la classe de l''objet nul `NULL_TRACKER` (valeur par défaut du traqueur)
+    passe du module `tradestat.tracking.base` au module `tradestat.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.trade.vulnerabilities/compute_network_vintage/signature
+  before: '(source_conn: ''duckdb.DuckDBPyConnection'', *, source_catalog_alias: ''str'', source_schema: ''str'',
+    classification: ''str'', result_schema: ''str'', metrics: ''Optional[Sequence[NetworkVulnerabilityMetric]]''
+    = None, config: ''NetworkVulnerabilityConfig'' = NetworkVulnerabilityConfig(key_columns=(''classification'',
+    ''product'', ''year''), classification_col=''classification'', exporter_col=''exporter'', importer_col=''importer'',
+    value_col=''reconciled_value'', product_col=''product'', period_col=''year'', flow_col=''flow'', import_flow=1,
+    export_flow=2, reporter_col=''exporter'', partner_col=''importer'', centrality_risk_threshold=2.5, high_score_threshold=0.5,
+    unit_score_threshold=1.0, shares_tolerance=1e-09, min_graph_nodes=3, spof_rank_keys=(''classification'', ''year''),
+    spof_n_quantiles=10, drift_relative_change=0.1, psi_n_bins=10, metric_alert_thresholds=((''CENTRALITY_RISK'',
+    2.5), (''CLUSTERING_W'', 0.5), (''DIAMETER'', 4.0), (''WORLD_HHI'', 0.5), (''SPOF'', 0.9), (''SPOF_DECILE'',
+    9.0)), ranking_metric=''SPOF'', artifact_top_n=50, artifact_max_rows=10000), flows: ''Sequence[str]'' = (''import'',),
+    flow_codes: ''Optional[Mapping[str, int]]'' = None, backend: ''str'' = ''pandas'', tracker: ''RunTracker'' =
+    <tradestat.tracking.base.NullTracker object at 0x…>, log_artifacts: ''bool'' = True, df_previous: ''Optional[nw.DataFrame]''
+    = None, annotate: ''Optional[Callable[[nw.DataFrame], nw.DataFrame]]'' = None) -> ''Tuple[nw.DataFrame, NetworkVulnerabilityReport]'''
+  after: '(source_conn: ''duckdb.DuckDBPyConnection'', *, source_catalog_alias: ''str'', source_schema: ''str'',
+    classification: ''str'', result_schema: ''str'', metrics: ''Optional[Sequence[NetworkVulnerabilityMetric]]''
+    = None, config: ''NetworkVulnerabilityConfig'' = NetworkVulnerabilityConfig(key_columns=(''classification'',
+    ''product'', ''year''), classification_col=''classification'', exporter_col=''exporter'', importer_col=''importer'',
+    value_col=''reconciled_value'', product_col=''product'', period_col=''year'', flow_col=''flow'', import_flow=1,
+    export_flow=2, reporter_col=''exporter'', partner_col=''importer'', centrality_risk_threshold=2.5, high_score_threshold=0.5,
+    unit_score_threshold=1.0, shares_tolerance=1e-09, min_graph_nodes=3, spof_rank_keys=(''classification'', ''year''),
+    spof_n_quantiles=10, drift_relative_change=0.1, psi_n_bins=10, metric_alert_thresholds=((''CENTRALITY_RISK'',
+    2.5), (''CLUSTERING_W'', 0.5), (''DIAMETER'', 4.0), (''WORLD_HHI'', 0.5), (''SPOF'', 0.9), (''SPOF_DECILE'',
+    9.0)), ranking_metric=''SPOF'', artifact_top_n=50, artifact_max_rows=10000), flows: ''Sequence[str]'' = (''import'',),
+    flow_codes: ''Optional[Mapping[str, int]]'' = None, backend: ''str'' = ''pandas'', tracker: ''RunTracker'' =
+    <tradestat.tracking.NullTracker object at 0x…>, log_artifacts: ''bool'' = True, df_previous: ''Optional[nw.DataFrame]''
+    = None, annotate: ''Optional[Callable[[nw.DataFrame], nw.DataFrame]]'' = None) -> ''Tuple[nw.DataFrame, NetworkVulnerabilityReport]'''
+  justification: '2. Chemins d''import : la classe de l''objet nul `NULL_TRACKER` (valeur par défaut du traqueur)
+    passe du module `tradestat.tracking.base` au module `tradestat.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.trade.vulnerabilities/run_network_vulnerabilities/signature
+  before: '(source_conn: ''duckdb.DuckDBPyConnection'', *, source_catalog_alias: ''str'', source_schema: ''str'',
+    classification: ''str'', result_schema: ''str'', result_conn: ''Optional[duckdb.DuckDBPyConnection]'' = None,
+    result_catalog_alias: ''Optional[str]'' = None, metrics: ''Optional[Sequence[NetworkVulnerabilityMetric]]''
+    = None, config: ''NetworkVulnerabilityConfig'' = NetworkVulnerabilityConfig(key_columns=(''classification'',
+    ''product'', ''year''), classification_col=''classification'', exporter_col=''exporter'', importer_col=''importer'',
+    value_col=''reconciled_value'', product_col=''product'', period_col=''year'', flow_col=''flow'', import_flow=1,
+    export_flow=2, reporter_col=''exporter'', partner_col=''importer'', centrality_risk_threshold=2.5, high_score_threshold=0.5,
+    unit_score_threshold=1.0, shares_tolerance=1e-09, min_graph_nodes=3, spof_rank_keys=(''classification'', ''year''),
+    spof_n_quantiles=10, drift_relative_change=0.1, psi_n_bins=10, metric_alert_thresholds=((''CENTRALITY_RISK'',
+    2.5), (''CLUSTERING_W'', 0.5), (''DIAMETER'', 4.0), (''WORLD_HHI'', 0.5), (''SPOF'', 0.9), (''SPOF_DECILE'',
+    9.0)), ranking_metric=''SPOF'', artifact_top_n=50, artifact_max_rows=10000), flows: ''Sequence[str]'' = (''import'',),
+    flow_codes: ''Optional[Mapping[str, int]]'' = None, backend: ''str'' = ''pandas'', tracker: ''RunTracker'' =
+    <tradestat.tracking.base.NullTracker object at 0x…>, log_artifacts: ''bool'' = True, df_previous: ''Optional[nw.DataFrame]''
+    = None, write_options: ''Optional[Mapping[str, Any]]'' = None, writer: ''Optional[TableWriter]'' = None, annotate:
+    ''Optional[Callable[[nw.DataFrame], nw.DataFrame]]'' = None) -> ''NetworkVulnerabilityReport'''
+  after: '(source_conn: ''duckdb.DuckDBPyConnection'', *, source_catalog_alias: ''str'', source_schema: ''str'',
+    classification: ''str'', result_schema: ''str'', result_conn: ''Optional[duckdb.DuckDBPyConnection]'' = None,
+    result_catalog_alias: ''Optional[str]'' = None, metrics: ''Optional[Sequence[NetworkVulnerabilityMetric]]''
+    = None, config: ''NetworkVulnerabilityConfig'' = NetworkVulnerabilityConfig(key_columns=(''classification'',
+    ''product'', ''year''), classification_col=''classification'', exporter_col=''exporter'', importer_col=''importer'',
+    value_col=''reconciled_value'', product_col=''product'', period_col=''year'', flow_col=''flow'', import_flow=1,
+    export_flow=2, reporter_col=''exporter'', partner_col=''importer'', centrality_risk_threshold=2.5, high_score_threshold=0.5,
+    unit_score_threshold=1.0, shares_tolerance=1e-09, min_graph_nodes=3, spof_rank_keys=(''classification'', ''year''),
+    spof_n_quantiles=10, drift_relative_change=0.1, psi_n_bins=10, metric_alert_thresholds=((''CENTRALITY_RISK'',
+    2.5), (''CLUSTERING_W'', 0.5), (''DIAMETER'', 4.0), (''WORLD_HHI'', 0.5), (''SPOF'', 0.9), (''SPOF_DECILE'',
+    9.0)), ranking_metric=''SPOF'', artifact_top_n=50, artifact_max_rows=10000), flows: ''Sequence[str]'' = (''import'',),
+    flow_codes: ''Optional[Mapping[str, int]]'' = None, backend: ''str'' = ''pandas'', tracker: ''RunTracker'' =
+    <tradestat.tracking.NullTracker object at 0x…>, log_artifacts: ''bool'' = True, df_previous: ''Optional[nw.DataFrame]''
+    = None, write_options: ''Optional[Mapping[str, Any]]'' = None, writer: ''Optional[TableWriter]'' = None, annotate:
+    ''Optional[Callable[[nw.DataFrame], nw.DataFrame]]'' = None) -> ''NetworkVulnerabilityReport'''
+  justification: '2. Chemins d''import : la classe de l''objet nul `NULL_TRACKER` (valeur par défaut du traqueur)
+    passe du module `tradestat.tracking.base` au module `tradestat.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.trade.vulnerabilities/run_vulnerabilities/signature
+  before: '(source_conn: ''duckdb.DuckDBPyConnection'', *, source_catalog_alias: ''str'', source_schema: ''str'',
+    result_schema: ''str'', result_conn: ''Optional[duckdb.DuckDBPyConnection]'' = None, result_catalog_alias: ''Optional[str]''
+    = None, reporters_products: ''Optional[Collection[Tuple[str, str]]]'' = None, metrics: ''Optional[Sequence[VulnerabilityMetric]]''
+    = None, config: ''VulnerabilityConfig'' = VulnerabilityConfig(key_columns=(''freq'', ''reporter'', ''product'',
+    ''flow'', ''indicators'', ''TIME_PERIOD''), partner_col=''partner'', value_col=''OBS_VALUE'', flow_col=''flow'',
+    world_code=''WORLD'', extra_eu_code=''EXT_EU'', import_flow=1, export_flow=2, aggregate_codes=(''WORLD'', ''QW''),
+    exclude_underscore_partners=True, reporter_col=''reporter'', product_col=''product'', period_col=''TIME_PERIOD'',
+    high_score_threshold=0.5, unit_score_threshold=1.0, shares_lower_bound=0.9, shares_tolerance=1e-09, drift_relative_change=0.1,
+    psi_n_bins=10, metric_alert_thresholds=((''HHI'', 0.5), (''CDI2'', 0.5), (''CDI3'', 1.0)), ranking_metric=None,
+    artifact_top_n=50, artifact_max_rows=10000), flows: ''Sequence[str]'' = (''import'',), flow_codes: ''Optional[Mapping[str,
+    int]]'' = None, backend: ''str'' = ''pandas'', tracker: ''RunTracker'' = <tradestat.tracking.base.NullTracker
+    object at 0x…>, log_artifacts: ''bool'' = True, df_previous: ''Optional[nw.DataFrame]'' = None, write_options:
+    ''Optional[Mapping[str, Any]]'' = None, writer: ''Optional[TableWriter]'' = None) -> ''VulnerabilityReport'''
+  after: '(source_conn: ''duckdb.DuckDBPyConnection'', *, source_catalog_alias: ''str'', source_schema: ''str'',
+    result_schema: ''str'', result_conn: ''Optional[duckdb.DuckDBPyConnection]'' = None, result_catalog_alias: ''Optional[str]''
+    = None, reporters_products: ''Optional[Collection[Tuple[str, str]]]'' = None, metrics: ''Optional[Sequence[VulnerabilityMetric]]''
+    = None, config: ''VulnerabilityConfig'' = VulnerabilityConfig(key_columns=(''freq'', ''reporter'', ''product'',
+    ''flow'', ''indicators'', ''TIME_PERIOD''), partner_col=''partner'', value_col=''OBS_VALUE'', flow_col=''flow'',
+    world_code=''WORLD'', extra_eu_code=''EXT_EU'', import_flow=1, export_flow=2, aggregate_codes=(''WORLD'', ''QW''),
+    exclude_underscore_partners=True, reporter_col=''reporter'', product_col=''product'', period_col=''TIME_PERIOD'',
+    high_score_threshold=0.5, unit_score_threshold=1.0, shares_lower_bound=0.9, shares_tolerance=1e-09, drift_relative_change=0.1,
+    psi_n_bins=10, metric_alert_thresholds=((''HHI'', 0.5), (''CDI2'', 0.5), (''CDI3'', 1.0)), ranking_metric=None,
+    artifact_top_n=50, artifact_max_rows=10000), flows: ''Sequence[str]'' = (''import'',), flow_codes: ''Optional[Mapping[str,
+    int]]'' = None, backend: ''str'' = ''pandas'', tracker: ''RunTracker'' = <tradestat.tracking.NullTracker object
+    at 0x…>, log_artifacts: ''bool'' = True, df_previous: ''Optional[nw.DataFrame]'' = None, write_options: ''Optional[Mapping[str,
+    Any]]'' = None, writer: ''Optional[TableWriter]'' = None) -> ''VulnerabilityReport'''
+  justification: '2. Chemins d''import : la classe de l''objet nul `NULL_TRACKER` (valeur par défaut du traqueur)
+    passe du module `tradestat.tracking.base` au module `tradestat.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.trade.vulnerabilities.runner/compute_network_vintage/signature
+  before: '(source_conn: ''duckdb.DuckDBPyConnection'', *, source_catalog_alias: ''str'', source_schema: ''str'',
+    classification: ''str'', result_schema: ''str'', metrics: ''Optional[Sequence[NetworkVulnerabilityMetric]]''
+    = None, config: ''NetworkVulnerabilityConfig'' = NetworkVulnerabilityConfig(key_columns=(''classification'',
+    ''product'', ''year''), classification_col=''classification'', exporter_col=''exporter'', importer_col=''importer'',
+    value_col=''reconciled_value'', product_col=''product'', period_col=''year'', flow_col=''flow'', import_flow=1,
+    export_flow=2, reporter_col=''exporter'', partner_col=''importer'', centrality_risk_threshold=2.5, high_score_threshold=0.5,
+    unit_score_threshold=1.0, shares_tolerance=1e-09, min_graph_nodes=3, spof_rank_keys=(''classification'', ''year''),
+    spof_n_quantiles=10, drift_relative_change=0.1, psi_n_bins=10, metric_alert_thresholds=((''CENTRALITY_RISK'',
+    2.5), (''CLUSTERING_W'', 0.5), (''DIAMETER'', 4.0), (''WORLD_HHI'', 0.5), (''SPOF'', 0.9), (''SPOF_DECILE'',
+    9.0)), ranking_metric=''SPOF'', artifact_top_n=50, artifact_max_rows=10000), flows: ''Sequence[str]'' = (''import'',),
+    flow_codes: ''Optional[Mapping[str, int]]'' = None, backend: ''str'' = ''pandas'', tracker: ''RunTracker'' =
+    <tradestat.tracking.base.NullTracker object at 0x…>, log_artifacts: ''bool'' = True, df_previous: ''Optional[nw.DataFrame]''
+    = None, annotate: ''Optional[Callable[[nw.DataFrame], nw.DataFrame]]'' = None) -> ''Tuple[nw.DataFrame, NetworkVulnerabilityReport]'''
+  after: '(source_conn: ''duckdb.DuckDBPyConnection'', *, source_catalog_alias: ''str'', source_schema: ''str'',
+    classification: ''str'', result_schema: ''str'', metrics: ''Optional[Sequence[NetworkVulnerabilityMetric]]''
+    = None, config: ''NetworkVulnerabilityConfig'' = NetworkVulnerabilityConfig(key_columns=(''classification'',
+    ''product'', ''year''), classification_col=''classification'', exporter_col=''exporter'', importer_col=''importer'',
+    value_col=''reconciled_value'', product_col=''product'', period_col=''year'', flow_col=''flow'', import_flow=1,
+    export_flow=2, reporter_col=''exporter'', partner_col=''importer'', centrality_risk_threshold=2.5, high_score_threshold=0.5,
+    unit_score_threshold=1.0, shares_tolerance=1e-09, min_graph_nodes=3, spof_rank_keys=(''classification'', ''year''),
+    spof_n_quantiles=10, drift_relative_change=0.1, psi_n_bins=10, metric_alert_thresholds=((''CENTRALITY_RISK'',
+    2.5), (''CLUSTERING_W'', 0.5), (''DIAMETER'', 4.0), (''WORLD_HHI'', 0.5), (''SPOF'', 0.9), (''SPOF_DECILE'',
+    9.0)), ranking_metric=''SPOF'', artifact_top_n=50, artifact_max_rows=10000), flows: ''Sequence[str]'' = (''import'',),
+    flow_codes: ''Optional[Mapping[str, int]]'' = None, backend: ''str'' = ''pandas'', tracker: ''RunTracker'' =
+    <tradestat.tracking.NullTracker object at 0x…>, log_artifacts: ''bool'' = True, df_previous: ''Optional[nw.DataFrame]''
+    = None, annotate: ''Optional[Callable[[nw.DataFrame], nw.DataFrame]]'' = None) -> ''Tuple[nw.DataFrame, NetworkVulnerabilityReport]'''
+  justification: '2. Chemins d''import : la classe de l''objet nul `NULL_TRACKER` (valeur par défaut du traqueur)
+    passe du module `tradestat.tracking.base` au module `tradestat.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.trade.vulnerabilities.runner/run_network_vulnerabilities/signature
+  before: '(source_conn: ''duckdb.DuckDBPyConnection'', *, source_catalog_alias: ''str'', source_schema: ''str'',
+    classification: ''str'', result_schema: ''str'', result_conn: ''Optional[duckdb.DuckDBPyConnection]'' = None,
+    result_catalog_alias: ''Optional[str]'' = None, metrics: ''Optional[Sequence[NetworkVulnerabilityMetric]]''
+    = None, config: ''NetworkVulnerabilityConfig'' = NetworkVulnerabilityConfig(key_columns=(''classification'',
+    ''product'', ''year''), classification_col=''classification'', exporter_col=''exporter'', importer_col=''importer'',
+    value_col=''reconciled_value'', product_col=''product'', period_col=''year'', flow_col=''flow'', import_flow=1,
+    export_flow=2, reporter_col=''exporter'', partner_col=''importer'', centrality_risk_threshold=2.5, high_score_threshold=0.5,
+    unit_score_threshold=1.0, shares_tolerance=1e-09, min_graph_nodes=3, spof_rank_keys=(''classification'', ''year''),
+    spof_n_quantiles=10, drift_relative_change=0.1, psi_n_bins=10, metric_alert_thresholds=((''CENTRALITY_RISK'',
+    2.5), (''CLUSTERING_W'', 0.5), (''DIAMETER'', 4.0), (''WORLD_HHI'', 0.5), (''SPOF'', 0.9), (''SPOF_DECILE'',
+    9.0)), ranking_metric=''SPOF'', artifact_top_n=50, artifact_max_rows=10000), flows: ''Sequence[str]'' = (''import'',),
+    flow_codes: ''Optional[Mapping[str, int]]'' = None, backend: ''str'' = ''pandas'', tracker: ''RunTracker'' =
+    <tradestat.tracking.base.NullTracker object at 0x…>, log_artifacts: ''bool'' = True, df_previous: ''Optional[nw.DataFrame]''
+    = None, write_options: ''Optional[Mapping[str, Any]]'' = None, writer: ''Optional[TableWriter]'' = None, annotate:
+    ''Optional[Callable[[nw.DataFrame], nw.DataFrame]]'' = None) -> ''NetworkVulnerabilityReport'''
+  after: '(source_conn: ''duckdb.DuckDBPyConnection'', *, source_catalog_alias: ''str'', source_schema: ''str'',
+    classification: ''str'', result_schema: ''str'', result_conn: ''Optional[duckdb.DuckDBPyConnection]'' = None,
+    result_catalog_alias: ''Optional[str]'' = None, metrics: ''Optional[Sequence[NetworkVulnerabilityMetric]]''
+    = None, config: ''NetworkVulnerabilityConfig'' = NetworkVulnerabilityConfig(key_columns=(''classification'',
+    ''product'', ''year''), classification_col=''classification'', exporter_col=''exporter'', importer_col=''importer'',
+    value_col=''reconciled_value'', product_col=''product'', period_col=''year'', flow_col=''flow'', import_flow=1,
+    export_flow=2, reporter_col=''exporter'', partner_col=''importer'', centrality_risk_threshold=2.5, high_score_threshold=0.5,
+    unit_score_threshold=1.0, shares_tolerance=1e-09, min_graph_nodes=3, spof_rank_keys=(''classification'', ''year''),
+    spof_n_quantiles=10, drift_relative_change=0.1, psi_n_bins=10, metric_alert_thresholds=((''CENTRALITY_RISK'',
+    2.5), (''CLUSTERING_W'', 0.5), (''DIAMETER'', 4.0), (''WORLD_HHI'', 0.5), (''SPOF'', 0.9), (''SPOF_DECILE'',
+    9.0)), ranking_metric=''SPOF'', artifact_top_n=50, artifact_max_rows=10000), flows: ''Sequence[str]'' = (''import'',),
+    flow_codes: ''Optional[Mapping[str, int]]'' = None, backend: ''str'' = ''pandas'', tracker: ''RunTracker'' =
+    <tradestat.tracking.NullTracker object at 0x…>, log_artifacts: ''bool'' = True, df_previous: ''Optional[nw.DataFrame]''
+    = None, write_options: ''Optional[Mapping[str, Any]]'' = None, writer: ''Optional[TableWriter]'' = None, annotate:
+    ''Optional[Callable[[nw.DataFrame], nw.DataFrame]]'' = None) -> ''NetworkVulnerabilityReport'''
+  justification: '2. Chemins d''import : la classe de l''objet nul `NULL_TRACKER` (valeur par défaut du traqueur)
+    passe du module `tradestat.tracking.base` au module `tradestat.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.trade.vulnerabilities.runner/run_vulnerabilities/signature
+  before: '(source_conn: ''duckdb.DuckDBPyConnection'', *, source_catalog_alias: ''str'', source_schema: ''str'',
+    result_schema: ''str'', result_conn: ''Optional[duckdb.DuckDBPyConnection]'' = None, result_catalog_alias: ''Optional[str]''
+    = None, reporters_products: ''Optional[Collection[Tuple[str, str]]]'' = None, metrics: ''Optional[Sequence[VulnerabilityMetric]]''
+    = None, config: ''VulnerabilityConfig'' = VulnerabilityConfig(key_columns=(''freq'', ''reporter'', ''product'',
+    ''flow'', ''indicators'', ''TIME_PERIOD''), partner_col=''partner'', value_col=''OBS_VALUE'', flow_col=''flow'',
+    world_code=''WORLD'', extra_eu_code=''EXT_EU'', import_flow=1, export_flow=2, aggregate_codes=(''WORLD'', ''QW''),
+    exclude_underscore_partners=True, reporter_col=''reporter'', product_col=''product'', period_col=''TIME_PERIOD'',
+    high_score_threshold=0.5, unit_score_threshold=1.0, shares_lower_bound=0.9, shares_tolerance=1e-09, drift_relative_change=0.1,
+    psi_n_bins=10, metric_alert_thresholds=((''HHI'', 0.5), (''CDI2'', 0.5), (''CDI3'', 1.0)), ranking_metric=None,
+    artifact_top_n=50, artifact_max_rows=10000), flows: ''Sequence[str]'' = (''import'',), flow_codes: ''Optional[Mapping[str,
+    int]]'' = None, backend: ''str'' = ''pandas'', tracker: ''RunTracker'' = <tradestat.tracking.base.NullTracker
+    object at 0x…>, log_artifacts: ''bool'' = True, df_previous: ''Optional[nw.DataFrame]'' = None, write_options:
+    ''Optional[Mapping[str, Any]]'' = None, writer: ''Optional[TableWriter]'' = None) -> ''VulnerabilityReport'''
+  after: '(source_conn: ''duckdb.DuckDBPyConnection'', *, source_catalog_alias: ''str'', source_schema: ''str'',
+    result_schema: ''str'', result_conn: ''Optional[duckdb.DuckDBPyConnection]'' = None, result_catalog_alias: ''Optional[str]''
+    = None, reporters_products: ''Optional[Collection[Tuple[str, str]]]'' = None, metrics: ''Optional[Sequence[VulnerabilityMetric]]''
+    = None, config: ''VulnerabilityConfig'' = VulnerabilityConfig(key_columns=(''freq'', ''reporter'', ''product'',
+    ''flow'', ''indicators'', ''TIME_PERIOD''), partner_col=''partner'', value_col=''OBS_VALUE'', flow_col=''flow'',
+    world_code=''WORLD'', extra_eu_code=''EXT_EU'', import_flow=1, export_flow=2, aggregate_codes=(''WORLD'', ''QW''),
+    exclude_underscore_partners=True, reporter_col=''reporter'', product_col=''product'', period_col=''TIME_PERIOD'',
+    high_score_threshold=0.5, unit_score_threshold=1.0, shares_lower_bound=0.9, shares_tolerance=1e-09, drift_relative_change=0.1,
+    psi_n_bins=10, metric_alert_thresholds=((''HHI'', 0.5), (''CDI2'', 0.5), (''CDI3'', 1.0)), ranking_metric=None,
+    artifact_top_n=50, artifact_max_rows=10000), flows: ''Sequence[str]'' = (''import'',), flow_codes: ''Optional[Mapping[str,
+    int]]'' = None, backend: ''str'' = ''pandas'', tracker: ''RunTracker'' = <tradestat.tracking.NullTracker object
+    at 0x…>, log_artifacts: ''bool'' = True, df_previous: ''Optional[nw.DataFrame]'' = None, write_options: ''Optional[Mapping[str,
+    Any]]'' = None, writer: ''Optional[TableWriter]'' = None) -> ''VulnerabilityReport'''
+  justification: '2. Chemins d''import : la classe de l''objet nul `NULL_TRACKER` (valeur par défaut du traqueur)
+    passe du module `tradestat.tracking.base` au module `tradestat.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: api-tradestat.json
+  path: /tradestat.trade.vulnerabilities.runner/run_vulnerabilities_on_frame/signature
+  before: '(source_pdf: ''pd.DataFrame'', *, result_conn: ''duckdb.DuckDBPyConnection'', result_catalog_alias: ''str'',
+    result_schema: ''str'', metrics: ''Optional[Sequence[VulnerabilityMetric]]'' = None, config: ''VulnerabilityConfig''
+    = VulnerabilityConfig(key_columns=(''freq'', ''reporter'', ''product'', ''flow'', ''indicators'', ''TIME_PERIOD''),
+    partner_col=''partner'', value_col=''OBS_VALUE'', flow_col=''flow'', world_code=''WORLD'', extra_eu_code=''EXT_EU'',
+    import_flow=1, export_flow=2, aggregate_codes=(''WORLD'', ''QW''), exclude_underscore_partners=True, reporter_col=''reporter'',
+    product_col=''product'', period_col=''TIME_PERIOD'', high_score_threshold=0.5, unit_score_threshold=1.0, shares_lower_bound=0.9,
+    shares_tolerance=1e-09, drift_relative_change=0.1, psi_n_bins=10, metric_alert_thresholds=((''HHI'', 0.5), (''CDI2'',
+    0.5), (''CDI3'', 1.0)), ranking_metric=None, artifact_top_n=50, artifact_max_rows=10000), flows: ''Sequence[str]''
+    = (''import'',), flow_codes: ''Optional[Mapping[str, int]]'' = None, backend: ''str'' = ''pandas'', tracker:
+    ''RunTracker'' = <tradestat.tracking.base.NullTracker object at 0x…>, log_artifacts: ''bool'' = True, df_previous:
+    ''Optional[nw.DataFrame]'' = None, write_options: ''Optional[Mapping[str, Any]]'' = None, writer: ''Optional[TableWriter]''
+    = None, annotate: ''Optional[Callable[[nw.DataFrame], nw.DataFrame]]'' = None, params: ''Optional[Mapping[str,
+    Any]]'' = None) -> ''VulnerabilityReport'''
+  after: '(source_pdf: ''pd.DataFrame'', *, result_conn: ''duckdb.DuckDBPyConnection'', result_catalog_alias: ''str'',
+    result_schema: ''str'', metrics: ''Optional[Sequence[VulnerabilityMetric]]'' = None, config: ''VulnerabilityConfig''
+    = VulnerabilityConfig(key_columns=(''freq'', ''reporter'', ''product'', ''flow'', ''indicators'', ''TIME_PERIOD''),
+    partner_col=''partner'', value_col=''OBS_VALUE'', flow_col=''flow'', world_code=''WORLD'', extra_eu_code=''EXT_EU'',
+    import_flow=1, export_flow=2, aggregate_codes=(''WORLD'', ''QW''), exclude_underscore_partners=True, reporter_col=''reporter'',
+    product_col=''product'', period_col=''TIME_PERIOD'', high_score_threshold=0.5, unit_score_threshold=1.0, shares_lower_bound=0.9,
+    shares_tolerance=1e-09, drift_relative_change=0.1, psi_n_bins=10, metric_alert_thresholds=((''HHI'', 0.5), (''CDI2'',
+    0.5), (''CDI3'', 1.0)), ranking_metric=None, artifact_top_n=50, artifact_max_rows=10000), flows: ''Sequence[str]''
+    = (''import'',), flow_codes: ''Optional[Mapping[str, int]]'' = None, backend: ''str'' = ''pandas'', tracker:
+    ''RunTracker'' = <tradestat.tracking.NullTracker object at 0x…>, log_artifacts: ''bool'' = True, df_previous:
+    ''Optional[nw.DataFrame]'' = None, write_options: ''Optional[Mapping[str, Any]]'' = None, writer: ''Optional[TableWriter]''
+    = None, annotate: ''Optional[Callable[[nw.DataFrame], nw.DataFrame]]'' = None, params: ''Optional[Mapping[str,
+    Any]]'' = None) -> ''VulnerabilityReport'''
+  justification: '2. Chemins d''import : la classe de l''objet nul `NULL_TRACKER` (valeur par défaut du traqueur)
+    passe du module `tradestat.tracking.base` au module `tradestat.tracking` ; signature et comportement inchangés.'
+  prompt: R-02
+- reference: fingerprints-*.json
+  path: /methodology_lock/CDI2/code_hash
+  before: 1edfda5ec5379727
+  after: 216327d165ba814d
+  justification: '5. code_hash du verrou de méthodologie : les sources de « CDI2 » sont désormais déclarées par
+    nom de module (`paquet.module[::Objet]`, résolu par importlib) et non plus par chemin de fichier. Leur arbre
+    syntaxique est inchangé (empreinte de chaque source identique), mais le libellé de chaque source entre dans
+    le condensat. Régénéré par `lock --accept` ; la revision ne change pas.'
+  prompt: R-02
+- reference: fingerprints-*.json
+  path: /methodology_lock/CDI3/code_hash
+  before: 9775fe8082dc1e55
+  after: cb1a652b2725327d
+  justification: '5. code_hash du verrou de méthodologie : les sources de « CDI3 » sont désormais déclarées par
+    nom de module (`paquet.module[::Objet]`, résolu par importlib) et non plus par chemin de fichier. Leur arbre
+    syntaxique est inchangé (empreinte de chaque source identique), mais le libellé de chaque source entre dans
+    le condensat. Régénéré par `lock --accept` ; la revision ne change pas.'
+  prompt: R-02
+- reference: fingerprints-*.json
+  path: /methodology_lock/CENTRALITY_RISK/code_hash
+  before: 62fe123a3f185e66
+  after: 97dd7a0af6ba7a88
+  justification: '5. code_hash du verrou de méthodologie : les sources de « CENTRALITY_RISK » sont désormais déclarées
+    par nom de module (`paquet.module[::Objet]`, résolu par importlib) et non plus par chemin de fichier. Leur arbre
+    syntaxique est inchangé (empreinte de chaque source identique), mais le libellé de chaque source entre dans
+    le condensat. Régénéré par `lock --accept` ; la revision ne change pas.'
+  prompt: R-02
+- reference: fingerprints-*.json
+  path: /methodology_lock/CLUSTERING_W/code_hash
+  before: 29cbd8c15f44b250
+  after: b7be49ac59cb759e
+  justification: '5. code_hash du verrou de méthodologie : les sources de « CLUSTERING_W » sont désormais déclarées
+    par nom de module (`paquet.module[::Objet]`, résolu par importlib) et non plus par chemin de fichier. Leur arbre
+    syntaxique est inchangé (empreinte de chaque source identique), mais le libellé de chaque source entre dans
+    le condensat. Régénéré par `lock --accept` ; la revision ne change pas.'
+  prompt: R-02
+- reference: fingerprints-*.json
+  path: /methodology_lock/DIAMETER/code_hash
+  before: c8498694a5d94360
+  after: 8d3a2cbbd33f726a
+  justification: '5. code_hash du verrou de méthodologie : les sources de « DIAMETER » sont désormais déclarées
+    par nom de module (`paquet.module[::Objet]`, résolu par importlib) et non plus par chemin de fichier. Leur arbre
+    syntaxique est inchangé (empreinte de chaque source identique), mais le libellé de chaque source entre dans
+    le condensat. Régénéré par `lock --accept` ; la revision ne change pas.'
+  prompt: R-02
+- reference: fingerprints-*.json
+  path: /methodology_lock/HHI/code_hash
+  before: 75b8e3d2fdc588c7
+  after: 349fe8d6126f029e
+  justification: '5. code_hash du verrou de méthodologie : les sources de « HHI » sont désormais déclarées par nom
+    de module (`paquet.module[::Objet]`, résolu par importlib) et non plus par chemin de fichier. Leur arbre syntaxique
+    est inchangé (empreinte de chaque source identique), mais le libellé de chaque source entre dans le condensat.
+    Régénéré par `lock --accept` ; la revision ne change pas.'
+  prompt: R-02
+- reference: fingerprints-*.json
+  path: /methodology_lock/SPOF/code_hash
+  before: de7597874ebe4d8a
+  after: 934e4a4296641e39
+  justification: '5. code_hash du verrou de méthodologie : les sources de « SPOF » sont désormais déclarées par
+    nom de module (`paquet.module[::Objet]`, résolu par importlib) et non plus par chemin de fichier. Leur arbre
+    syntaxique est inchangé (empreinte de chaque source identique), mais le libellé de chaque source entre dans
+    le condensat. Régénéré par `lock --accept` ; la revision ne change pas.'
+  prompt: R-02
+- reference: fingerprints-*.json
+  path: /methodology_lock/SPOF_DECILE/code_hash
+  before: 1729a123a796e44d
+  after: a4d76948106cef67
+  justification: '5. code_hash du verrou de méthodologie : les sources de « SPOF_DECILE » sont désormais déclarées
+    par nom de module (`paquet.module[::Objet]`, résolu par importlib) et non plus par chemin de fichier. Leur arbre
+    syntaxique est inchangé (empreinte de chaque source identique), mais le libellé de chaque source entre dans
+    le condensat. Régénéré par `lock --accept` ; la revision ne change pas.'
+  prompt: R-02
+- reference: fingerprints-*.json
+  path: /methodology_lock/WORLD_HHI/code_hash
+  before: f26212af4c25c55d
+  after: 7c22e906887b26df
+  justification: '5. code_hash du verrou de méthodologie : les sources de « WORLD_HHI » sont désormais déclarées
+    par nom de module (`paquet.module[::Objet]`, résolu par importlib) et non plus par chemin de fichier. Leur arbre
+    syntaxique est inchangé (empreinte de chaque source identique), mais le libellé de chaque source entre dans
+    le condensat. Régénéré par `lock --accept` ; la revision ne change pas.'
+  prompt: R-02
+- reference: fingerprints-*.json
+  path: /methodology_lock/baci/code_hash
+  before: 7d01d6b659c9ba75
+  after: 4d9f3c92889c0fd1
+  justification: '5. code_hash du verrou de méthodologie : les sources de « baci » sont désormais déclarées par
+    nom de module (`paquet.module[::Objet]`, résolu par importlib) et non plus par chemin de fichier. Leur arbre
+    syntaxique est inchangé (empreinte de chaque source identique), mais le libellé de chaque source entre dans
+    le condensat. Régénéré par `lock --accept` ; la revision ne change pas.'
+  prompt: R-02
+- reference: fingerprints-*.json
+  path: /methodology_lock/coherence/code_hash
+  before: 07cf9901f57e4dd3
+  after: 940c7df6b387c3c7
+  justification: '5. code_hash du verrou de méthodologie : les sources de « coherence » sont désormais déclarées
+    par nom de module (`paquet.module[::Objet]`, résolu par importlib) et non plus par chemin de fichier. Leur arbre
+    syntaxique est inchangé (empreinte de chaque source identique), mais le libellé de chaque source entre dans
+    le condensat. Régénéré par `lock --accept` ; la revision ne change pas.'
+  prompt: R-02
+- reference: fingerprints-*.json
+  path: /methodology_lock/concordance/code_hash
+  before: 56e601e182c04934
+  after: d1d22c303be5abf4
+  justification: '5. code_hash du verrou de méthodologie : les sources de « concordance » sont désormais déclarées
+    par nom de module (`paquet.module[::Objet]`, résolu par importlib) et non plus par chemin de fichier. Leur arbre
+    syntaxique est inchangé (empreinte de chaque source identique), mais le libellé de chaque source entre dans
+    le condensat. Régénéré par `lock --accept` ; la revision ne change pas.'
+  prompt: R-02
+- reference: fingerprints-*.json
+  path: /methodology_lock/synthesis/code_hash
+  before: c3ce2076e0c09404
+  after: 416cc2bee84ff540
+  justification: '5. code_hash du verrou de méthodologie : les sources de « synthesis » sont désormais déclarées
+    par nom de module (`paquet.module[::Objet]`, résolu par importlib) et non plus par chemin de fichier. Leur arbre
+    syntaxique est inchangé (empreinte de chaque source identique), mais le libellé de chaque source entre dans
+    le condensat. Régénéré par `lock --accept` ; la revision ne change pas.'
+  prompt: R-02

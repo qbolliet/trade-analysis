@@ -7,16 +7,19 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence
 # Modules de manipulation des données
 import pandas as pd
 # Modules du package
-from .report import Section, format_number
+from armature.tracking.report import Section, format_number
+from armature.tracking.sections import SectionsRegistry
 
-# Figures Plotly du rapport de run, par étape du pipeline (ARCH PS-31.4).
+# Figures Plotly du rapport de run, par étape du pipeline du commerce.
 #
 # Chaque étape expose deux fonctions :
 #   - ``key_figures_<étape>(metrics) -> list[str]`` : chiffres clés de la description ;
 #   - ``sections_<étape>(metrics, artifacts) -> list[Section]`` : sections du rapport HTML.
 # Elles ne lisent AUCUNE donnée : seulement les métriques et les tables d'artefacts que
 # l'étape a déjà produites. Plotly est importé paresseusement (extra « reports ») : sans
-# lui, les sections gardent leurs tables mais n'ont plus de figures.
+# lui, les sections gardent leurs tables mais n'ont plus de figures. Le registre
+# `SECTIONS`, en fin de module, associe chaque étape à ses deux fonctions : il est
+# transmis au moteur de rapport là où le rapport d'un run est construit.
 
 # Initialisation du logger
 logger = logging.getLogger(__name__)
@@ -1211,3 +1214,21 @@ def sections_maintenance(
         )
     timing = _timing_section(metrics)
     return sections + ([timing] if timing else [])
+
+
+# ──────────────────────────────────────────────────────────────────────
+# Registre des sections par étape
+# ──────────────────────────────────────────────────────────────────────
+
+# Chiffres clés et sections du rapport de chaque étape du pipeline du commerce (clé :
+# `StepResult.step`) ; une étape absente n'a ni chiffres clés ni sections dédiés
+SECTIONS = SectionsRegistry({
+    "download": (key_figures_downloads, sections_downloads),
+    "baci": (key_figures_baci, sections_baci),
+    "partners": (key_figures_partner_vulnerabilities, sections_partner_vulnerabilities),
+    "network": (key_figures_network_vulnerabilities, sections_network_vulnerabilities),
+    "synthesis": (key_figures_synthesis, sections_synthesis),
+    "coherence": (key_figures_coherence, sections_coherence),
+    "serving": (key_figures_serving, sections_serving),
+    "maintenance": (key_figures_maintenance, sections_maintenance),
+})

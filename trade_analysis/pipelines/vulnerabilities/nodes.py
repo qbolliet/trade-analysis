@@ -17,6 +17,7 @@ from kedro_pipeline.pipelines._common import (
     node_reporting,
     run_id,
 )
+from kedro_pipeline.reporting.figures import SECTIONS
 from kedro_pipeline.steps._config import (
     baci_target_schemas,
     download_location,
@@ -84,7 +85,7 @@ def compute_partner_vulnerabilities(
     Raises:
         RuntimeError: If a pass failed, once the registry and metrics are saved.
     """
-    reporting = node_reporting("compute_partner_vulnerabilities", tracking)
+    reporting = node_reporting("compute_partner_vulnerabilities", tracking, sections=SECTIONS)
     dataflow = eurostat["DATAFLOW"]
     block = vulnerabilities["VULNERABILITIES"][dataflow]
     downloads = eurostat["DOWNLOADS"][dataflow]
@@ -135,7 +136,7 @@ def compute_network_vulnerabilities(
     Raises:
         RuntimeError: If a vintage failed, once the registry and metrics are saved.
     """
-    reporting = node_reporting("compute_network_vulnerabilities", tracking)
+    reporting = node_reporting("compute_network_vulnerabilities", tracking, sections=SECTIONS)
     network = vulnerabilities["NETWORK_VULNERABILITIES"]
     tables = {
         label: catalogs.table(download_location(comtrade, schema=schema))

@@ -14,6 +14,7 @@ from typing import Any, Dict, Mapping
 from kedro_pipeline.io.datasets import DuckLakeCatalogs
 from kedro_pipeline.io.freshness import FreshnessRegistry
 from kedro_pipeline.pipelines._common import finish_step, force_spec, n_jobs_of, node_reporting, run_id
+from kedro_pipeline.reporting.figures import SECTIONS
 from kedro_pipeline.steps._config import schema_name, vulnerabilities_location
 from kedro_pipeline.steps.coherence import run_coherence_step
 from kedro_pipeline.steps.synthesis import run_synthesis_step
@@ -88,7 +89,7 @@ def compute_synthetic_scores(
     Raises:
         RuntimeError: If a context failed, once the registry and metrics are saved.
     """
-    reporting = node_reporting("compute_synthetic_scores", tracking)
+    reporting = node_reporting("compute_synthetic_scores", tracking, sections=SECTIONS)
     scores = synthesis_table(catalogs, vulnerabilities, synthesis, "SYNTHESIS")
     diagnostics = synthesis_table(catalogs, vulnerabilities, synthesis, "COHERENCE")
     result = run_synthesis_step(
@@ -135,7 +136,7 @@ def compute_synthesis_coherence(
     Raises:
         RuntimeError: If a context failed, once the registry and metrics are saved.
     """
-    reporting = node_reporting("compute_synthesis_coherence", tracking)
+    reporting = node_reporting("compute_synthesis_coherence", tracking, sections=SECTIONS)
     diagnostics = synthesis_table(catalogs, vulnerabilities, synthesis, "COHERENCE")
     result = run_coherence_step(
         scores, diagnostics, state, synthesis_state,

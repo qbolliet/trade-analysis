@@ -19,9 +19,9 @@ import numpy as np
 import pandas as pd
 import pytest
 from kedro_pipeline.config import load_parameters
-from tradestat.tracking import CapturingTracker
+from armature.tracking import CapturingTracker
 from scripts._run_report import flow_run_metrics
-from tradestat.tracking.report import Check, checks_for_node
+from armature.tracking.report import Check, checks_for_node
 
 ROOT = Path(__file__).resolve().parents[2]
 TRACKING = load_parameters("base")["tracking"]
