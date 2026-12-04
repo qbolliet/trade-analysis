@@ -1,4 +1,4 @@
-"""Tests de bout en bout de la maintenance DuckLake (K-14), catalogues fichiers temporaires.
+"""Tests de bout en bout de la maintenance DuckLake, catalogues fichiers temporaires.
 
 Les écritures passent par ``DuckLakeTable`` (upserts réels, un snapshot chacun) ; la maintenance par
 le véritable nœud ``maintain_ducklake`` branché sur une fabrique de catalogues fichiers. L'horloge
@@ -15,13 +15,14 @@ from typing import Any, Dict
 import pandas as pd
 import pytest
 
-from conftest import build_serving_world, file_connector_factory
+from armature.ducklake import DuckLakeLocation
+from armature.ducklake import maintenance as ops
+from armature.serving import ServingTableSpec
+from armature.steps.maintenance import run_maintenance
 from kedro_pipeline.config import load_parameters
-from kedro_pipeline.io import maintenance as ops
 from kedro_pipeline.io.datasets import DuckLakeCatalogs
-from kedro_pipeline.io.ducklake import DuckLakeLocation
 from kedro_pipeline.pipelines.maintenance.nodes import maintain_ducklake
-from kedro_pipeline.steps.maintenance import run_maintenance
+from tests.conftest import build_serving_world, file_connector_factory
 
 pytestmark = pytest.mark.slow
 
@@ -29,6 +30,25 @@ N_UPSERTS = 200
 ALIAS = "maint"
 SCHEMA = "s1"
 LOCATION = DuckLakeLocation(dbname=ALIAS, catalog_alias=ALIAS, schema=SCHEMA, bucket="b", data_path="p")
+
+# Requête source des tables de service : grille des indicateurs (deux années, 2019 et 2023)
+_SERVING_SOURCE = """
+    SELECT CAST(substr(CAST(p."TIME_PERIOD" AS VARCHAR), 1, 4) AS INTEGER) AS year,
+           CAST(p."reporter" AS VARCHAR) AS reporter,
+           CAST(p."product" AS VARCHAR) AS product,
+           CAST(p."flow" AS VARCHAR) AS flow,
+           CAST(p."HHI" AS DOUBLE) * {factor} AS hhi
+    FROM {indicators} AS p
+    WHERE CAST(p."indicators" AS VARCHAR) = 'VALUE_IN_EUROS'
+"""
+
+
+def _serving_specs(world, factor: float = 1.0):
+    """Deux tables de service : une partitionnée (cells), une petite (reporters)."""
+    sql = _SERVING_SOURCE.format(factor=factor, indicators=world.tables["indicators"].qualified_name)
+    cells = ServingTableSpec("cells", sql, partitioned=True, sort_by=("year", "reporter", "product"))
+    reporters = ServingTableSpec("reporters", f"SELECT DISTINCT reporter FROM ({sql})")
+    return [cells, reporters]
 
 
 def _params(**overrides: Any) -> Dict[str, Any]:
@@ -174,8 +194,6 @@ def test_partitioning_is_applied_once_and_leaves_the_existing_files(tmp_path, ca
 
 
 def test_serving_catalog_storage_is_bounded_after_successive_full_publications(tmp_path) -> None:
-    from test_serving_catalog import _specs
-
     world = build_serving_world(tmp_path)
     serving = world.catalog.location
     catalogs = DuckLakeCatalogs({}, {}, world.factory)
@@ -189,7 +207,7 @@ def test_serving_catalog_storage_is_bounded_after_successive_full_publications(t
     # Cinq publications complètes : chacune recrée les tables, les fichiers précédents s'accumulent
     for factor in (1.0, 2.0, 3.0, 4.0, 5.0):
         with world.catalog.connect() as conn:
-            world.catalog.publish(_specs(world, factor), "full", conn=conn)
+            world.catalog.publish(_serving_specs(world, factor), "full", conn=conn)
     with world.catalog.connect() as conn:
         qualified = world.catalog.qualified_name("cells")
         checksum = _checksum(conn, qualified)

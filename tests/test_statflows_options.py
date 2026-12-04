@@ -1,10 +1,13 @@
-"""Tests des options transmises à ``statflows`` 0.1.1 (PS-27, PD-11).
+"""Tests des options transmises à ``statflows`` par la configuration du projet.
 
-- ``download_buffering_options`` : ``DOWNLOADS.<DATAFLOW>.BUFFERING`` → arguments de
-  ``download_updates`` ;
+- bloc ``DOWNLOADS.<DATAFLOW>.BUFFERING`` de chaque configuration de téléchargement,
+  traduit en arguments de ``download_updates`` ;
 - clés de fragment du registre (reporter pour Eurostat, année pour Comtrade) ;
-- ``compute_write_options`` : options de ``write_dataframe`` des étapes de calcul,
-  vérifiées sur un catalogue DuckLake fichier (ajout de colonne, instantané).
+- contrôle : sans option d'ajout de colonne, ``write_dataframe`` refuse une nouvelle
+  colonne.
+
+Les fonctions génériques (``download_buffering_options``, ``compute_write_options``)
+sont couvertes par les tests du socle (``tests/armature/test_write_options.py``).
 """
 
 from __future__ import annotations
@@ -17,12 +20,12 @@ import pandas as pd
 import pytest
 
 from kedro_pipeline.config import load_parameters
-from kedro_pipeline.io.ducklake import compute_write_options, download_buffering_options
+from armature.ducklake import download_buffering_options
 from scripts.download_comtrade import registry_shard_key as comtrade_shard_key
 from scripts.download_eurostat_comext import registry_shard_key as eurostat_shard_key
 from statflows import ComtradeQueryRequest, EurostatQueryRequestV30
 from statflows.core.download import SDMXDownloader, download_updates
-from statflows.storage.ducklake.tables import FACT_TABLE, write_dataframe
+from statflows.storage.ducklake.tables import write_dataframe
 
 ROOT = Path(__file__).resolve().parents[1]
 # Blocs de téléchargement × environnements (production et demo)
@@ -74,28 +77,6 @@ def test_config_translates_to_statflows_arguments() -> None:
     assert options["update_options"] == {"compact_after_update": False}
 
 
-def test_buffering_defaults_reproduce_unbuffered_behaviour() -> None:
-    options = download_buffering_options(None, environ={})
-    assert options["registry_flush_every"] == 1
-    assert options["registry_flush_seconds"] is None
-    assert options["write_batch_rows"] is None and options["write_batch_queries"] is None
-    assert options["registry_shard_key"] is None and options["run_id"] is None
-
-
-def test_shard_registry_requires_a_shard_key() -> None:
-    with pytest.raises(ValueError, match="SHARD_REGISTRY"):
-        download_buffering_options({"SHARD_REGISTRY": True}, environ={})
-
-
-def test_shard_registry_false_drops_the_key() -> None:
-    options = download_buffering_options({"SHARD_REGISTRY": False}, shard_key=eurostat_shard_key, environ={})
-    assert options["registry_shard_key"] is None
-
-
-def test_buffering_run_id_comes_from_workflow_id() -> None:
-    assert download_buffering_options(None, environ={"WORKFLOW_ID": "wf-1"})["run_id"] == "wf-1"
-
-
 # ──────────────────────────────────────────────────────────────────────
 # Clés de fragment
 # ──────────────────────────────────────────────────────────────────────
@@ -121,41 +102,8 @@ def test_comtrade_shard_key_is_the_year() -> None:
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Options d'écriture des étapes de calcul
+# Écriture sans options
 # ──────────────────────────────────────────────────────────────────────
-
-
-def test_compute_write_options_without_workflow_id() -> None:
-    options = compute_write_options("compute_x C_A_HS", environ={})
-    assert options == {
-        "update_options": {"allow_new_columns": True, "compact_after_update": False},
-        "run_id": None,
-        "commit_message": "compute_x C_A_HS",
-    }
-    # Les trois clés existent dans la signature installée de write_dataframe
-    assert {"update_options", "run_id", "commit_message"} <= set(inspect.signature(write_dataframe).parameters)
-
-
-def test_compute_write_options_with_workflow_id() -> None:
-    assert compute_write_options("m", environ={"WORKFLOW_ID": "wf-7k2qd"})["run_id"] == "wf-7k2qd"
-    assert compute_write_options("m", environ={"WORKFLOW_ID": ""})["run_id"] is None
-
-
-def test_write_dataframe_adds_new_metric_column(ducklake_conn) -> None:
-    """Une nouvelle métrique (colonne) est ajoutée à la table, les lignes non touchées valent NULL."""
-    conn, alias = ducklake_conn
-    options = compute_write_options("compute_x unit", environ={"WORKFLOW_ID": "wf-1"})
-
-    first = pd.DataFrame({"id": [1, 2], "HHI": [0.1, 0.2]})
-    assert write_dataframe(conn, first, ["id"], catalog_alias=alias, schema="s1", **options) is True
-
-    second = pd.DataFrame({"id": [2, 3], "HHI": [0.5, 0.3], "CDI2": [7.0, 8.0]})
-    assert write_dataframe(conn, second, ["id"], catalog_alias=alias, schema="s1", **options) is False
-
-    rows = conn.execute(f'SELECT id, HHI, CDI2 FROM {alias}.s1.{FACT_TABLE} ORDER BY id').fetchall()
-    assert rows[0][:2] == (1, 0.1) and pd.isna(rows[0][2])
-    assert rows[1] == (2, 0.5, 7.0)
-    assert rows[2] == (3, 0.3, 8.0)
 
 
 def test_write_dataframe_without_options_rejects_new_column(ducklake_conn) -> None:

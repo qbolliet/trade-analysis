@@ -21,7 +21,7 @@ from kedro_pipeline.config import (
     vintage_in_force,
 )
 
-from conftest import serving_configs
+from tests.conftest import serving_configs
 
 # Référentiel réel des millésimes (runtime.NOMENCLATURES.HS)
 HS = serving_configs("base")["runtime"]["NOMENCLATURES"]["HS"]

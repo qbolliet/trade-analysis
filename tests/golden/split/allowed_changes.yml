@@ -33,7 +33,9 @@
 #      reçoit en argument ce qu'elle lisait elle-même dans le code du commerce, afin
 #      que le mécanisme devienne générique : le registre des sections du rapport de
 #      run (chiffres clés et sections de chaque étape), les sources du verrou de
-#      méthodologie (déclarées par nom de module) et le chemin de ce verrou. Sa
+#      méthodologie (déclarées par nom de module), le chemin de ce verrou, les
+#      filtres de périmètre du forçage ponctuel (reporters, produits, périodes,
+#      millésimes) et le pas MLflow d'une unité suivie dans le run de son nœud. Sa
 #      signature gagne ou perd les paramètres correspondants, et une fonction peut
 #      être remplacée par la déclaration qu'elle encapsulait. Le projet passe les
 #      mêmes déclarations qu'avant : aucune valeur calculée, aucun rapport, aucune
@@ -1759,3 +1761,1381 @@ changes:
     syntaxique est inchangé (empreinte de chaque source identique), mais le libellé de chaque source entre dans
     le condensat. Régénéré par `lock --accept` ; la revision ne change pas.'
   prompt: R-02
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.config_check/ExpectedServing/signature
+  before: '(location: kedro_pipeline.io.ducklake.DuckLakeLocation, sources: Mapping[str, kedro_pipeline.io.ducklake.DuckLakeLocation]
+    = <factory>) -> None'
+  after: '(location: armature.ducklake.location.DuckLakeLocation, sources: Mapping[str, armature.ducklake.location.DuckLakeLocation]
+    = <factory>) -> None'
+  justification: '2. Chemins d''import : l''annotation désigne `DuckLakeLocation` à son nouveau module dans armature ; signature
+    identique.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.freshness_scope
+  before: null
+  after:
+    FORCE_SCOPE_FILTERS:
+      kind: constant
+      qualified_name: kedro_pipeline.freshness_scope.FORCE_SCOPE_FILTERS
+      value: (ScopeFilter(name='reporters', dimensions=('reporter',), by_prefix=False), ScopeFilter(name='products', dimensions=('product',),
+        by_prefix=True), ScopeFilter(name='periods', dimensions=('period', '...
+  justification: '7. Injection des déclarations du projet : déclaration des filtres de périmètre du forçage, auparavant codés
+    dans `ForceSpec` (mêmes noms, mêmes dimensions filtrées, correspondance par préfixe des produits), passée partout où un
+    forçage est construit.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io
+  before:
+    DownloadFailureError:
+      kind: class
+      methods: {}
+      qualified_name: kedro_pipeline.io.DownloadFailureError
+      signature: null
+    DuckLakeLocation:
+      kind: class
+      methods:
+        data_url:
+          kind: property
+          signature: null
+      qualified_name: kedro_pipeline.io.DuckLakeLocation
+      signature: '(dbname: str, catalog_alias: str, schema: str, bucket: str, data_path: str, table: str = ''fact_table'')
+        -> None'
+    ServingCatalog:
+      kind: class
+      methods:
+        connect:
+          kind: method
+          signature: (self) -> Iterator[Any]
+        connector_factory:
+          kind: method
+          signature: '(location: kedro_pipeline.io.ducklake.DuckLakeLocation, pg: Mapping[str, Any], s3: Mapping[str, Any],
+            *, create_db_if_missing: bool = True, read_only: bool = False) -> Any'
+        count_files:
+          kind: method
+          signature: '(self, conn: Any, table: str) -> int'
+        existing_tables:
+          kind: method
+          signature: '(conn: Any) -> Set[str]'
+        publish:
+          kind: method
+          signature: '(self, tables: Sequence[kedro_pipeline.io.serving.ServingTableSpec], mode: str = ''full'', *, years:
+            Optional[Sequence[int]] = None, prelude: Sequence[str] = (), before_commit: Optional[Callable[[Any], NoneType]]
+            = None, conn: Any = None) -> Dict[str, kedro_pipeline.io.serving.TableStats]'
+        qualified_name:
+          kind: method
+          signature: '(self, table: str) -> str'
+        schema:
+          kind: property
+          signature: null
+      qualified_name: kedro_pipeline.io.ServingCatalog
+      signature: '(location: kedro_pipeline.io.ducklake.DuckLakeLocation, pg: Optional[Mapping[str, Any]], s3: Optional[Mapping[str,
+        Any]], sources: Mapping[str, kedro_pipeline.io.ducklake.DuckLakeLocation] = <factory>, connector_factory: Callable[...,
+        Any] = <function build_connector at 0x…>) -> None'
+    ServingPublicationError:
+      kind: class
+      methods: {}
+      qualified_name: kedro_pipeline.io.ServingPublicationError
+      signature: '(message: str, table: Optional[str] = None) -> None'
+    ServingTableSpec:
+      kind: class
+      methods: {}
+      qualified_name: kedro_pipeline.io.ServingTableSpec
+      signature: '(name: str, sql: str, partitioned: bool = False, sort_by: Sequence[str] = (), partition_by: str = ''year'')
+        -> None'
+    TableStats:
+      kind: class
+      methods:
+        to_metrics:
+          kind: method
+          signature: '(self, table: str) -> Dict[str, float]'
+      qualified_name: kedro_pipeline.io.TableStats
+      signature: '(rows: int = 0, seconds: float = 0.0, files: int = 0, mode: str = ''full'') -> None'
+    build_connector:
+      kind: function
+      qualified_name: kedro_pipeline.io.build_connector
+      signature: '(location: kedro_pipeline.io.ducklake.DuckLakeLocation, pg: Mapping[str, Any], s3: Mapping[str, Any], *,
+        create_db_if_missing: bool = True, read_only: bool = False) -> Any'
+    check_download_report:
+      kind: function
+      qualified_name: kedro_pipeline.io.check_download_report
+      signature: '(report: Any, max_error_ratio: Optional[float]) -> None'
+    download_run_metrics:
+      kind: function
+      qualified_name: kedro_pipeline.io.download_run_metrics
+      signature: '(report: Any) -> Dict[str, float]'
+    peak_memory_mb:
+      kind: function
+      qualified_name: kedro_pipeline.io.peak_memory_mb
+      signature: () -> Optional[float]
+    pg_credentials_from_env:
+      kind: function
+      qualified_name: kedro_pipeline.io.pg_credentials_from_env
+      signature: '(environ: Optional[Mapping[str, str]] = None) -> Dict[str, Any]'
+    publish_failure:
+      kind: function
+      qualified_name: kedro_pipeline.io.publish_failure
+      signature: '(tracker: armature.tracking.base.RunTracker, node: str, exc: BaseException, params: Mapping[str, Any], *,
+        step: Optional[str] = None, context: Optional[Mapping[str, Any]] = None) -> None'
+    publish_run_report:
+      kind: function
+      qualified_name: kedro_pipeline.io.publish_run_report
+      signature: '(tracker: armature.tracking.base.RunTracker, report: armature.tracking.report.RunReport, params: Mapping[str,
+        Any]) -> None'
+    run_metrics:
+      kind: function
+      qualified_name: kedro_pipeline.io.run_metrics
+      signature: '(context: Mapping[str, Any]) -> Dict[str, float]'
+    s3_credentials_from_env:
+      kind: function
+      qualified_name: kedro_pipeline.io.s3_credentials_from_env
+      signature: '(environ: Optional[Mapping[str, str]] = None) -> Dict[str, Any]'
+  after: null
+  justification: '2. Chemins d''import : la façade des entrées-sorties ne réexporte plus rien ; chaque symbole s''importe
+    depuis son module dans armature (`armature.ducklake`, `armature.freshness`, `armature.serving`, `armature.steps.downloads`),
+    avec la même signature et le même comportement.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.cursors
+  before:
+    CursorRead:
+      kind: class
+      methods:
+        full:
+          kind: property
+          signature: null
+        metrics:
+          kind: method
+          signature: '(self, prefix: ''str'') -> ''Dict[str, float]'''
+        modified:
+          kind: property
+          signature: null
+      qualified_name: kedro_pipeline.io.cursors.CursorRead
+      signature: '(catalog: ''str'', schema: ''str'', since: ''Optional[int]'', target: ''Optional[int]'', fallback: ''Optional[str]''
+        = None, changed_keys: ''Optional[FrozenSet[Tuple[Any, ...]]]'' = None, rows_changed: ''int'' = 0) -> None'
+    FACT_TABLE:
+      kind: constant
+      qualified_name: kedro_pipeline.io.cursors.FACT_TABLE
+      value: '''fact_table'''
+    FALLBACK_ABSENT:
+      kind: constant
+      qualified_name: kedro_pipeline.io.cursors.FALLBACK_ABSENT
+      value: '''absent'''
+    FALLBACK_FINGERPRINT:
+      kind: constant
+      qualified_name: kedro_pipeline.io.cursors.FALLBACK_FINGERPRINT
+      value: '''fingerprint'''
+    FALLBACK_UNAVAILABLE:
+      kind: constant
+      qualified_name: kedro_pipeline.io.cursors.FALLBACK_UNAVAILABLE
+      value: '''unavailable'''
+    INVALIDATED:
+      kind: constant
+      qualified_name: kedro_pipeline.io.cursors.INVALIDATED
+      value: '''invalidated'''
+    StepCursors:
+      kind: class
+      methods:
+        advance:
+          kind: method
+          signature: '(self, read: ''CursorRead'', *, fingerprint: ''str'', now: ''Optional[datetime]'' = None) -> ''None'''
+        entry:
+          kind: method
+          signature: '(self, catalog: ''str'', schema: ''str'') -> ''Optional[RegistryEntry]'''
+        invalidate:
+          kind: method
+          signature: '(self, schemas: ''Optional[Iterable[str]]'' = None) -> ''List[Unit]'''
+        read:
+          kind: method
+          signature: '(self, conn: ''Any'', catalog: ''str'', schema: ''str'', *, fingerprint: ''str'', key_columns: ''Sequence[str]'',
+            until_snapshot: ''Optional[int]'', table: ''str'' = ''fact_table'') -> ''CursorRead'''
+        save:
+          kind: method
+          signature: (self) -> 'List[str]'
+        snapshot:
+          kind: method
+          signature: '(self, catalog: ''str'', schema: ''str'') -> ''Optional[int]'''
+        unit:
+          kind: method
+          signature: '(self, catalog: ''str'', schema: ''str'') -> ''Unit'''
+      qualified_name: kedro_pipeline.io.cursors.StepCursors
+      signature: '(registry: ''FreshnessRegistry'', step: ''str'') -> ''None'''
+    current_snapshot:
+      kind: function
+      qualified_name: kedro_pipeline.io.cursors.current_snapshot
+      signature: '(conn: ''Any'', catalog_alias: ''str'') -> ''Optional[int]'''
+    cursor_fingerprint:
+      kind: function
+      qualified_name: kedro_pipeline.io.cursors.cursor_fingerprint
+      signature: '(schema: ''str'', key_columns: ''Sequence[str]'', **selection: ''Any'') -> ''str'''
+    logger:
+      kind: constant
+      qualified_name: kedro_pipeline.io.cursors.logger
+      value: <Logger kedro_pipeline.io.cursors (WARNING)>
+    oldest_cursors:
+      kind: function
+      qualified_name: kedro_pipeline.io.cursors.oldest_cursors
+      signature: '(registry: ''FreshnessRegistry'') -> ''Dict[str, int]'''
+    time_travel:
+      kind: function
+      qualified_name: kedro_pipeline.io.cursors.time_travel
+      signature: '(snapshot: ''Optional[int]'') -> ''str'''
+    try_current_snapshot:
+      kind: function
+      qualified_name: kedro_pipeline.io.cursors.try_current_snapshot
+      signature: '(conn: ''Any'', catalog_alias: ''str'') -> ''Optional[int]'''
+  after: null
+  justification: '2. Chemins d''import : module déplacé dans `armature.ducklake.cursors`, symboles inchangés.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.datasets/DuckLakeCatalogs/methods/connector/signature
+  before: '(self, location: kedro_pipeline.io.ducklake.DuckLakeLocation, *, create_db_if_missing: bool = False) -> Any'
+  after: '(self, location: armature.ducklake.location.DuckLakeLocation, *, create_db_if_missing: bool = False) -> Any'
+  justification: '2. Chemins d''import : l''annotation désigne `DuckLakeLocation` à son nouveau module dans armature ; signature
+    identique.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.datasets/DuckLakeCatalogs/methods/serving/signature
+  before: '(self, location: kedro_pipeline.io.ducklake.DuckLakeLocation, sources: Mapping[str, kedro_pipeline.io.ducklake.DuckLakeLocation])
+    -> kedro_pipeline.io.serving.ServingCatalog'
+  after: '(self, location: armature.ducklake.location.DuckLakeLocation, sources: Mapping[str, armature.ducklake.location.DuckLakeLocation])
+    -> armature.serving.catalog.ServingCatalog'
+  justification: '2. Chemins d''import : l''annotation désigne `DuckLakeLocation`, `ServingCatalog` à son nouveau module dans
+    armature ; signature identique.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.datasets/DuckLakeCatalogs/methods/table/signature
+  before: '(self, location: kedro_pipeline.io.ducklake.DuckLakeLocation) -> kedro_pipeline.io.ducklake.DuckLakeTable'
+  after: '(self, location: armature.ducklake.location.DuckLakeLocation) -> armature.ducklake.table.DuckLakeTable'
+  justification: '2. Chemins d''import : l''annotation désigne `DuckLakeLocation`, `DuckLakeTable` à son nouveau module dans
+    armature ; signature identique.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.datasets/DuckLakeTableDataset/methods/load/signature
+  before: (self) -> kedro_pipeline.io.ducklake.DuckLakeTable
+  after: (self) -> armature.ducklake.table.DuckLakeTable
+  justification: '2. Chemins d''import : l''annotation désigne `DuckLakeTable` à son nouveau module dans armature ; signature
+    identique.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.datasets/DuckLakeTableDataset/methods/save/signature
+  before: '(self, data: kedro_pipeline.io.ducklake.DuckLakeTable) -> None'
+  after: '(self, data: armature.ducklake.table.DuckLakeTable) -> None'
+  justification: '2. Chemins d''import : l''annotation désigne `DuckLakeTable` à son nouveau module dans armature ; signature
+    identique.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.datasets/FreshnessRegistryDataset/methods/load/signature
+  before: (self) -> kedro_pipeline.io.freshness.FreshnessRegistry
+  after: (self) -> armature.freshness.registry.FreshnessRegistry
+  justification: '2. Chemins d''import : l''annotation désigne `FreshnessRegistry` à son nouveau module dans armature ; signature
+    identique.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.datasets/FreshnessRegistryDataset/methods/save/signature
+  before: '(self, data: kedro_pipeline.io.freshness.FreshnessRegistry) -> None'
+  after: '(self, data: armature.freshness.registry.FreshnessRegistry) -> None'
+  justification: '2. Chemins d''import : l''annotation désigne `FreshnessRegistry` à son nouveau module dans armature ; signature
+    identique.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.datasets/ServingCatalogDataset/methods/load/signature
+  before: (self) -> kedro_pipeline.io.serving.ServingCatalog
+  after: (self) -> armature.serving.catalog.ServingCatalog
+  justification: '2. Chemins d''import : l''annotation désigne `ServingCatalog` à son nouveau module dans armature ; signature
+    identique.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.datasets/ServingCatalogDataset/methods/save/signature
+  before: '(self, data: kedro_pipeline.io.serving.ServingCatalog) -> None'
+  after: '(self, data: armature.serving.catalog.ServingCatalog) -> None'
+  justification: '2. Chemins d''import : l''annotation désigne `ServingCatalog` à son nouveau module dans armature ; signature
+    identique.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.download_report
+  before:
+    DownloadFailureError:
+      kind: class
+      methods: {}
+      qualified_name: kedro_pipeline.io.download_report.DownloadFailureError
+      signature: null
+    check_download_report:
+      kind: function
+      qualified_name: kedro_pipeline.io.download_report.check_download_report
+      signature: '(report: Any, max_error_ratio: Optional[float]) -> None'
+    download_run_metrics:
+      kind: function
+      qualified_name: kedro_pipeline.io.download_report.download_run_metrics
+      signature: '(report: Any) -> Dict[str, float]'
+  after: null
+  justification: '2. Chemins d''import : module déplacé dans `armature.steps.downloads`, symboles inchangés.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.ducklake
+  before:
+    BorrowedReader:
+      kind: class
+      methods: {}
+      qualified_name: kedro_pipeline.io.ducklake.BorrowedReader
+      signature: '(connection: Any) -> None'
+    CheckedConnectorFactory:
+      kind: class
+      methods: {}
+      qualified_name: kedro_pipeline.io.ducklake.CheckedConnectorFactory
+      signature: '(factory: Optional[Callable[..., Any]] = None) -> None'
+    ConnectionReader:
+      kind: class
+      methods: {}
+      qualified_name: kedro_pipeline.io.ducklake.ConnectionReader
+      signature: '(connector_factory: Callable[[], Any], setup_statements: Sequence[str] = ()) -> None'
+    DuckLakeLocation:
+      kind: class
+      methods:
+        data_url:
+          kind: property
+          signature: null
+      qualified_name: kedro_pipeline.io.ducklake.DuckLakeLocation
+      signature: '(dbname: str, catalog_alias: str, schema: str, bucket: str, data_path: str, table: str = ''fact_table'')
+        -> None'
+    DuckLakeTable:
+      kind: class
+      methods:
+        add_columns:
+          kind: method
+          signature: '(self, df: Any, overwrite: bool = False, *, compact_after_update: bool = False, run_id: Optional[str]
+            = None, commit_message: Optional[str] = None, conn: Any = None) -> Any'
+        add_missing_columns:
+          kind: method
+          signature: '(self, df: Any, *, conn: Any = None) -> List[str]'
+        connect:
+          kind: method
+          signature: (self) -> Iterator[Any]
+        connector:
+          kind: method
+          signature: (self) -> Any
+        exists:
+          kind: method
+          signature: '(self, conn: Any = None) -> bool'
+        lazy:
+          kind: method
+          signature: '(location: kedro_pipeline.io.ducklake.DuckLakeLocation, pg: Optional[Mapping[str, Any]], s3: Optional[Mapping[str,
+            Any]], *, connector_factory: Optional[Callable[..., Any]] = None, categorical_threshold: Optional[int] = None,
+            label: Optional[str] = None) -> ''DuckLakeTable'''
+        qualified_name:
+          kind: property
+          signature: null
+        query:
+          kind: method
+          signature: '(self, sql: str, params: Optional[Sequence[Any]] = None, *, conn: Any = None) -> Any'
+        reader:
+          kind: method
+          signature: '(self, setup_statements: Sequence[str] = ()) -> Any'
+        upsert:
+          kind: method
+          signature: '(self, df: Any, primary_keys: Sequence[str], *, allow_new_columns: bool = True, compact_after_update:
+            bool = False, run_id: Optional[str] = None, commit_message: Optional[str] = None, conn: Any = None, build_options:
+            Optional[Mapping[str, Any]] = None, delete_where: Optional[str] = None) -> bool'
+        upsert_many:
+          kind: method
+          signature: '(self, frames: Iterable[Any], primary_keys: Sequence[str], *, delete_where: Optional[str] = None, allow_new_columns:
+            bool = True, run_id: Optional[str] = None, commit_message: Optional[str] = None, commit_info: Optional[Mapping[str,
+            Any]] = None, conn: Any = None, build_options: Optional[Mapping[str, Any]] = None) -> bool'
+        writer:
+          kind: method
+          signature: '(self, *, build_options: Optional[Mapping[str, Any]] = None, run_id: Optional[str] = None, commit_message:
+            Optional[str] = None) -> Callable[[Any, Sequence[str]], bool]'
+      qualified_name: kedro_pipeline.io.ducklake.DuckLakeTable
+      signature: '(conn: Any, catalog_alias: str, schema: str, *, categorical_threshold: Optional[int] = None, label: Optional[str]
+        = None, location: Optional[kedro_pipeline.io.ducklake.DuckLakeLocation] = None, pg: Optional[Mapping[str, Any]] =
+        None, s3: Optional[Mapping[str, Any]] = None, connector_factory: Optional[Callable[..., Any]] = None) -> None'
+    FileConnectorFactory:
+      kind: class
+      methods:
+        paths:
+          kind: method
+          signature: '(self, location: kedro_pipeline.io.ducklake.DuckLakeLocation) -> tuple'
+      qualified_name: kedro_pipeline.io.ducklake.FileConnectorFactory
+      signature: '(root: Any) -> None'
+    MissingCredentialsError:
+      kind: class
+      methods: {}
+      qualified_name: kedro_pipeline.io.ducklake.MissingCredentialsError
+      signature: null
+    attached_catalog_alias:
+      kind: function
+      qualified_name: kedro_pipeline.io.ducklake.attached_catalog_alias
+      signature: '(table: Any) -> str'
+    build_connector:
+      kind: function
+      qualified_name: kedro_pipeline.io.ducklake.build_connector
+      signature: '(location: kedro_pipeline.io.ducklake.DuckLakeLocation, pg: Mapping[str, Any], s3: Mapping[str, Any], *,
+        create_db_if_missing: bool = True, read_only: bool = False) -> Any'
+    compute_write_options:
+      kind: function
+      qualified_name: kedro_pipeline.io.ducklake.compute_write_options
+      signature: '(commit_message: str, environ: Optional[Mapping[str, str]] = None) -> Dict[str, Any]'
+    connector_factory_for:
+      kind: function
+      qualified_name: kedro_pipeline.io.ducklake.connector_factory_for
+      signature: '(credentials: Optional[Mapping[str, Any]]) -> Callable[..., Any]'
+    download_buffering_options:
+      kind: function
+      qualified_name: kedro_pipeline.io.ducklake.download_buffering_options
+      signature: '(buffering: Optional[Mapping[str, Any]], shard_key: Optional[Callable[[Any], str]] = None, environ: Optional[Mapping[str,
+        str]] = None) -> Dict[str, Any]'
+    logger:
+      kind: constant
+      qualified_name: kedro_pipeline.io.ducklake.logger
+      value: <Logger kedro_pipeline.io.ducklake (WARNING)>
+    pg_credentials_from_env:
+      kind: function
+      qualified_name: kedro_pipeline.io.ducklake.pg_credentials_from_env
+      signature: '(environ: Optional[Mapping[str, str]] = None) -> Dict[str, Any]'
+    require_credentials:
+      kind: function
+      qualified_name: kedro_pipeline.io.ducklake.require_credentials
+      signature: '(pg: Optional[Mapping[str, Any]], s3: Optional[Mapping[str, Any]], *, what: str = ''the DuckLake catalog'')
+        -> None'
+    s3_credentials_from_env:
+      kind: function
+      qualified_name: kedro_pipeline.io.ducklake.s3_credentials_from_env
+      signature: '(environ: Optional[Mapping[str, str]] = None) -> Dict[str, Any]'
+    workflow_run_id:
+      kind: function
+      qualified_name: kedro_pipeline.io.ducklake.workflow_run_id
+      signature: '(environ: Optional[Mapping[str, str]] = None) -> Optional[str]'
+  after: null
+  justification: '2. Chemins d''import : module réparti entre `armature.ducklake.location` (emplacement, identifiants), `armature.ducklake.connector`
+    (fabriques de connecteurs, lecteurs) et `armature.ducklake.table` (poignée d''écriture, options) ; signatures et comportement
+    inchangés.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.freshness
+  before:
+    FORCE_ALL:
+      kind: constant
+      qualified_name: kedro_pipeline.io.freshness.FORCE_ALL
+      value: '''all'''
+    FORCE_ENV_VARIABLES:
+      kind: constant
+      qualified_name: kedro_pipeline.io.freshness.FORCE_ENV_VARIABLES
+      value: '{''steps'': ''FORCE_STEPS'', ''metrics'': ''FORCE_METRICS'', ''methods'': ''FORCE_METHODS'', ''reporters'':
+        ''FORCE_REPORTERS'', ''products'': ''FORCE_PRODUCTS'', ''periods'': ''FORCE_PERIODS'', ''vintages'': ''FORCE_VINTAGES''}'
+    ForceSpec:
+      kind: class
+      methods:
+        covers:
+          kind: method
+          signature: '(self, step: ''str'', unit: ''Unit'', requested: ''Collection[str]'' = ()) -> ''bool'''
+        describe:
+          kind: method
+          signature: (self) -> 'str'
+        forces_step:
+          kind: method
+          signature: '(self, step: ''str'', requested: ''Collection[str]'' = ()) -> ''bool'''
+        from_runtime:
+          kind: method
+          signature: '(runtime_params: ''Optional[Mapping[str, Any]]'', environ: ''Optional[Mapping[str, str]]'' = None) ->
+            "''ForceSpec''"'
+        in_scope:
+          kind: method
+          signature: '(self, unit: ''Unit'') -> ''bool'''
+        is_empty:
+          kind: property
+          signature: null
+        names:
+          kind: property
+          signature: null
+        names_for:
+          kind: method
+          signature: '(self, requested: ''Collection[str]'') -> ''FrozenSet[str]'''
+      qualified_name: kedro_pipeline.io.freshness.ForceSpec
+      signature: '(steps: ''FrozenSet[str]'' = frozenset(), metrics: ''Tuple[str, ...]'' = (), methods: ''Tuple[str, ...]''
+        = (), reporters: ''Tuple[str, ...]'' = (), products: ''Tuple[str, ...]'' = (), periods: ''Tuple[str, ...]'' = (),
+        vintages: ''Tuple[str, ...]'' = ()) -> None'
+    FreshnessRegistry:
+      kind: class
+      methods:
+        get:
+          kind: method
+          signature: '(self, unit: ''Unit'') -> ''Optional[RegistryEntry]'''
+        invalidate:
+          kind: method
+          signature: '(self, names: ''Optional[Collection[str]]'' = None, scope: "Optional[''ForceSpec'']" = None) -> ''List[Unit]'''
+        iter_entries:
+          kind: method
+          signature: (self) -> 'Iterator[RegistryEntry]'
+        path_of:
+          kind: method
+          signature: '(self, unit: ''Unit'') -> ''str'''
+        save:
+          kind: method
+          signature: (self) -> 'List[str]'
+        upsert:
+          kind: method
+          signature: '(self, entry: ''RegistryEntry'') -> ''None'''
+      qualified_name: kedro_pipeline.io.freshness.FreshnessRegistry
+      signature: '(path_template: ''Any'', bucket: ''Optional[str]'', step: ''str'', shard_of: ''Callable[[Unit], str]'',
+        *, loader: ''Optional[Loader]'' = None, saver: ''Optional[Saver]'' = None, storage_options: ''Optional[Mapping[str,
+        Any]]'' = None) -> ''None'''
+    NewDataPredicate:
+      kind: function
+      qualified_name: kedro_pipeline.io.freshness.NewDataPredicate
+      signature: (*args, **kwargs)
+    QUALIFIER_SEPARATOR:
+      kind: constant
+      qualified_name: kedro_pipeline.io.freshness.QUALIFIER_SEPARATOR
+      value: '''/'''
+    REASONS:
+      kind: constant
+      qualified_name: kedro_pipeline.io.freshness.REASONS
+      value: ('first', 'forced', 'pending', 'new_data', 'fingerprint')
+    Reason:
+      kind: function
+      qualified_name: kedro_pipeline.io.freshness.Reason
+      signature: (*args, **kwargs)
+    RegistryEntry:
+      kind: class
+      methods:
+        from_json:
+          kind: method
+          signature: '(payload: ''Mapping[str, Any]'') -> "''RegistryEntry''"'
+        to_json:
+          kind: method
+          signature: (self) -> 'Dict[str, Any]'
+      qualified_name: kedro_pipeline.io.freshness.RegistryEntry
+      signature: '(unit: ''Unit'', last_computed: ''Optional[datetime]'' = None, upstream_watermark: ''Optional[datetime]''
+        = None, fingerprints: ''Dict[str, str]'' = <factory>, reason: ''str'' = ''first'', extra: ''Dict[str, Any]'' = <factory>,
+        pending_since: ''Optional[int]'' = None) -> None'
+    SCHEMA_VERSION:
+      kind: constant
+      qualified_name: kedro_pipeline.io.freshness.SCHEMA_VERSION
+      value: '2'
+    UPSTREAM_SNAPSHOT_KEY:
+      kind: constant
+      qualified_name: kedro_pipeline.io.freshness.UPSTREAM_SNAPSHOT_KEY
+      value: '''upstream_snapshot'''
+    Unit:
+      kind: class
+      methods:
+        as_dict:
+          kind: method
+          signature: (self) -> 'Dict[str, str]'
+        from_mapping:
+          kind: method
+          signature: '(mapping: ''Mapping[str, Any]'') -> "''Unit''"'
+        get:
+          kind: method
+          signature: '(self, name: ''str'', default: ''Optional[str]'' = None) -> ''Optional[str]'''
+        key:
+          kind: property
+          signature: null
+        of:
+          kind: method
+          signature: '(**dims: ''Any'') -> "''Unit''"'
+      qualified_name: kedro_pipeline.io.freshness.Unit
+      signature: '(dims: ''Tuple[Tuple[str, str], ...]'') -> None'
+    UnitPlan:
+      kind: class
+      methods: {}
+      qualified_name: kedro_pipeline.io.freshness.UnitPlan
+      signature: '(reason: ''str'', names: ''FrozenSet[str]'') -> None'
+    UpstreamMark:
+      kind: class
+      methods:
+        combine:
+          kind: method
+          signature: '(marks: "Iterable[''UpstreamMark'']") -> "''UpstreamMark''"'
+        is_empty:
+          kind: property
+          signature: null
+        of_entry:
+          kind: method
+          signature: '(modified: ''Any'', snapshot: ''Optional[int]'') -> "''UpstreamMark''"'
+        recorded:
+          kind: method
+          signature: (self) -> 'Tuple[Optional[datetime], Dict[str, Any]]'
+        to_json:
+          kind: method
+          signature: (self) -> 'Dict[str, Any]'
+      qualified_name: kedro_pipeline.io.freshness.UpstreamMark
+      signature: '(modified: ''Optional[datetime]'' = None, snapshot: ''Optional[int]'' = None) -> None'
+    fingerprint:
+      kind: function
+      qualified_name: kedro_pipeline.io.freshness.fingerprint
+      signature: '(name: ''str'', params: ''Mapping[str, Any]'') -> ''str'''
+    format_instant:
+      kind: function
+      qualified_name: kedro_pipeline.io.freshness.format_instant
+      signature: '(value: ''Optional[datetime]'') -> ''Optional[str]'''
+    logger:
+      kind: constant
+      qualified_name: kedro_pipeline.io.freshness.logger
+      value: <Logger kedro_pipeline.io.freshness (WARNING)>
+    mark_pending:
+      kind: function
+      qualified_name: kedro_pipeline.io.freshness.mark_pending
+      signature: '(registry: "''FreshnessRegistry''", units: ''Iterable[Unit]'', snapshot: ''Optional[int]'') -> ''int'''
+    name_matches:
+      kind: function
+      qualified_name: kedro_pipeline.io.freshness.name_matches
+      signature: '(key: ''str'', names: ''Collection[str]'') -> ''bool'''
+    parse_force_list:
+      kind: function
+      qualified_name: kedro_pipeline.io.freshness.parse_force_list
+      signature: '(value: ''Any'') -> ''Tuple[str, ...]'''
+    parse_instant:
+      kind: function
+      qualified_name: kedro_pipeline.io.freshness.parse_instant
+      signature: '(value: ''Any'') -> ''Optional[datetime]'''
+    plan_metrics:
+      kind: function
+      qualified_name: kedro_pipeline.io.freshness.plan_metrics
+      signature: '(plans: ''Mapping[Unit, UnitPlan]'', n_candidates: ''Optional[int]'' = None) -> ''Dict[str, float]'''
+    qualified_name:
+      kind: function
+      qualified_name: kedro_pipeline.io.freshness.qualified_name
+      signature: '(name: ''str'', qualifier: ''str'') -> ''str'''
+    qualifiers_to_compute:
+      kind: function
+      qualified_name: kedro_pipeline.io.freshness.qualifiers_to_compute
+      signature: '(plans: ''Mapping[Unit, UnitPlan]'', order: ''Sequence[str]'') -> ''Tuple[str, ...]'''
+    split_qualified:
+      kind: function
+      qualified_name: kedro_pipeline.io.freshness.split_qualified
+      signature: '(key: ''str'') -> ''Tuple[str, Optional[str]]'''
+    units_to_compute:
+      kind: function
+      qualified_name: kedro_pipeline.io.freshness.units_to_compute
+      signature: '(planned: ''Iterable[Unit]'', registry: ''FreshnessRegistry'', upstream: ''Mapping[Unit, Any]'', requested:
+        ''Mapping[str, str]'', force: ''ForceSpec'', *, step: ''str'', is_new_data: ''Optional[NewDataPredicate]'' = None)
+        -> ''Dict[Unit, UnitPlan]'''
+    upstream_is_newer:
+      kind: function
+      qualified_name: kedro_pipeline.io.freshness.upstream_is_newer
+      signature: '(unit: ''Unit'', entry: ''RegistryEntry'', watermark: ''Optional[datetime]'') -> ''bool'''
+    upstream_mark_is_newer:
+      kind: function
+      qualified_name: kedro_pipeline.io.freshness.upstream_mark_is_newer
+      signature: '(unit: ''Unit'', entry: ''RegistryEntry'', mark: ''Any'') -> ''bool'''
+    utc_now:
+      kind: function
+      qualified_name: kedro_pipeline.io.freshness.utc_now
+      signature: () -> 'datetime'
+  after: null
+  justification: '2. Chemins d''import : module réparti entre `armature.freshness.fingerprint`, `.registry`, `.force` et `.decision`.
+    7. Injection des déclarations du projet : les filtres de périmètre du forçage (reporters, produits, périodes, millésimes)
+    ne sont plus codés dans `ForceSpec` (champs, table des dimensions, entrées de `FORCE_ENV_VARIABLES`) ; le projet les déclare
+    (`kedro_pipeline.freshness_scope.FORCE_SCOPE_FILTERS`) et les passe à `ForceSpec.from_runtime(..., scope_filters=...)`
+    ou `ForceSpec.of`. Mêmes clés `FORCE_SCOPE.*`, mêmes variables `FORCE_*`, même tag `forced`, mêmes unités forcées.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.maintenance
+  before:
+    BYTES_PER_MB:
+      kind: constant
+      qualified_name: kedro_pipeline.io.maintenance.BYTES_PER_MB
+      value: '1000000.0'
+    MAINTENANCE_KEYS:
+      kind: constant
+      qualified_name: kedro_pipeline.io.maintenance.MAINTENANCE_KEYS
+      value: frozenset({'flushed_inlined', 'merge_adjacent', 'rewrite_delete'})
+    TableMeasure:
+      kind: class
+      methods:
+        avg_file_mb:
+          kind: property
+          signature: null
+        deleted_share:
+          kind: property
+          signature: null
+      qualified_name: kedro_pipeline.io.maintenance.TableMeasure
+      signature: '(files: ''int'' = 0, bytes: ''int'' = 0, delete_files: ''int'' = 0, deleted_rows: ''int'' = 0, rows: ''int''
+        = 0) -> None'
+    WRITE_KEYS:
+      kind: constant
+      qualified_name: kedro_pipeline.io.maintenance.WRITE_KEYS
+      value: frozenset({'inlined_delete', 'inlined_insert', 'tables_altered', 'tables_created', 'tables_deleted_from', 'tables_inserted_into'})
+    backup_catalog:
+      kind: function
+      qualified_name: kedro_pipeline.io.maintenance.backup_catalog
+      signature: '(pg: ''Mapping[str, Any]'', s3: ''Mapping[str, Any]'', dbname: ''str'', bucket: ''str'', key: ''str'', *,
+        client: ''Any'' = None) -> ''int'''
+    backup_key:
+      kind: function
+      qualified_name: kedro_pipeline.io.maintenance.backup_key
+      signature: '(template: ''str'', dbname: ''str'', now: ''datetime'', timezone_name: ''str'') -> ''str'''
+    cleanup_old_files:
+      kind: function
+      qualified_name: kedro_pipeline.io.maintenance.cleanup_old_files
+      signature: '(conn: ''Any'', alias: ''str'', now: ''datetime'', older_than_days: ''float'') -> ''int'''
+    count_snapshots:
+      kind: function
+      qualified_name: kedro_pipeline.io.maintenance.count_snapshots
+      signature: '(conn: ''Any'', alias: ''str'') -> ''int'''
+    current_partitioning:
+      kind: function
+      qualified_name: kedro_pipeline.io.maintenance.current_partitioning
+      signature: '(conn: ''Any'', alias: ''str'', schema: ''str'', table: ''str'') -> ''Optional[List[str]]'''
+    delete_orphaned_files:
+      kind: function
+      qualified_name: kedro_pipeline.io.maintenance.delete_orphaned_files
+      signature: '(conn: ''Any'', alias: ''str'', now: ''datetime'', older_than_days: ''float'') -> ''int'''
+    expiration_cutoff:
+      kind: function
+      qualified_name: kedro_pipeline.io.maintenance.expiration_cutoff
+      signature: '(conn: ''Any'', alias: ''str'', now: ''datetime'', retention_days: ''float'', *, keep_from: ''Optional[int]''
+        = None, max_retention_days: ''Optional[float]'' = None) -> ''datetime'''
+    expire_snapshots:
+      kind: function
+      qualified_name: kedro_pipeline.io.maintenance.expire_snapshots
+      signature: '(conn: ''Any'', alias: ''str'', now: ''datetime'', retention_days: ''float'', *, keep_from: ''Optional[int]''
+        = None, max_retention_days: ''Optional[float]'' = None) -> ''int'''
+    flush_inlined:
+      kind: function
+      qualified_name: kedro_pipeline.io.maintenance.flush_inlined
+      signature: '(conn: ''Any'', alias: ''str'', schema: ''str'', table: ''str'') -> ''int'''
+    is_weekly_day:
+      kind: function
+      qualified_name: kedro_pipeline.io.maintenance.is_weekly_day
+      signature: '(now: ''datetime'', weekly_day: ''int'', timezone_name: ''str'') -> ''bool'''
+    list_tables:
+      kind: function
+      qualified_name: kedro_pipeline.io.maintenance.list_tables
+      signature: '(conn: ''Any'', alias: ''str'') -> ''Dict[int, Tuple[str, str]]'''
+    logger:
+      kind: constant
+      qualified_name: kedro_pipeline.io.maintenance.logger
+      value: <Logger kedro_pipeline.io.maintenance (WARNING)>
+    match_partitions:
+      kind: function
+      qualified_name: kedro_pipeline.io.maintenance.match_partitions
+      signature: '(partitions: ''Optional[Mapping[str, Sequence[str]]]'', alias: ''str'', schema: ''str'') -> ''Optional[List[str]]'''
+    measure_tables:
+      kind: function
+      qualified_name: kedro_pipeline.io.maintenance.measure_tables
+      signature: '(conn: ''Any'', alias: ''str'', only: ''Optional[Tuple[str, str]]'' = None) -> ''Dict[Tuple[str, str], TableMeasure]'''
+    merge_adjacent:
+      kind: function
+      qualified_name: kedro_pipeline.io.maintenance.merge_adjacent
+      signature: '(conn: ''Any'', alias: ''str'', schema: ''str'', table: ''str'') -> ''Tuple[int, int]'''
+    metadata_catalog:
+      kind: function
+      qualified_name: kedro_pipeline.io.maintenance.metadata_catalog
+      signature: '(alias: ''str'') -> ''str'''
+    prune_backups:
+      kind: function
+      qualified_name: kedro_pipeline.io.maintenance.prune_backups
+      signature: '(client: ''Any'', bucket: ''str'', key: ''str'', retention: ''int'') -> ''List[str]'''
+    quote_ident:
+      kind: function
+      qualified_name: kedro_pipeline.io.maintenance.quote_ident
+      signature: '(name: ''str'') -> ''str'''
+    recently_written:
+      kind: function
+      qualified_name: kedro_pipeline.io.maintenance.recently_written
+      signature: '(conn: ''Any'', alias: ''str'', since: ''datetime'', tables: ''Mapping[int, Tuple[str, str]]'') -> ''Set[Tuple[str,
+        str]]'''
+    repartition_command:
+      kind: function
+      qualified_name: kedro_pipeline.io.maintenance.repartition_command
+      signature: '(alias: ''str'', schema: ''str'', table: ''str'', columns: ''Sequence[str]'') -> ''str'''
+    rewrite_data_files:
+      kind: function
+      qualified_name: kedro_pipeline.io.maintenance.rewrite_data_files
+      signature: '(conn: ''Any'', alias: ''str'', schema: ''str'', table: ''str'', delete_threshold: ''float'') -> ''Tuple[int,
+        int]'''
+    s3_client:
+      kind: function
+      qualified_name: kedro_pipeline.io.maintenance.s3_client
+      signature: '(s3: ''Mapping[str, Any]'') -> ''Any'''
+    set_partitioning:
+      kind: function
+      qualified_name: kedro_pipeline.io.maintenance.set_partitioning
+      signature: '(conn: ''Any'', alias: ''str'', schema: ''str'', table: ''str'', columns: ''Sequence[str]'') -> ''None'''
+    snapshot_time:
+      kind: function
+      qualified_name: kedro_pipeline.io.maintenance.snapshot_time
+      signature: '(conn: ''Any'', alias: ''str'', snapshot_id: ''int'') -> ''Optional[datetime]'''
+    table_columns:
+      kind: function
+      qualified_name: kedro_pipeline.io.maintenance.table_columns
+      signature: '(conn: ''Any'', alias: ''str'', schema: ''str'', table: ''str'') -> ''List[str]'''
+    timestamptz_literal:
+      kind: function
+      qualified_name: kedro_pipeline.io.maintenance.timestamptz_literal
+      signature: '(instant: ''datetime'') -> ''str'''
+    vacuum_analyze:
+      kind: function
+      qualified_name: kedro_pipeline.io.maintenance.vacuum_analyze
+      signature: '(pg: ''Mapping[str, Any]'', dbname: ''str'') -> ''None'''
+  after: null
+  justification: '2. Chemins d''import : module déplacé dans `armature.ducklake.maintenance`, symboles inchangés.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.registry_views/DownloadRegistryView/methods/batches_marks_by_year/signature
+  before: (self) -> Dict[int, Dict[Optional[Tuple[str, ...]], kedro_pipeline.io.freshness.UpstreamMark]]
+  after: (self) -> Dict[int, Dict[Optional[Tuple[str, ...]], armature.freshness.decision.UpstreamMark]]
+  justification: '2. Chemins d''import : l''annotation désigne `UpstreamMark` à son nouveau module dans armature ; signature
+    identique.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.registry_views/DownloadRegistryView/methods/pairs_last_modified/signature
+  before: (self) -> Dict[Tuple[str, str], kedro_pipeline.io.freshness.UpstreamMark]
+  after: (self) -> Dict[Tuple[str, str], armature.freshness.decision.UpstreamMark]
+  justification: '2. Chemins d''import : l''annotation désigne `UpstreamMark` à son nouveau module dans armature ; signature
+    identique.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.serving
+  before:
+    MODES:
+      kind: constant
+      qualified_name: kedro_pipeline.io.serving.MODES
+      value: ('full', 'by_year')
+    ServingCatalog:
+      kind: class
+      methods:
+        connect:
+          kind: method
+          signature: (self) -> Iterator[Any]
+        connector_factory:
+          kind: method
+          signature: '(location: kedro_pipeline.io.ducklake.DuckLakeLocation, pg: Mapping[str, Any], s3: Mapping[str, Any],
+            *, create_db_if_missing: bool = True, read_only: bool = False) -> Any'
+        count_files:
+          kind: method
+          signature: '(self, conn: Any, table: str) -> int'
+        existing_tables:
+          kind: method
+          signature: '(conn: Any) -> Set[str]'
+        publish:
+          kind: method
+          signature: '(self, tables: Sequence[kedro_pipeline.io.serving.ServingTableSpec], mode: str = ''full'', *, years:
+            Optional[Sequence[int]] = None, prelude: Sequence[str] = (), before_commit: Optional[Callable[[Any], NoneType]]
+            = None, conn: Any = None) -> Dict[str, kedro_pipeline.io.serving.TableStats]'
+        qualified_name:
+          kind: method
+          signature: '(self, table: str) -> str'
+        schema:
+          kind: property
+          signature: null
+      qualified_name: kedro_pipeline.io.serving.ServingCatalog
+      signature: '(location: kedro_pipeline.io.ducklake.DuckLakeLocation, pg: Optional[Mapping[str, Any]], s3: Optional[Mapping[str,
+        Any]], sources: Mapping[str, kedro_pipeline.io.ducklake.DuckLakeLocation] = <factory>, connector_factory: Callable[...,
+        Any] = <function build_connector at 0x…>) -> None'
+    ServingPublicationError:
+      kind: class
+      methods: {}
+      qualified_name: kedro_pipeline.io.serving.ServingPublicationError
+      signature: '(message: str, table: Optional[str] = None) -> None'
+    ServingTableSpec:
+      kind: class
+      methods: {}
+      qualified_name: kedro_pipeline.io.serving.ServingTableSpec
+      signature: '(name: str, sql: str, partitioned: bool = False, sort_by: Sequence[str] = (), partition_by: str = ''year'')
+        -> None'
+    TableStats:
+      kind: class
+      methods:
+        to_metrics:
+          kind: method
+          signature: '(self, table: str) -> Dict[str, float]'
+      qualified_name: kedro_pipeline.io.serving.TableStats
+      signature: '(rows: int = 0, seconds: float = 0.0, files: int = 0, mode: str = ''full'') -> None'
+    logger:
+      kind: constant
+      qualified_name: kedro_pipeline.io.serving.logger
+      value: <Logger kedro_pipeline.io.serving (WARNING)>
+  after: null
+  justification: '2. Chemins d''import : module déplacé dans `armature.serving.catalog`, symboles inchangés.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.tracking
+  before:
+    CONTEXT_KEY:
+      kind: constant
+      qualified_name: kedro_pipeline.io.tracking.CONTEXT_KEY
+      value: '''CONTEXT'''
+    DEFAULT_STALE_DESCRIPTION:
+      kind: constant
+      qualified_name: kedro_pipeline.io.tracking.DEFAULT_STALE_DESCRIPTION
+      value: '''tâche interrompue — voir Argo'''
+    DESCRIPTION_TAG:
+      kind: constant
+      qualified_name: kedro_pipeline.io.tracking.DESCRIPTION_TAG
+      value: '''mlflow.note.content'''
+    EXPERIMENT_KIND:
+      kind: constant
+      qualified_name: kedro_pipeline.io.tracking.EXPERIMENT_KIND
+      value: '''custom_model_development'''
+    EXPERIMENT_KIND_TAG:
+      kind: constant
+      qualified_name: kedro_pipeline.io.tracking.EXPERIMENT_KIND_TAG
+      value: '''mlflow.experimentKind'''
+    IDLE_FIGURE:
+      kind: constant
+      qualified_name: kedro_pipeline.io.tracking.IDLE_FIGURE
+      value: '''rien à recalculer : toutes les unités sont à jour'''
+    LINK_LABELS:
+      kind: constant
+      qualified_name: kedro_pipeline.io.tracking.LINK_LABELS
+      value: '{''ARGO_WORKFLOW'': ''DAG Argo''}'
+    UnitTracker:
+      kind: class
+      methods:
+        log_dict:
+          kind: method
+          signature: '(self, obj: Mapping[str, Any], artifact_file: str) -> None'
+        log_metrics:
+          kind: method
+          signature: '(self, metrics: Mapping[str, float], step: Optional[int] = None) -> None'
+        log_metrics_series:
+          kind: method
+          signature: '(self, series: Sequence[Tuple[int, Mapping[str, float]]]) -> None'
+        log_params:
+          kind: method
+          signature: '(self, params: Mapping[str, Any]) -> None'
+        log_table:
+          kind: method
+          signature: '(self, df_table: pandas.DataFrame, artifact_file: str) -> None'
+        log_text:
+          kind: method
+          signature: '(self, text: str, artifact_file: str) -> None'
+        set_tags:
+          kind: method
+          signature: '(self, tags: Mapping[str, str]) -> None'
+      qualified_name: kedro_pipeline.io.tracking.UnitTracker
+      signature: '(inner: armature.tracking.base.RunTracker, label: str, step: Optional[int]) -> None'
+    active_run_id:
+      kind: function
+      qualified_name: kedro_pipeline.io.tracking.active_run_id
+      signature: () -> Optional[str]
+    build_node_report:
+      kind: function
+      qualified_name: kedro_pipeline.io.tracking.build_node_report
+      signature: '(result: Any, *, node: str, tracking: Mapping[str, Any], sections: armature.tracking.sections.SectionsRegistry,
+        context: Optional[Mapping[str, Any]] = None) -> armature.tracking.report.RunReport'
+    build_step_report:
+      kind: function
+      qualified_name: kedro_pipeline.io.tracking.build_step_report
+      signature: '(result: Any, *, node: str, params: Mapping[str, Any], sections: armature.tracking.sections.SectionsRegistry,
+        context: Optional[Mapping[str, Any]] = None, title: str = '''') -> armature.tracking.report.RunReport'
+    build_tracker:
+      kind: function
+      qualified_name: kedro_pipeline.io.tracking.build_tracker
+      signature: '(*, log_tables: bool = True) -> armature.tracking.base.RunTracker'
+    close_stale_runs:
+      kind: function
+      qualified_name: kedro_pipeline.io.tracking.close_stale_runs
+      signature: '(workflow_id: Optional[str], experiments: Sequence[str], min_age: datetime.timedelta = datetime.timedelta(0),
+        *, description: str = ''tâche interrompue — voir Argo'', exclude_run_id: Optional[str] = None, client: Any = None)
+        -> int'
+    flow_run_metrics:
+      kind: function
+      qualified_name: kedro_pipeline.io.tracking.flow_run_metrics
+      signature: '(report: Any, family: str) -> Dict[str, float]'
+    logger:
+      kind: constant
+      qualified_name: kedro_pipeline.io.tracking.logger
+      value: <Logger kedro_pipeline.io.tracking (WARNING)>
+    node_context:
+      kind: function
+      qualified_name: kedro_pipeline.io.tracking.node_context
+      signature: '(tracking: Mapping[str, Any], started_at: float) -> Dict[str, Any]'
+    node_unit_runs:
+      kind: function
+      qualified_name: kedro_pipeline.io.tracking.node_unit_runs
+      signature: '(tracker: Optional[armature.tracking.base.RunTracker] = None) -> Any'
+    peak_memory_mb:
+      kind: function
+      qualified_name: kedro_pipeline.io.tracking.peak_memory_mb
+      signature: () -> Optional[float]
+    publish_failure:
+      kind: function
+      qualified_name: kedro_pipeline.io.tracking.publish_failure
+      signature: '(tracker: armature.tracking.base.RunTracker, node: str, exc: BaseException, params: Mapping[str, Any], *,
+        step: Optional[str] = None, context: Optional[Mapping[str, Any]] = None) -> None'
+    publish_run_report:
+      kind: function
+      qualified_name: kedro_pipeline.io.tracking.publish_run_report
+      signature: '(tracker: armature.tracking.base.RunTracker, report: armature.tracking.report.RunReport, params: Mapping[str,
+        Any]) -> None'
+    render_links:
+      kind: function
+      qualified_name: kedro_pipeline.io.tracking.render_links
+      signature: '(links: Optional[Mapping[str, Optional[str]]], workflow_id: Optional[str]) -> Dict[str, str]'
+    run_metrics:
+      kind: function
+      qualified_name: kedro_pipeline.io.tracking.run_metrics
+      signature: '(context: Mapping[str, Any]) -> Dict[str, float]'
+    tag_active_experiment:
+      kind: function
+      qualified_name: kedro_pipeline.io.tracking.tag_active_experiment
+      signature: () -> None
+    vintage_step:
+      kind: function
+      qualified_name: kedro_pipeline.io.tracking.vintage_step
+      signature: '(label: str) -> Optional[int]'
+  after: null
+  justification: '2. Chemins d''import : module déplacé dans `armature.tracking.publish` ; `vintage_step` et `flow_run_metrics`,
+    propres au commerce, vont dans `kedro_pipeline.reporting.metrics`. 7. Injection des déclarations du projet : `node_unit_runs`
+    reçoit le pas MLflow d''une unité (`unit_step`), que le projet fournit (`vintage_step`) : mêmes pas, mêmes métriques.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.parallel
+  before:
+    ContextFailure:
+      kind: class
+      methods: {}
+      qualified_name: kedro_pipeline.parallel.ContextFailure
+      signature: '(message: ''str'', original_type: ''str'' = '''', worker_traceback: ''str'' = '''') -> ''None'''
+    DEFAULT_WORKER_ENV:
+      kind: constant
+      qualified_name: kedro_pipeline.parallel.DEFAULT_WORKER_ENV
+      value: '{''OMP_NUM_THREADS'': ''1'', ''MKL_NUM_THREADS'': ''1'', ''OPENBLAS_NUM_THREADS'': ''1'', ''XLA_PYTHON_CLIENT_PREALLOCATE'':
+        ''false''}'
+    NUM_CPU_VARIABLE:
+      kind: constant
+      qualified_name: kedro_pipeline.parallel.NUM_CPU_VARIABLE
+      value: '''NUM_CPU'''
+    R:
+      kind: constant
+      qualified_name: kedro_pipeline.parallel.R
+      value: ~R
+    T:
+      kind: constant
+      qualified_name: kedro_pipeline.parallel.T
+      value: ~T
+    logger:
+      kind: constant
+      qualified_name: kedro_pipeline.parallel.logger
+      value: <Logger kedro_pipeline.parallel (WARNING)>
+    parallel_map:
+      kind: function
+      qualified_name: kedro_pipeline.parallel.parallel_map
+      signature: '(func: ''Callable[[T], R]'', items: ''Iterable[T]'', n_jobs: ''int'', *, backend: ''str'' = ''loky'', initializer_env:
+        ''Mapping[str, str]'' = {''OMP_NUM_THREADS'': ''1'', ''MKL_NUM_THREADS'': ''1'', ''OPENBLAS_NUM_THREADS'': ''1'',
+        ''XLA_PYTHON_CLIENT_PREALLOCATE'': ''false''}) -> ''Iterator[Tuple[int, R]]'''
+    resolve_n_jobs:
+      kind: function
+      qualified_name: kedro_pipeline.parallel.resolve_n_jobs
+      signature: '(configured: ''Optional[int]'' = None) -> ''int'''
+    serialisable_exception:
+      kind: function
+      qualified_name: kedro_pipeline.parallel.serialisable_exception
+      signature: '(exc: ''BaseException'') -> ''BaseException'''
+  after: null
+  justification: '2. Chemins d''import : module déplacé dans `armature.parallel`, symboles inchangés.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.reporting.metrics
+  before: null
+  after:
+    flow_run_metrics:
+      kind: function
+      qualified_name: kedro_pipeline.reporting.metrics.flow_run_metrics
+      signature: '(report: Any, family: str) -> Dict[str, float]'
+    vintage_step:
+      kind: function
+      qualified_name: kedro_pipeline.reporting.metrics.vintage_step
+      signature: '(label: str) -> Optional[int]'
+  justification: '2. Chemins d''import : `vintage_step` et `flow_run_metrics`, propres au commerce, quittent la publication
+    des rapports partie dans armature pour ce module du projet ; signatures et comportement inchangés.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.baci/BaciScope/signature
+  before: '(processed_at: datetime.datetime, config: Any, years_eligible: List[int], shares: Dict[int, float], start_years:
+    Dict[str, int], scopes: Dict[str, List[int]] = <factory>, marks: Dict[str, Optional[kedro_pipeline.io.freshness.UpstreamMark]]
+    = <factory>, pinned: Optional[int] = None, concordance_checksums: Dict[str, Dict[str, Optional[str]]] = <factory>, requested:
+    Dict[str, str] = <factory>, force: Any = None, plans: Dict[str, Any] = <factory>, targets: Dict[str, Mapping[str, Any]]
+    = <factory>, is_provisional: bool = False, period_end: Optional[int] = None, source_schema: str = '''', concordances:
+    Dict[Tuple[str, str], pandas.DataFrame] = <factory>, classifications: Dict[int, List[str]] = <factory>, dist: Optional[pandas.DataFrame]
+    = None, geo: Optional[pandas.DataFrame] = None, reference: Any = None) -> None'
+  after: '(processed_at: datetime.datetime, config: Any, years_eligible: List[int], shares: Dict[int, float], start_years:
+    Dict[str, int], scopes: Dict[str, List[int]] = <factory>, marks: Dict[str, Optional[armature.freshness.decision.UpstreamMark]]
+    = <factory>, pinned: Optional[int] = None, concordance_checksums: Dict[str, Dict[str, Optional[str]]] = <factory>, requested:
+    Dict[str, str] = <factory>, force: Any = None, plans: Dict[str, Any] = <factory>, targets: Dict[str, Mapping[str, Any]]
+    = <factory>, is_provisional: bool = False, period_end: Optional[int] = None, source_schema: str = '''', concordances:
+    Dict[Tuple[str, str], pandas.DataFrame] = <factory>, classifications: Dict[int, List[str]] = <factory>, dist: Optional[pandas.DataFrame]
+    = None, geo: Optional[pandas.DataFrame] = None, reference: Any = None) -> None'
+  justification: '2. Chemins d''import : l''annotation désigne `UpstreamMark` à son nouveau module dans armature ; signature
+    identique.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.baci/baci_is_new_data/signature
+  before: '(scopes: Mapping[kedro_pipeline.io.freshness.Unit, Sequence[int]], refresh: Optional[Mapping[str, Any]], now: datetime.datetime)
+    -> Callable[[kedro_pipeline.io.freshness.Unit, kedro_pipeline.io.freshness.RegistryEntry, Any], bool]'
+  after: '(scopes: Mapping[armature.freshness.registry.Unit, Sequence[int]], refresh: Optional[Mapping[str, Any]], now: datetime.datetime)
+    -> Callable[[armature.freshness.registry.Unit, armature.freshness.registry.RegistryEntry, Any], bool]'
+  justification: '2. Chemins d''import : l''annotation désigne `RegistryEntry`, `Unit` à son nouveau module dans armature
+    ; signature identique.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.baci/baci_registry/signature
+  before: '(baci_config: Mapping[str, Any], *, loader: Optional[statflows.storage.json.loader.Loader] = None, saver: Optional[statflows.storage.json.saver.Saver]
+    = None) -> kedro_pipeline.io.freshness.FreshnessRegistry'
+  after: '(baci_config: Mapping[str, Any], *, loader: Optional[statflows.storage.json.loader.Loader] = None, saver: Optional[statflows.storage.json.saver.Saver]
+    = None) -> armature.freshness.registry.FreshnessRegistry'
+  justification: '2. Chemins d''import : l''annotation désigne `FreshnessRegistry` à son nouveau module dans armature ; signature
+    identique.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.baci/baci_unit/signature
+  before: '(vintage: str) -> kedro_pipeline.io.freshness.Unit'
+  after: '(vintage: str) -> armature.freshness.registry.Unit'
+  justification: '2. Chemins d''import : l''annotation désigne `Unit` à son nouveau module dans armature ; signature identique.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.baci/completed_entry/signature
+  before: '(unit: kedro_pipeline.io.freshness.Unit, plan: kedro_pipeline.io.freshness.UnitPlan, fit_id: str, scope: Sequence[int],
+    processed_at: datetime.datetime, watermark: Optional[kedro_pipeline.io.freshness.UpstreamMark], requested: Mapping[str,
+    str], **counters: Any) -> kedro_pipeline.io.freshness.RegistryEntry'
+  after: '(unit: armature.freshness.registry.Unit, plan: armature.freshness.decision.UnitPlan, fit_id: str, scope: Sequence[int],
+    processed_at: datetime.datetime, watermark: Optional[armature.freshness.decision.UpstreamMark], requested: Mapping[str,
+    str], **counters: Any) -> armature.freshness.registry.RegistryEntry'
+  justification: '2. Chemins d''import : l''annotation désigne `RegistryEntry`, `Unit`, `UnitPlan`, `UpstreamMark` à son nouveau
+    module dans armature ; signature identique.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.baci/compute_fit_id/signature
+  before: '(vintage: str, scope: Sequence[int], watermark: Optional[kedro_pipeline.io.freshness.UpstreamMark], requested:
+    Mapping[str, str]) -> str'
+  after: '(vintage: str, scope: Sequence[int], watermark: Optional[armature.freshness.decision.UpstreamMark], requested: Mapping[str,
+    str]) -> str'
+  justification: '2. Chemins d''import : l''annotation désigne `UpstreamMark` à son nouveau module dans armature ; signature
+    identique.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.baci/pass_is_complete/signature
+  before: '(entry: kedro_pipeline.io.freshness.RegistryEntry) -> bool'
+  after: '(entry: armature.freshness.registry.RegistryEntry) -> bool'
+  justification: '2. Chemins d''import : l''annotation désigne `RegistryEntry` à son nouveau module dans armature ; signature
+    identique.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.baci/plan_baci_vintages/signature
+  before: '(registry: kedro_pipeline.io.freshness.FreshnessRegistry, scopes: Mapping[str, Sequence[int]], marks: Mapping[str,
+    Optional[kedro_pipeline.io.freshness.UpstreamMark]], requested: Mapping[str, str], force: kedro_pipeline.io.freshness.ForceSpec,
+    refresh: Optional[Mapping[str, Any]], now: datetime.datetime) -> Dict[kedro_pipeline.io.freshness.Unit, kedro_pipeline.io.freshness.UnitPlan]'
+  after: '(registry: armature.freshness.registry.FreshnessRegistry, scopes: Mapping[str, Sequence[int]], marks: Mapping[str,
+    Optional[armature.freshness.decision.UpstreamMark]], requested: Mapping[str, str], force: armature.freshness.force.ForceSpec,
+    refresh: Optional[Mapping[str, Any]], now: datetime.datetime) -> Dict[armature.freshness.registry.Unit, armature.freshness.decision.UnitPlan]'
+  justification: '2. Chemins d''import : l''annotation désigne `ForceSpec`, `FreshnessRegistry`, `Unit`, `UnitPlan`, `UpstreamMark`
+    à son nouveau module dans armature ; signature identique.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.baci/prepare_baci/signature
+  before: '(comtrade: Any, state: kedro_pipeline.io.freshness.FreshnessRegistry, registry_view: Any, planned: Sequence[Any],
+    available_products: Iterable[str], *, params: Mapping[str, Any], comtrade_params: Mapping[str, Any], runtime: Mapping[str,
+    Any], targets: Optional[Sequence[str]] = None, force: Optional[kedro_pipeline.io.freshness.ForceSpec] = None, now: Optional[datetime.datetime]
+    = None, loader: Any = None, saver: Any = None, concordance_client_factory: Optional[Callable[[], Any]] = None, concordances_loader:
+    Optional[Callable[..., Dict[Tuple[str, str], pandas.DataFrame]]] = None, reference_publisher: Optional[Callable[..., Any]]
+    = None) -> kedro_pipeline.steps.baci.BaciScope'
+  after: '(comtrade: Any, state: armature.freshness.registry.FreshnessRegistry, registry_view: Any, planned: Sequence[Any],
+    available_products: Iterable[str], *, params: Mapping[str, Any], comtrade_params: Mapping[str, Any], runtime: Mapping[str,
+    Any], targets: Optional[Sequence[str]] = None, force: Optional[armature.freshness.force.ForceSpec] = None, now: Optional[datetime.datetime]
+    = None, loader: Any = None, saver: Any = None, concordance_client_factory: Optional[Callable[[], Any]] = None, concordances_loader:
+    Optional[Callable[..., Dict[Tuple[str, str], pandas.DataFrame]]] = None, reference_publisher: Optional[Callable[..., Any]]
+    = None) -> kedro_pipeline.steps.baci.BaciScope'
+  justification: '2. Chemins d''import : l''annotation désigne `ForceSpec`, `FreshnessRegistry` à son nouveau module dans
+    armature ; signature identique.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.baci/run_baci_vintage/signature
+  before: '(vintage: str, scope: kedro_pipeline.steps.baci.BaciScope, comtrade: Any, state: kedro_pipeline.io.freshness.FreshnessRegistry,
+    *, params: Mapping[str, Any], tracker: Optional[armature.tracking.base.RunTracker] = None, progress: Optional[kedro_pipeline.steps.result.StepProgress]
+    = None, run_id: Optional[str] = None, passes_runner: Optional[Callable[..., Any]] = None) -> kedro_pipeline.steps.result.StepResult'
+  after: '(vintage: str, scope: kedro_pipeline.steps.baci.BaciScope, comtrade: Any, state: armature.freshness.registry.FreshnessRegistry,
+    *, params: Mapping[str, Any], tracker: Optional[armature.tracking.base.RunTracker] = None, progress: Optional[armature.steps.result.StepProgress]
+    = None, run_id: Optional[str] = None, passes_runner: Optional[Callable[..., Any]] = None) -> armature.steps.result.StepResult'
+  justification: '2. Chemins d''import : l''annotation désigne `FreshnessRegistry`, `StepProgress`, `StepResult` à son nouveau
+    module dans armature ; signature identique.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.baci/run_baci_vintages/signature
+  before: '(scope: kedro_pipeline.steps.baci.BaciScope, comtrade: Any, state: kedro_pipeline.io.freshness.FreshnessRegistry,
+    *, params: Mapping[str, Any], runs: Optional[kedro_pipeline.steps.result.UnitRuns] = None, run_id: Optional[str] = None,
+    passes_runner: Optional[Callable[..., Any]] = None) -> kedro_pipeline.steps.result.StepResult'
+  after: '(scope: kedro_pipeline.steps.baci.BaciScope, comtrade: Any, state: armature.freshness.registry.FreshnessRegistry,
+    *, params: Mapping[str, Any], runs: Optional[armature.steps.result.UnitRuns] = None, run_id: Optional[str] = None, passes_runner:
+    Optional[Callable[..., Any]] = None) -> armature.steps.result.StepResult'
+  justification: '2. Chemins d''import : l''annotation désigne `FreshnessRegistry`, `StepResult`, `UnitRuns` à son nouveau
+    module dans armature ; signature identique.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.baci/stale_concordance_vintages/signature
+  before: '(state: kedro_pipeline.io.freshness.FreshnessRegistry, labels: Iterable[str], concordance_registry: Optional[Mapping[str,
+    Any]]) -> List[str]'
+  after: '(state: armature.freshness.registry.FreshnessRegistry, labels: Iterable[str], concordance_registry: Optional[Mapping[str,
+    Any]]) -> List[str]'
+  justification: '2. Chemins d''import : l''annotation désigne `FreshnessRegistry` à son nouveau module dans armature ; signature
+    identique.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.baci/started_entry/signature
+  before: '(previous: Optional[kedro_pipeline.io.freshness.RegistryEntry], unit: kedro_pipeline.io.freshness.Unit, plan: kedro_pipeline.io.freshness.UnitPlan,
+    fit_id: str, scope: Sequence[int]) -> kedro_pipeline.io.freshness.RegistryEntry'
+  after: '(previous: Optional[armature.freshness.registry.RegistryEntry], unit: armature.freshness.registry.Unit, plan: armature.freshness.decision.UnitPlan,
+    fit_id: str, scope: Sequence[int]) -> armature.freshness.registry.RegistryEntry'
+  justification: '2. Chemins d''import : l''annotation désigne `RegistryEntry`, `Unit`, `UnitPlan` à son nouveau module dans
+    armature ; signature identique.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.baci/vintage_mark/signature
+  before: '(marks: Mapping[int, Mapping[Optional[Tuple[str, ...]], kedro_pipeline.io.freshness.UpstreamMark]], years: Iterable[int])
+    -> Optional[kedro_pipeline.io.freshness.UpstreamMark]'
+  after: '(marks: Mapping[int, Mapping[Optional[Tuple[str, ...]], armature.freshness.decision.UpstreamMark]], years: Iterable[int])
+    -> Optional[armature.freshness.decision.UpstreamMark]'
+  justification: '2. Chemins d''import : l''annotation désigne `UpstreamMark` à son nouveau module dans armature ; signature
+    identique.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.baci/with_year_written/signature
+  before: '(entry: kedro_pipeline.io.freshness.RegistryEntry, year: int) -> kedro_pipeline.io.freshness.RegistryEntry'
+  after: '(entry: armature.freshness.registry.RegistryEntry, year: int) -> armature.freshness.registry.RegistryEntry'
+  justification: '2. Chemins d''import : l''annotation désigne `RegistryEntry` à son nouveau module dans armature ; signature
+    identique.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.maintenance
+  before:
+    ALERT_TAG:
+      kind: constant
+      qualified_name: kedro_pipeline.steps.maintenance.ALERT_TAG
+      value: '''alert'''
+    CONNECTION_SCHEMA:
+      kind: constant
+      qualified_name: kedro_pipeline.steps.maintenance.CONNECTION_SCHEMA
+      value: '''main'''
+    CURSOR_ALERT_SHARE:
+      kind: constant
+      qualified_name: kedro_pipeline.steps.maintenance.CURSOR_ALERT_SHARE
+      value: '0.8'
+    DEFAULT_TIMEZONE:
+      kind: constant
+      qualified_name: kedro_pipeline.steps.maintenance.DEFAULT_TIMEZONE
+      value: '''Europe/Paris'''
+    MEASURES:
+      kind: constant
+      qualified_name: kedro_pipeline.steps.maintenance.MEASURES
+      value: ('files', 'avg_file_mb', 'delete_files', 'deleted_rows', 'rows')
+    STEP:
+      kind: constant
+      qualified_name: kedro_pipeline.steps.maintenance.STEP
+      value: '''maintenance'''
+    logger:
+      kind: constant
+      qualified_name: kedro_pipeline.steps.maintenance.logger
+      value: <Logger kedro_pipeline.steps.maintenance (WARNING)>
+    run_maintenance:
+      kind: function
+      qualified_name: kedro_pipeline.steps.maintenance.run_maintenance
+      signature: '(catalogs: ''Any'', *, params: ''Mapping[str, Any]'', tracker: ''Optional[RunTracker]'' = None, now: ''Optional[datetime]''
+        = None, cursors: ''Optional[FreshnessRegistry]'' = None) -> ''StepResult'''
+  after: null
+  justification: '2. Chemins d''import : module déplacé dans `armature.steps.maintenance`, symboles inchangés.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.reference/publish_hs_reference/signature
+  before: '(concordances: Mapping[Tuple[str, str], pandas.DataFrame], table: Any, *, params: Mapping[str, Any], conn: Any
+    = None) -> kedro_pipeline.steps.result.StepResult'
+  after: '(concordances: Mapping[Tuple[str, str], pandas.DataFrame], table: Any, *, params: Mapping[str, Any], conn: Any =
+    None) -> armature.steps.result.StepResult'
+  justification: '2. Chemins d''import : l''annotation désigne `StepResult` à son nouveau module dans armature ; signature
+    identique.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.reference/publish_reference/signature
+  before: '(codelists: Mapping[str, pandas.DataFrame], table: Any, *, source: str, params: Mapping[str, Any], conn: Any =
+    None) -> kedro_pipeline.steps.result.StepResult'
+  after: '(codelists: Mapping[str, pandas.DataFrame], table: Any, *, source: str, params: Mapping[str, Any], conn: Any = None)
+    -> armature.steps.result.StepResult'
+  justification: '2. Chemins d''import : l''annotation désigne `StepResult` à son nouveau module dans armature ; signature
+    identique.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.result
+  before:
+    MAX_FAILURE_CHARS:
+      kind: constant
+      qualified_name: kedro_pipeline.steps.result.MAX_FAILURE_CHARS
+      value: '1000'
+    StepProgress:
+      kind: class
+      methods: {}
+      qualified_name: kedro_pipeline.steps.result.StepProgress
+      signature: (*args, **kwargs)
+    StepResult:
+      kind: class
+      methods:
+        n_failed:
+          kind: property
+          signature: null
+        raise_if_failed:
+          kind: method
+          signature: (self) -> 'None'
+      qualified_name: kedro_pipeline.steps.result.StepResult
+      signature: '(step: ''str'', n_units_planned: ''int'' = 0, n_units_succeeded: ''int'' = 0, failures: ''Dict[str, str]''
+        = <factory>, metrics: ''Dict[str, float]'' = <factory>, artifacts: ''Dict[str, pd.DataFrame]'' = <factory>, tags:
+        ''Dict[str, str]'' = <factory>, n_units_failed: ''Optional[int]'' = None, units_label: ''Optional[str]'' = None, report_tables:
+        ''Dict[str, pd.DataFrame]'' = <factory>, reportable: ''bool'' = True, outputs: ''Dict[str, Any]'' = <factory>, children:
+        "Dict[str, ''StepResult'']" = <factory>, failure_exception: ''Optional[BaseException]'' = None) -> None'
+    UnitRun:
+      kind: class
+      methods:
+        publish:
+          kind: method
+          signature: (result)
+      qualified_name: kedro_pipeline.steps.result.UnitRun
+      signature: '(tracker: ''RunTracker'', progress: ''Optional[StepProgress]'' = None, publish: ''Callable[[StepResult],
+        None]'' = <function UnitRun.<lambda> at 0x…>) -> None'
+    UnitRuns:
+      kind: class
+      methods: {}
+      qualified_name: kedro_pipeline.steps.result.UnitRuns
+      signature: (*args, **kwargs)
+    capturing:
+      kind: function
+      qualified_name: kedro_pipeline.steps.result.capturing
+      signature: '(tracker: ''Optional[RunTracker]'') -> ''CapturingTracker'''
+    failure_message:
+      kind: function
+      qualified_name: kedro_pipeline.steps.result.failure_message
+      signature: '(exc: ''BaseException'') -> ''str'''
+    mark:
+      kind: function
+      qualified_name: kedro_pipeline.steps.result.mark
+      signature: '(progress: ''Optional[StepProgress]'', stage: ''str'') -> ''None'''
+    shared_runs:
+      kind: function
+      qualified_name: kedro_pipeline.steps.result.shared_runs
+      signature: '(tracker: ''Optional[RunTracker]'' = None) -> ''UnitRuns'''
+  after: null
+  justification: '2. Chemins d''import : module déplacé dans `armature.steps.result`, symboles inchangés.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.serving/build_table_specs/signature
+  before: '(params: Mapping[str, Any], context: Mapping[str, str]) -> List[kedro_pipeline.io.serving.ServingTableSpec]'
+  after: '(params: Mapping[str, Any], context: Mapping[str, str]) -> List[armature.serving.catalog.ServingTableSpec]'
+  justification: '2. Chemins d''import : l''annotation désigne `ServingTableSpec` à son nouveau module dans armature ; signature
+    identique.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.serving/publish_serving/signature
+  before: '(sources: Mapping[str, kedro_pipeline.steps.serving.SourceTable], serving: kedro_pipeline.io.serving.ServingCatalog,
+    *, params: Mapping[str, Any], runtime: Mapping[str, Any], tracker: Any = None) -> kedro_pipeline.steps.result.StepResult'
+  after: '(sources: Mapping[str, kedro_pipeline.steps.serving.SourceTable], serving: armature.serving.catalog.ServingCatalog,
+    *, params: Mapping[str, Any], runtime: Mapping[str, Any], tracker: Any = None) -> armature.steps.result.StepResult'
+  justification: '2. Chemins d''import : l''annotation désigne `ServingCatalog`, `StepResult` à son nouveau module dans armature
+    ; signature identique.'
+  prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.serving/source_tables/signature
+  before: '(*, eurostat: Mapping[str, Any], comtrade: Mapping[str, Any], vulnerabilities: Mapping[str, Any], synthesis: Mapping[str,
+    Any]) -> Tuple[Dict[str, kedro_pipeline.io.ducklake.DuckLakeLocation], Dict[str, kedro_pipeline.steps.serving.SourceTable]]'
+  after: '(*, eurostat: Mapping[str, Any], comtrade: Mapping[str, Any], vulnerabilities: Mapping[str, Any], synthesis: Mapping[str,
+    Any]) -> Tuple[Dict[str, armature.ducklake.location.DuckLakeLocation], Dict[str, kedro_pipeline.steps.serving.SourceTable]]'
+  justification: '2. Chemins d''import : l''annotation désigne `DuckLakeLocation` à son nouveau module dans armature ; signature
+    identique.'
+  prompt: R-03

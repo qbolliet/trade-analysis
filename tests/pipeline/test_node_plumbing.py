@@ -18,7 +18,7 @@ from kedro_pipeline.io.datasets import (
     ConcordanceCacheDataset,
     DuckLakeCatalogsDataset,
 )
-from kedro_pipeline.io.ducklake import (
+from armature.ducklake import (
     CheckedConnectorFactory,
     DuckLakeLocation,
     FileConnectorFactory,
@@ -32,7 +32,7 @@ from kedro_pipeline.pipelines._common import (
     reporting_outputs,
     reporting_values,
 )
-from kedro_pipeline.steps.result import StepResult
+from armature.steps.result import StepResult
 
 LOCATION = DuckLakeLocation(
     dbname="vulnerabilities", catalog_alias="vulnerabilities", schema="indicators",

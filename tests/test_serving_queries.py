@@ -25,7 +25,7 @@ from kedro_pipeline.steps.serving import (
     total_partner_sql,
 )
 
-from conftest import (
+from tests.conftest import (
     SERVING_NETWORK_EXPORT_SHIFT,
     SERVING_NETWORK_HHI,
     SERVING_PRODUCTS,

@@ -37,7 +37,7 @@ from kedro_pipeline.steps.downloads import (
     plan_download,
     publish_download_reference,
 )
-from kedro_pipeline.steps.result import StepResult
+from armature.steps.result import StepResult
 
 
 # Nœud : planification et téléchargement d'une source

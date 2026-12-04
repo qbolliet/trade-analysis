@@ -12,7 +12,7 @@ from typing import Any, Dict, Mapping
 
 # Modules du package
 from kedro_pipeline.io.datasets import DuckLakeCatalogs
-from kedro_pipeline.io.freshness import FreshnessRegistry
+from armature.freshness import FreshnessRegistry
 from kedro_pipeline.pipelines._common import finish_step, force_spec, n_jobs_of, node_reporting, run_id
 from kedro_pipeline.reporting.figures import SECTIONS
 from kedro_pipeline.steps._config import schema_name, vulnerabilities_location

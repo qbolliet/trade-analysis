@@ -3,7 +3,7 @@
 :func:`publish_serving` renders the SQL templates of ``serving.TABLES``
 (the ``serving`` parameters) against the source tables of the pipeline, then
 publishes every table in one transaction through
-:class:`~kedro_pipeline.io.serving.ServingCatalog`. Rendering is pure and
+:class:`~armature.serving.ServingCatalog`. Rendering is pure and
 testable: :func:`source_tables` resolves the physical tables from the
 configurations of the upstream steps (``demo_*`` schemas of the profile
 included), and the generated fragments (synthesis pivot, normalised columns,
@@ -39,10 +39,10 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 # Modules internes
 from tradestat.trade.aggregation.synthesis import CONSENSUS_PREFIX
 from kedro_pipeline.config import nomenclature_macros_sql
-from kedro_pipeline.io.ducklake import DuckLakeLocation
-from kedro_pipeline.io.serving import ServingCatalog, ServingTableSpec
+from armature.ducklake import DuckLakeLocation
+from armature.serving import ServingCatalog, ServingTableSpec
 from kedro_pipeline.steps.reference import REFERENCE_COLUMNS, reference_schema
-from kedro_pipeline.steps.result import StepResult, capturing
+from armature.steps.result import StepResult, capturing
 
 # Logger
 logger = logging.getLogger(__name__)
@@ -724,7 +724,7 @@ def publish_serving(
         >>> result["rows"]["cell_scores"]  # doctest: +SKIP
         312480
     """
-    from kedro_pipeline.io.serving import ServingPublicationError
+    from armature.serving import ServingPublicationError
 
     # Enregistrement de ce qui est journalisé (entrée du rapport de run)
     tracker = capturing(tracker)

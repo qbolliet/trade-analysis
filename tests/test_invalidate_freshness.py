@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from kedro_pipeline.io.freshness import (
+from armature.freshness import (
     ForceSpec,
     FreshnessRegistry,
     RegistryEntry,
@@ -104,8 +104,9 @@ def test_step_names_and_resolution() -> None:
 
 
 def test_build_scope_accepts_both_separators() -> None:
-    assert build_scope("partners", products="28,8541", reporters="FR;DE").products == ("28", "8541")
-    assert build_scope("baci", vintages="HS2017").vintages == ("HS2017",)
+    scope = build_scope("partners", products="28,8541", reporters="FR;DE")
+    assert scope.scope_values("products") == ("28", "8541")
+    assert build_scope("baci", vintages="HS2017").scope_values("vintages") == ("HS2017",)
 
 
 @pytest.mark.parametrize("step", STEPS)

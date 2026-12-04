@@ -19,7 +19,7 @@ from kedro_pipeline.config_check import (
     catalog_mismatches,
     expected_datasets,
 )
-from kedro_pipeline.io.ducklake import DuckLakeLocation
+from armature.ducklake import DuckLakeLocation
 
 ROOT = Path(__file__).resolve().parents[1]
 

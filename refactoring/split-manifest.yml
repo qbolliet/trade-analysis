@@ -152,12 +152,85 @@ files:
   destination: armature
   target: armature/__init__.py
   prompt: null
+- path: armature/ducklake/__init__.py
+  destination: armature
+  target: armature/ducklake/__init__.py
+  prompt: null
+- path: armature/ducklake/connector.py
+  destination: armature
+  target: armature/ducklake/connector.py
+  prompt: null
+- path: armature/ducklake/cursors.py
+  destination: armature
+  target: armature/ducklake/cursors.py
+  prompt: null
+- path: armature/ducklake/location.py
+  destination: armature
+  target: armature/ducklake/location.py
+  prompt: null
+- path: armature/ducklake/maintenance.py
+  destination: armature
+  target: armature/ducklake/maintenance.py
+  prompt: null
+- path: armature/ducklake/table.py
+  destination: armature
+  target: armature/ducklake/table.py
+  prompt: null
+- path: armature/freshness/__init__.py
+  destination: armature
+  target: armature/freshness/__init__.py
+  prompt: null
+- path: armature/freshness/decision.py
+  destination: armature
+  target: armature/freshness/decision.py
+  prompt: null
+- path: armature/freshness/fingerprint.py
+  destination: armature
+  target: armature/freshness/fingerprint.py
+  prompt: null
+- path: armature/freshness/force.py
+  destination: armature
+  target: armature/freshness/force.py
+  prompt: null
+  note: Forçage ponctuel ; les filtres de périmètre (ScopeFilter) sont déclarés par le projet et passés en argument.
+- path: armature/freshness/registry.py
+  destination: armature
+  target: armature/freshness/registry.py
+  prompt: null
 - path: armature/methodology.py
   destination: armature
   target: armature/methodology.py
   prompt: null
   note: 'Mécanisme du verrou de méthodologie (empreintes d''AST, lock, --bump / --accept) ; sources
     résolues par nom de module, déclarations et chemin du lock passés en arguments.'
+- path: armature/parallel.py
+  destination: armature
+  target: armature/parallel.py
+  prompt: null
+- path: armature/serving/__init__.py
+  destination: armature
+  target: armature/serving/__init__.py
+  prompt: null
+- path: armature/serving/catalog.py
+  destination: armature
+  target: armature/serving/catalog.py
+  prompt: null
+- path: armature/steps/__init__.py
+  destination: armature
+  target: armature/steps/__init__.py
+  prompt: null
+- path: armature/steps/downloads.py
+  destination: armature
+  target: armature/steps/downloads.py
+  prompt: null
+- path: armature/steps/maintenance.py
+  destination: armature
+  target: armature/steps/maintenance.py
+  prompt: null
+- path: armature/steps/result.py
+  destination: armature
+  target: armature/steps/result.py
+  prompt: null
 - path: armature/tracking/__init__.py
   destination: armature
   target: armature/tracking/__init__.py
@@ -170,6 +243,11 @@ files:
   destination: armature
   target: armature/tracking/mlflow.py
   prompt: null
+- path: armature/tracking/publish.py
+  destination: armature
+  target: armature/tracking/publish.py
+  prompt: null
+  note: Publication des rapports et des échecs, traqueurs d'unité (pas MLflow d'une unité injecté par le projet) et clôture des runs périmés.
 - path: armature/tracking/report.py
   destination: armature
   target: armature/tracking/report.py
@@ -700,20 +778,21 @@ files:
   destination: armature
   target: armature/kedro/docs_config.py
   prompt: R-04
+- path: kedro_pipeline/freshness_scope.py
+  destination: project
+  target: trade_analysis/freshness_scope.py
+  prompt: R-10
+  note: Filtres de périmètre du forçage propres au commerce (reporters, produits, périodes, millésimes), injectés dans ForceSpec.
 - path: kedro_pipeline/hooks.py
   destination: armature
   target: armature/kedro/hooks.py
   prompt: R-04
   note: RunHooks paramétrable ; TradeRunHooks disparaît (paramètres du projet passés par ses réglages).
 - path: kedro_pipeline/io/__init__.py
-  destination: armature
-  target: armature/__init__.py
-  prompt: R-03
-  note: 'Façade des entrées-sorties : tous les noms réexportés partent dans armature.'
-- path: kedro_pipeline/io/cursors.py
-  destination: armature
-  target: armature/ducklake/cursors.py
-  prompt: R-03
+  destination: project
+  target: trade_analysis/io/__init__.py
+  prompt: R-10
+  note: Docstring du paquet des datasets et vues de registres ; plus aucun réexport.
 - path: kedro_pipeline/io/datasets.py
   destination: split
   target: null
@@ -730,24 +809,6 @@ files:
   - destination: armature
     target: armature/kedro/datasets.py
     rest: true
-- path: kedro_pipeline/io/download_report.py
-  destination: armature
-  target: armature/steps/downloads.py
-  prompt: R-03
-- path: kedro_pipeline/io/ducklake.py
-  destination: armature
-  target: armature/ducklake/
-  prompt: R-03
-  note: Réparti entre location.py, connector.py et table.py ; exemples de docstrings neutralisés.
-- path: kedro_pipeline/io/freshness.py
-  destination: armature
-  target: armature/freshness/
-  prompt: R-03
-  note: Réparti entre registry.py, fingerprint.py, force.py et decision.py.
-- path: kedro_pipeline/io/maintenance.py
-  destination: armature
-  target: armature/ducklake/maintenance.py
-  prompt: R-03
 - path: kedro_pipeline/io/mlflow_datasets.py
   destination: armature
   target: armature/kedro/mlflow_datasets.py
@@ -757,27 +818,6 @@ files:
   target: trade_analysis/io/registry_views.py
   prompt: R-10
   note: 'Vues des registres par unité reporter × produit : propres au commerce.'
-- path: kedro_pipeline/io/serving.py
-  destination: armature
-  target: armature/serving/catalog.py
-  prompt: R-03
-- path: kedro_pipeline/io/tracking.py
-  destination: split
-  target: null
-  prompt: R-03
-  note: 'Publication des rapports et des échecs, traqueurs d''unité et clôture des runs périmés : armature (tracking/publish.py).
-    vintage_step (étape MLflow d''un millésime) et flow_run_metrics (métriques par sens de flux) sont propres au
-    commerce : projet.'
-  parts:
-  - destination: project
-    target: trade_analysis/reporting/metrics.py
-    symbols:
-    - _VINTAGE_LABEL
-    - flow_run_metrics
-    - vintage_step
-  - destination: armature
-    target: armature/tracking/publish.py
-    rest: true
 - path: kedro_pipeline/methodology.lock
   destination: project
   target: trade_analysis/methodology.lock
@@ -798,10 +838,6 @@ files:
   destination: armature
   target: armature/kedro/mlflow_hook.py
   prompt: R-04
-- path: kedro_pipeline/parallel.py
-  destination: armature
-  target: armature/parallel.py
-  prompt: R-03
 - path: kedro_pipeline/pipeline_registry.py
   destination: project
   target: trade_analysis/pipeline_registry.py
@@ -897,6 +933,11 @@ files:
   target: trade_analysis/reporting/figures.py
   prompt: R-10
   note: Figures et sections propres aux étapes du commerce ; registre SECTIONS injecté dans le moteur de rapport.
+- path: kedro_pipeline/reporting/metrics.py
+  destination: project
+  target: trade_analysis/reporting/metrics.py
+  prompt: R-10
+  note: Pas MLflow d'un millésime (vintage_step) et métriques par sens de flux (flow_run_metrics), extraits de la publication générique des rapports.
 - path: kedro_pipeline/settings.py
   destination: project
   target: trade_analysis/settings.py
@@ -955,10 +996,6 @@ files:
   - destination: armature
     target: armature/steps/downloads.py
     rest: true
-- path: kedro_pipeline/steps/maintenance.py
-  destination: armature
-  target: armature/steps/maintenance.py
-  prompt: R-03
 - path: kedro_pipeline/steps/network.py
   destination: project
   target: trade_analysis/steps/network.py
@@ -971,10 +1008,6 @@ files:
   destination: project
   target: trade_analysis/steps/reference.py
   prompt: R-10
-- path: kedro_pipeline/steps/result.py
-  destination: armature
-  target: armature/steps/result.py
-  prompt: R-03
 - path: kedro_pipeline/steps/serving.py
   destination: split
   target: null
@@ -1318,6 +1351,77 @@ files:
   destination: tradestat
   target: tests/aggregation/test_weights.py
   prompt: null
+- path: tests/armature/conftest.py
+  destination: armature
+  target: tests/conftest.py
+  prompt: R-07
+  note: Fixtures génériques autonomes (S3 simulé, DuckLake fichier, MLflow temporaire, entrepôt fictif du catalogue de service).
+- path: tests/armature/test_download_report.py
+  destination: armature
+  target: tests/test_download_report.py
+  prompt: R-07
+- path: tests/armature/test_ducklake_cursors.py
+  destination: armature
+  target: tests/test_ducklake_cursors.py
+  prompt: R-07
+- path: tests/armature/test_ducklake_location.py
+  destination: armature
+  target: tests/test_ducklake_location.py
+  prompt: R-07
+- path: tests/armature/test_ducklake_maintenance.py
+  destination: armature
+  target: tests/test_ducklake_maintenance.py
+  prompt: R-07
+- path: tests/armature/test_ducklake_table.py
+  destination: armature
+  target: tests/test_ducklake_table.py
+  prompt: R-07
+- path: tests/armature/test_freshness.py
+  destination: armature
+  target: tests/test_freshness.py
+  prompt: R-07
+- path: tests/armature/test_maintenance_step.py
+  destination: armature
+  target: tests/test_maintenance_step.py
+  prompt: R-07
+- path: tests/armature/test_node_report.py
+  destination: armature
+  target: tests/test_node_report.py
+  prompt: R-07
+- path: tests/armature/test_parallel.py
+  destination: armature
+  target: tests/test_parallel.py
+  prompt: R-07
+- path: tests/armature/test_publish_run_report.py
+  destination: armature
+  target: tests/test_publish_run_report.py
+  prompt: R-07
+- path: tests/armature/test_run_tracking.py
+  destination: armature
+  target: tests/test_run_tracking.py
+  prompt: R-07
+- path: tests/armature/test_serving_catalog.py
+  destination: armature
+  target: tests/test_serving_catalog.py
+  prompt: R-07
+- path: tests/armature/test_step_result.py
+  destination: armature
+  target: tests/test_step_result.py
+  prompt: R-07
+- path: tests/armature/test_storage2_tables.py
+  destination: armature
+  target: tests/test_storage2_tables.py
+  prompt: R-07
+  note: Teste l'écriture DuckLake de statflows telle qu'armature la consomme.
+- path: tests/armature/test_storage_loader_saver.py
+  destination: armature
+  target: tests/test_storage_loader_saver.py
+  prompt: R-07
+  note: Teste les registres JSON de statflows tels qu'armature les consomme.
+- path: tests/armature/test_write_options.py
+  destination: armature
+  target: tests/test_write_options.py
+  prompt: R-07
 - path: tests/baci_synthetic.py
   destination: split
   target: null
@@ -1338,7 +1442,8 @@ files:
     Jeux tabulaires (sample_*) : tradestat. Connexion DuckLake temporaire et fabrique de connecteurs fichiers :
     armature et projet. Sources factices de la synthèse (données de test des étapes, pas le monde fictif) et couche
     de service : projet. Monde fictif (synthetic_*) : non migré. La désactivation de la télémétrie Kedro est recopiée
-    dans armature et le projet.'
+    dans armature et le projet. Les tests du socle déjà déplacés ont leur copie des fixtures génériques
+    (tests/armature/conftest.py) ; celle de ce fichier sert les tests destinés à armature qui restent ici.'
   parts:
   - destination: *id001
     target: tests/conftest.py
@@ -1559,6 +1664,8 @@ files:
   - destination: project
     target: tests/pipeline/test_maintenance_slow.py
     symbols:
+    - _SERVING_SOURCE
+    - _serving_specs
     - test_partitioning_is_applied_once_and_leaves_the_existing_files
     - test_serving_catalog_storage_is_bounded_after_successive_full_publications
     prompt: R-10
@@ -1567,10 +1674,6 @@ files:
     - project
     target: tests/pipeline/test_maintenance_slow.py
     rest: true
-- path: tests/pipeline/test_maintenance_step.py
-  destination: armature
-  target: tests/pipeline/test_maintenance_step.py
-  prompt: R-03
 - path: tests/pipeline/test_node_plumbing.py
   destination: armature
   target: tests/pipeline/test_node_plumbing.py
@@ -1579,19 +1682,16 @@ files:
   destination: split
   target: null
   prompt: R-07
-  note: 'Scindé test par test selon le code testé : armature (7 test(s)); project (3 test(s)). Les fonctions d''aide
-    et fixtures locales sont copiées dans chaque dépôt qui en a besoin.'
+  note: 'Scindé test par test selon le code testé : armature (3 test(s)); project (4 test(s)). Les fonctions d''aide
+    et fixtures locales sont copiées dans chaque dépôt qui en a besoin. Les tests du rapport générique d''un nœud
+    sont dans tests/armature/test_node_report.py ; le pas d''un millésime (vintage_step) est propre au commerce.'
   parts:
   - destination: armature
     target: tests/pipeline/test_node_reporting.py
     symbols:
-    - test_an_idle_node_is_reported_without_configured_checks
     - test_mlflow_configuration_reads_only_tracking_variables
     - test_query_metrics_split_http_and_rate_limiter_sections
-    - test_stream_sends_every_query_in_batches_and_flushes_the_remainder
     - test_the_report_is_published_after_the_registries_and_before_the_failure
-    - test_unit_runs_are_checked_one_by_one
-    - test_unit_runs_log_into_the_node_run_at_the_vintage_step
     prompt: R-07
   - destination: project
     target: tests/pipeline/test_node_reporting.py
@@ -1599,6 +1699,7 @@ files:
     - test_every_baci_report_field_lands_in_a_pd13_section
     - test_every_reporting_node_reads_the_tracking_parameters
     - test_stale_run_experiments_are_the_experiments_of_the_nodes
+    - test_unit_runs_log_into_the_node_run_at_the_vintage_step
     prompt: R-10
   - destination:
     - armature
@@ -1609,14 +1710,15 @@ files:
   destination: project
   target: tests/pipeline/test_pipelines.py
   prompt: R-10
-- path: tests/pipeline/test_step_result.py
-  destination: armature
-  target: tests/pipeline/test_step_result.py
-  prompt: R-03
 - path: tests/pipeline/test_steps_coverage.py
   destination: project
   target: tests/pipeline/test_steps_coverage.py
   prompt: R-10
+- path: tests/pipeline/test_steps_environment.py
+  destination: project
+  target: tests/pipeline/test_steps_environment.py
+  prompt: R-10
+  note: 'Garde-fou : les fonctions d''étape du projet ne lisent pas l''environnement.'
 - path: tests/pipeline/test_steps_partners.py
   destination: project
   target: tests/pipeline/test_steps_partners.py
@@ -1659,32 +1761,6 @@ files:
   target: tests/test_config_profiles.py
   prompt: R-10
   note: Les tests du périmètre demo disparaissent en K-18.
-- path: tests/test_cursors.py
-  destination: split
-  target: null
-  prompt: R-07
-  note: 'Scindé test par test selon le code testé : armature (3 test(s)); project (3 test(s)). Les fonctions d''aide
-    et fixtures locales sont copiées dans chaque dépôt qui en a besoin.'
-  parts:
-  - destination: armature
-    target: tests/test_cursors.py
-    symbols:
-    - test_cursor_fingerprint_depends_on_the_join_conditions
-    - test_mark_rule_compares_snapshots_then_dates
-    - test_pending_units_are_planned_until_recorded
-    prompt: R-07
-  - destination: project
-    target: tests/test_cursors.py
-    symbols:
-    - test_cursor_lifecycle
-    - test_expired_snapshots_fall_back_to_a_full_recomputation
-    - test_registry_view_exposes_data_modification_marks
-    prompt: R-10
-  - destination:
-    - armature
-    - project
-    target: tests/test_cursors.py
-    rest: true
 - path: tests/test_docs_config.py
   destination: armature
   target: tests/test_docs_config.py
@@ -1699,18 +1775,16 @@ files:
   destination: project
   target: tests/test_download_ordering.py
   prompt: R-10
-- path: tests/test_download_report.py
-  destination: armature
-  target: tests/test_download_report.py
-  prompt: R-03
-- path: tests/test_ducklake_table.py
-  destination: armature
-  target: tests/test_ducklake_table.py
-  prompt: R-03
-- path: tests/test_freshness.py
-  destination: armature
-  target: tests/test_freshness.py
-  prompt: R-03
+- path: tests/test_download_registry_view.py
+  destination: project
+  target: tests/test_download_registry_view.py
+  prompt: R-10
+  note: Vue du registre de téléchargement (marques par couple et par lot).
+- path: tests/test_freshness_scope.py
+  destination: project
+  target: tests/test_freshness_scope.py
+  prompt: R-10
+  note: Filtres de périmètre du forçage déclarés par le commerce.
 - path: tests/test_freshness_steps.py
   destination: project
   target: tests/test_freshness_steps.py
@@ -1720,10 +1794,6 @@ files:
   target: tests/test_invalidate_freshness.py
   prompt: R-04
   note: Réécrit sur la commande invalidate-freshness d'armature (R-04).
-- path: tests/test_io_maintenance.py
-  destination: armature
-  target: tests/test_io_maintenance.py
-  prompt: R-03
 - path: tests/test_kedro_config.py
   destination: project
   target: tests/test_kedro_config.py
@@ -1764,10 +1834,6 @@ files:
     - project
     target: tests/test_kedro_parameters.py
     rest: true
-- path: tests/test_kedro_pipeline_ducklake.py
-  destination: armature
-  target: tests/test_kedro_pipeline_ducklake.py
-  prompt: R-03
 - path: tests/test_kedro_project.py
   destination: project
   target: tests/test_kedro_project.py
@@ -1814,10 +1880,6 @@ files:
   target: tests/test_optional_ducklake.py
   prompt: null
   note: Teste l'import de statflows sans dt-ducklake-manager, comme le fait tradestat.
-- path: tests/test_parallel.py
-  destination: armature
-  target: tests/test_parallel.py
-  prompt: R-03
 - path: tests/test_partners_decision.py
   destination: project
   target: tests/test_partners_decision.py
@@ -1874,11 +1936,6 @@ files:
   target: tests/test_scripts_synthesis_parallel_e2e.py
   prompt: R-10
   note: 'Test d''un script historique : réécrit sur les fonctions d''étape, mêmes assertions.'
-- path: tests/test_serving_catalog.py
-  destination: project
-  target: tests/test_serving_catalog.py
-  prompt: R-10
-  note: Tous ses tests visent le même dépôt.
 - path: tests/test_serving_queries.py
   destination: project
   target: tests/test_serving_queries.py
@@ -1892,51 +1949,14 @@ files:
   target: tests/test_split_manifest.py
   prompt: R-10
 - path: tests/test_statflows_options.py
-  destination: split
-  target: null
-  prompt: R-07
-  note: 'Scindé test par test selon le code testé : armature (5 test(s)); project (7 test(s)). Les fonctions d''aide
-    et fixtures locales sont copiées dans chaque dépôt qui en a besoin.'
-  parts:
-  - destination: armature
-    target: tests/test_statflows_options.py
-    symbols:
-    - test_buffering_defaults_reproduce_unbuffered_behaviour
-    - test_buffering_run_id_comes_from_workflow_id
-    - test_compute_write_options_with_workflow_id
-    - test_compute_write_options_without_workflow_id
-    - test_shard_registry_requires_a_shard_key
-    prompt: R-07
-  - destination: project
-    target: tests/test_statflows_options.py
-    symbols:
-    - test_buffering_block_in_every_download_config
-    - test_comtrade_shard_key_is_the_year
-    - test_config_translates_to_statflows_arguments
-    - test_eurostat_shard_key_is_the_reporter
-    - test_shard_registry_false_drops_the_key
-    - test_write_dataframe_adds_new_metric_column
-    - test_write_dataframe_without_options_rejects_new_column
-    prompt: R-10
-  - destination:
-    - armature
-    - project
-    target: tests/test_statflows_options.py
-    rest: true
+  destination: project
+  target: tests/test_statflows_options.py
+  prompt: R-10
+  note: Blocs BUFFERING des configurations, clés de fragment Eurostat et Comtrade ; les fonctions génériques sont testées dans tests/armature/test_write_options.py.
 - path: tests/test_storage2_loader_saver.py
   destination: tradestat
   target: tests/test_storage2_loader_saver.py
   prompt: null
-- path: tests/test_storage2_tables.py
-  destination: armature
-  target: tests/test_storage2_tables.py
-  prompt: R-03
-  note: Teste l'écriture DuckLake de statflows telle qu'armature la consomme.
-- path: tests/test_storage_loader_saver.py
-  destination: armature
-  target: tests/test_storage_loader_saver.py
-  prompt: R-03
-  note: Teste les registres JSON de statflows tels qu'armature les consomme.
 - path: tests/test_superset_bundle.py
   destination: project
   target: tests/test_superset_bundle.py
@@ -2014,6 +2034,8 @@ files:
   destination: armature
   target: tests/tracking/test_active_run_tracking.py
   prompt: R-04
+  note: Datasets de suivi des nœuds et hook kedro-mlflow gardé ; le tracker du run actif et la clôture des runs
+    orphelins sont testés dans tests/armature/test_run_tracking.py.
 - path: tests/tracking/test_base_tracking.py
   destination: split
   target: null
@@ -2051,36 +2073,6 @@ files:
   target: tests/tracking/test_process_baci_hs_e2e.py
   prompt: R-10
   note: 'Test d''un script historique : réécrit sur les fonctions d''étape, mêmes assertions.'
-- path: tests/tracking/test_publish_run_report.py
-  destination: split
-  target: null
-  prompt: R-07
-  note: 'Scindé test par test selon le code testé : armature (9 test(s)); project (1 test(s)). Les fonctions d''aide
-    et fixtures locales sont copiées dans chaque dépôt qui en a besoin.'
-  parts:
-  - destination: armature
-    target: tests/tracking/test_publish_run_report.py
-    symbols:
-    - test_a_broken_tracker_only_warns
-    - test_a_report_that_cannot_render_is_a_warning_and_the_rest_is_still_published
-    - test_description_of_maximal_length_is_accepted_by_the_store
-    - test_failures_csv_only_when_a_unit_failed
-    - test_options_control_html_and_description_length
-    - test_publish_on_a_local_mlflow_file_store
-    - test_publish_on_a_recording_tracker
-    - test_run_metrics_and_peak_memory
-    - test_workflow_id_falls_back_to_the_environment
-    prompt: R-07
-  - destination: project
-    target: tests/tracking/test_publish_run_report.py
-    symbols:
-    - TestScriptGlue
-    prompt: R-10
-  - destination:
-    - armature
-    - project
-    target: tests/tracking/test_publish_run_report.py
-    rest: true
 - path: tests/tracking/test_report_checks.py
   destination: armature
   target: tests/tracking/test_report_checks.py
@@ -2117,6 +2109,11 @@ files:
   destination: armature
   target: tests/tracking/test_report_markdown.py
   prompt: R-02
+- path: tests/tracking/test_run_report_script.py
+  destination: project
+  target: tests/tracking/test_run_report_script.py
+  prompt: R-10
+  note: Glue des scripts transitoires (scripts._run_report).
 - path: tests/tracking/test_scripts_report_e2e.py
   destination: project
   target: tests/tracking/test_scripts_report_e2e.py

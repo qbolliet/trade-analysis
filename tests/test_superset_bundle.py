@@ -16,7 +16,7 @@ import yaml
 
 from kedro_pipeline.steps.serving import publish_serving
 
-from conftest import REPO_ROOT
+from tests.conftest import REPO_ROOT
 
 # Chargement du script (dossier tools/ hors paquet)
 _SPEC = importlib.util.spec_from_file_location("superset_bundle", REPO_ROOT / "tools" / "superset_bundle.py")

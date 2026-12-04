@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Mapping, Optional
 
 # Modules internes
 from kedro_pipeline.config import active_targets
-from kedro_pipeline.io.ducklake import DuckLakeLocation
+from armature.ducklake import DuckLakeLocation
 
 
 # Attendu d'un registre de fraîcheur

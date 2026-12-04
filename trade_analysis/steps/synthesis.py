@@ -22,7 +22,7 @@ one for the consensus and one for the input selection. A context is recomputed:
   a method only recomputes it, over the whole history.
 
 Upstream changes are read from the DuckLake change feed, through one cursor per
-source table (:mod:`kedro_pipeline.io.cursors`): every read of the run is
+source table (:mod:`armature.ducklake.cursors`): every read of the run is
 pinned at one snapshot, and the contexts touched by the changed rows (and only
 them, whatever their period) are flagged ``pending`` before the cursors move.
 
@@ -65,7 +65,7 @@ from typing import (
 # Modules de chargement/sauvegarde JSON (local ou S3), même brique que le téléchargement
 from statflows.storage.json import Loader, Saver
 # Poignées DuckLake et lecteurs de connexion des workers
-from kedro_pipeline.io.ducklake import BorrowedReader, DuckLakeTable, attached_catalog_alias
+from armature.ducklake import BorrowedReader, DuckLakeTable, attached_catalog_alias
 # Révision méthodologique du verrou (recalcul après correction d'une formule)
 from kedro_pipeline.methodology import revised
 # Module d'écriture des tables de faits DuckLake (upsert par clé primaire)
@@ -73,7 +73,8 @@ from statflows.storage.ducklake.tables import FACT_TABLE
 # Module d'utilitaires de téléchargement (instants, parsing ISO)
 from statflows.core.download import _now
 # Registres de fraîcheur v2 (unité globale, empreinte, forçage, cascade)
-from kedro_pipeline.io.freshness import (
+from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+from armature.freshness import (
     ForceSpec,
     FreshnessRegistry,
     RegistryEntry,
@@ -85,7 +86,7 @@ from kedro_pipeline.io.freshness import (
     units_to_compute,
 )
 # Curseurs DuckLake (changements des sources depuis le dernier passage)
-from kedro_pipeline.io.cursors import (
+from armature.ducklake.cursors import (
     CursorRead,
     StepCursors,
     current_snapshot,
@@ -108,7 +109,7 @@ from kedro_pipeline.steps._config import (  # noqa: F401
     vulnerability_config_from_params,
 )
 # Résultat d'étape
-from kedro_pipeline.steps.result import StepResult, capturing
+from armature.steps.result import StepResult, capturing
 # Macros SQL de nomenclature et millésime en vigueur (référentiel des millésimes)
 from kedro_pipeline.config import nomenclature_macros_sql
 
@@ -125,7 +126,7 @@ from armature.tracking import (
     rekey_metrics,
 )
 # Parallélisme intra-pod (carte parallèle, erreurs transmissibles)
-from kedro_pipeline.parallel import parallel_map, serialisable_exception
+from armature.parallel import parallel_map, serialisable_exception
 # Méthodologie de synthèse multiniveau (fonction pure)
 from tradestat.trade.methodology import methodology_params
 from tradestat.trade.aggregation import (
@@ -1195,7 +1196,7 @@ def plan_pending_contexts(
     """Decide the contexts to compute once the touched ones are flagged ``pending``.
 
     The upstream changes are carried by the ``pending`` flags
-    (:func:`kedro_pipeline.io.freshness.mark_pending`): no ``new_data`` rule
+    (:func:`armature.freshness.mark_pending`): no ``new_data`` rule
     remains. The other reasons (``first``, ``forced``, ``fingerprint``) are
     unchanged.
 
@@ -1365,7 +1366,7 @@ def skipped_by_cadence(
         Whether the run is skipped.
 
     Examples:
-        >>> from kedro_pipeline.io.freshness import parse_instant
+        >>> from armature.freshness import parse_instant
         >>> now = parse_instant("2026-10-06")
         >>> skipped_by_cadence(parse_instant("2026-10-03"), now, 6, False)
         True
@@ -1982,7 +1983,7 @@ def run_incremental_synthesis(
             null tracker by default.
         log_artifacts: Whether to log the synthesis artifacts.
         reader: Opens the read connection of a worker (a
-            :class:`~kedro_pipeline.io.ducklake.ConnectionReader`). ``None``
+            :class:`~armature.ducklake.ConnectionReader`). ``None``
             lends ``scores_conn``, which only works with one process.
 
     Returns:
@@ -2105,7 +2106,7 @@ class SynthesisTask:
         kept_methods: Stored methods whose scores feed the consensus; empty
             when the consensus is not computed or every method is fitted.
         reader: Opens the read connection (see
-            :class:`~kedro_pipeline.io.ducklake.ConnectionReader`).
+            :class:`~armature.ducklake.ConnectionReader`).
         sources: ``SYNTHESIS.SOURCES`` block.
         filters: ``SYNTHESIS.FILTERS`` block.
         catalog_alias: DuckLake catalog alias.
@@ -2460,10 +2461,10 @@ def run_synthesis_step(
     """Synthesise the stale contexts and return the outcome of the run.
 
     Args:
-        scores: :class:`~kedro_pipeline.io.ducklake.DuckLakeTable` of the score
+        scores: :class:`~armature.ducklake.DuckLakeTable` of the score
             table (``synthesis``); its catalog also holds the source metrics.
             A lazy handle gives each worker a connection of its own.
-        diagnostics: :class:`~kedro_pipeline.io.ducklake.DuckLakeTable` of the
+        diagnostics: :class:`~armature.ducklake.DuckLakeTable` of the
             diagnostics table (``synthesis_diagnostics``, ``fit`` family).
         state: Per-context registry of the synthesis.
         cursors: Registry of the cursors of every step (``state.cursors``).
@@ -2501,7 +2502,9 @@ def run_synthesis_step(
 
     # Fraîcheur : empreintes par méthode, forçage (FORCE du bloc équivalent à FORCE_STEPS)
     requested = synthesis_context_requested(config, sources, filters, flows, vintages)
-    force = force if force is not None else ForceSpec.from_runtime(runtime, environ={})
+    force = force if force is not None else ForceSpec.from_runtime(
+        runtime, environ={}, scope_filters=FORCE_SCOPE_FILTERS
+    )
     if block.get("FORCE", False):
         force = replace(force, steps=force.steps | {STEP})
 

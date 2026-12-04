@@ -20,7 +20,7 @@ import pandas as pd
 # Modules du package
 from kedro_pipeline.config import active_targets
 from kedro_pipeline.io.datasets import ConcordanceCache, DuckLakeCatalogs
-from kedro_pipeline.io.freshness import FreshnessRegistry
+from armature.freshness import FreshnessRegistry
 from kedro_pipeline.io.registry_views import DownloadRegistryView
 from kedro_pipeline.pipelines._common import finish_step, force_spec, node_reporting, run_id
 from kedro_pipeline.reporting.figures import SECTIONS
@@ -32,7 +32,7 @@ from kedro_pipeline.steps._config import (
 )
 from kedro_pipeline.steps.baci import BaciScope, prepare_baci, run_baci_vintage
 from kedro_pipeline.steps.downloads import plan_download
-from kedro_pipeline.steps.result import StepResult, failure_message
+from armature.steps.result import StepResult, failure_message
 
 # Initialisation du logger
 logger = logging.getLogger(__name__)

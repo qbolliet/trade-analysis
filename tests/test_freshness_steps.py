@@ -18,7 +18,8 @@ from typing import Dict
 
 import pytest
 
-from kedro_pipeline.io.freshness import (
+from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+from armature.freshness import (
     ForceSpec,
     RegistryEntry,
     Unit,
@@ -192,7 +193,9 @@ def test_partners_alert_threshold_change_recomputes_but_diagnostic_option_does_n
 def test_partners_force_reporter_only_that_reporter(tmp_path: Path, partner_units_fixture) -> None:
     requested = partner_requested(VulnerabilityConfig())
     _partner_pass(tmp_path, partner_units_fixture, requested)
-    force = ForceSpec.from_runtime({"FORCE_STEPS": "partners"}, environ={"FORCE_REPORTERS": "FR"})
+    force = ForceSpec.from_runtime(
+        {"FORCE_STEPS": "partners"}, environ={"FORCE_REPORTERS": "FR"}, scope_filters=FORCE_SCOPE_FILTERS
+    )
     plans = _partner_pass(tmp_path, partner_units_fixture, requested, force)
     assert {unit.get("reporter") for unit in plans} == {"FR"}
     assert {plan.reason for plan in plans.values()} == {"forced"}
@@ -202,7 +205,7 @@ def test_partners_force_metric_then_nothing(tmp_path: Path, partner_units_fixtur
     requested = partner_requested(VulnerabilityConfig())
     _partner_pass(tmp_path, partner_units_fixture, requested)
     # FORCE_METRICS seul : l'étape qui calcule HHI est forcée
-    force = ForceSpec.from_runtime({"FORCE_METRICS": "HHI"}, environ={})
+    force = ForceSpec.from_runtime({"FORCE_METRICS": "HHI"}, environ={}, scope_filters=FORCE_SCOPE_FILTERS)
     plans = _partner_pass(tmp_path, partner_units_fixture, requested, force)
     assert set(plans) == set(partner_units_fixture)
     assert {plan for plan in plans.values()} == {UnitPlan("forced", frozenset({"HHI/import"}))}
@@ -306,7 +309,7 @@ def test_network_first_second_invalidation_and_force(tmp_path: Path) -> None:
     registry.save()
     assert len(_network_pass(tmp_path, requested)) == 2
     # Forçage d'un millésime seulement
-    force = ForceSpec(steps=frozenset({"network"}), vintages=("HS2017",))
+    force = ForceSpec.of(FORCE_SCOPE_FILTERS, steps=frozenset({"network"}), vintages=("HS2017",))
     assert [unit.get("vintage") for unit in _network_pass(tmp_path, requested, force)] == ["HS2017"]
 
 
@@ -407,7 +410,9 @@ def test_baci_first_fingerprint_and_force(tmp_path: Path) -> None:
     plans, _, _ = _baci_plan(tmp_path, [2022], _mark(), T0 + timedelta(days=1), requested=changed)
     assert plans[baci_unit("HS2017")].reason == "fingerprint"
     # Forçage : un filtre sur les périodes n'a pas d'effet (millésime entier)
-    force = ForceSpec(steps=frozenset({"baci"}), vintages=("HS2017",), periods=("2020",))
+    force = ForceSpec.of(
+        FORCE_SCOPE_FILTERS, steps=frozenset({"baci"}), vintages=("HS2017",), periods=("2020",)
+    )
     plans, _, _ = _baci_plan(tmp_path, [2022], _mark(), T0 + timedelta(days=1), force=force)
     assert plans[baci_unit("HS2017")].reason == "forced"
 
@@ -425,7 +430,8 @@ def test_baci_invalidation_bypasses_the_cadence(tmp_path: Path) -> None:
     _complete_pass(tmp_path, [2022], _mark(), T0)
     # Correction d'une étape BACI : invalidation du millésime, passe dès le lendemain
     registry = baci_registry(_baci_config(tmp_path))
-    assert registry.invalidate(scope=ForceSpec(vintages=("HS2017",))) == [baci_unit("HS2017")]
+    scope = ForceSpec.of(FORCE_SCOPE_FILTERS, vintages=("HS2017",))
+    assert registry.invalidate(scope=scope) == [baci_unit("HS2017")]
     registry.save()
     plans, _, _ = _baci_plan(tmp_path, [2022], _mark(), T0 + timedelta(days=1))
     assert plans[baci_unit("HS2017")].reason == "fingerprint"

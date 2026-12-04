@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import build_serving_world
+from tests.conftest import build_serving_world
 
 pytestmark = pytest.mark.slow
 
@@ -28,7 +28,7 @@ def script_env(monkeypatch: pytest.MonkeyPatch, mlflow_uri: str):
 
 def _patch_catalog(monkeypatch: pytest.MonkeyPatch, world) -> None:
     import scripts.publish_serving as script
-    from kedro_pipeline.io.serving import ServingCatalog
+    from armature.serving import ServingCatalog
 
     monkeypatch.setattr(
         script, "ServingCatalog", functools.partial(ServingCatalog, connector_factory=world.factory)

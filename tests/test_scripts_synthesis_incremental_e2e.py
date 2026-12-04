@@ -26,8 +26,9 @@ pytest.importorskip("dt_ducklake_manager")
 
 from statflows.storage.ducklake.tables import write_dataframe  # noqa: E402
 
-from kedro_pipeline.io.cursors import StepCursors  # noqa: E402
-from kedro_pipeline.io.freshness import ForceSpec, FreshnessRegistry  # noqa: E402
+from armature.ducklake.cursors import StepCursors  # noqa: E402
+from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+from armature.freshness import ForceSpec, FreshnessRegistry  # noqa: E402
 from tradestat.trade.aggregation import (  # noqa: E402
     CoherenceConfig,
     MethodSpec,
@@ -228,7 +229,9 @@ def test_incremental_synthesis_and_coherence(synthesis_source_tables, tmp_path: 
     _cohere(sources, tmp_path, extended)
     forced = _synthesise(
         sources, tmp_path, extended,
-        force=ForceSpec(steps=frozenset({"synthesis"}), periods=(sources.periods[-1],)),
+        force=ForceSpec.of(
+            FORCE_SCOPE_FILTERS, steps=frozenset({"synthesis"}), periods=(sources.periods[-1],)
+        ),
     )
     assert {unit.get("TIME_PERIOD") for unit in forced.computed} == {sources.periods[-1]}
     followed = _cohere(sources, tmp_path, extended)

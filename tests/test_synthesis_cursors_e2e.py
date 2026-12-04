@@ -25,8 +25,8 @@ pytest.importorskip("dt_ducklake_manager")
 
 from statflows.storage.ducklake.tables import write_dataframe  # noqa: E402
 
-from kedro_pipeline.io.cursors import StepCursors  # noqa: E402
-from kedro_pipeline.io.freshness import (  # noqa: E402
+from armature.ducklake.cursors import StepCursors  # noqa: E402
+from armature.freshness import (  # noqa: E402
     ForceSpec,
     FreshnessRegistry,
     Unit,

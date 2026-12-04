@@ -67,8 +67,8 @@ from kedro_pipeline.config import (
 from kedro_pipeline.config_check import expected_datasets
 from kedro_pipeline.deploy.render import render_files, tag_values
 from kedro_pipeline.hooks import run_tags
-from kedro_pipeline.io.freshness import fingerprint
-from kedro_pipeline.io.tracking import (
+from armature.freshness import fingerprint
+from armature.tracking.publish import (
     DESCRIPTION_TAG,
     EXPERIMENT_KIND,
     EXPERIMENT_KIND_TAG,

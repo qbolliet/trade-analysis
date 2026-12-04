@@ -622,8 +622,8 @@ def build_serving_world(
     pytest.importorskip("dt_ducklake_manager")
     from statflows.storage.ducklake.tables import write_dataframe
 
-    from kedro_pipeline.io.ducklake import DuckLakeLocation
-    from kedro_pipeline.io.serving import ServingCatalog
+    from armature.ducklake import DuckLakeLocation
+    from armature.serving import ServingCatalog
     from kedro_pipeline.steps.reference import publish_hs_reference, publish_reference
     from kedro_pipeline.steps.serving import source_tables
 

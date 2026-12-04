@@ -6,15 +6,15 @@ complete DataFrame" dataset cannot express, and the Comtrade / BACI volumes
 forbid a full read. A dataset therefore hands out a **handle**:
 
 * :class:`DuckLakeTableDataset` — a lazy
-  :class:`~kedro_pipeline.io.ducklake.DuckLakeTable` (location and credentials,
+  :class:`~armature.ducklake.DuckLakeTable` (location and credentials,
   no connection); ``save`` takes the handle back, after checking it designates
   the same table, and refuses a DataFrame, so that every write goes through the
   explicit upsert of the node;
 * :class:`FreshnessRegistryDataset` — a
-  :class:`~kedro_pipeline.io.freshness.FreshnessRegistry` split into JSON
+  :class:`~armature.freshness.FreshnessRegistry` split into JSON
   fragments; ``save`` writes the modified fragments only;
 * :class:`ServingCatalogDataset` — a
-  :class:`~kedro_pipeline.io.serving.ServingCatalog` (serving catalog written,
+  :class:`~armature.serving.ServingCatalog` (serving catalog written,
   source catalogs attached read-only).
 
 Nodes receive handles and return them: Kedro infers the DAG from these
@@ -36,14 +36,14 @@ from kedro.io import AbstractDataset, DatasetError
 from statflows import ClientFactory
 
 # Modules internes
-from kedro_pipeline.io.ducklake import (
+from armature.ducklake import (
     DuckLakeLocation,
     DuckLakeTable,
     FileConnectorFactory,
     connector_factory_for,
 )
-from kedro_pipeline.io.freshness import FreshnessRegistry, Unit
-from kedro_pipeline.io.serving import ServingCatalog
+from armature.freshness import FreshnessRegistry, Unit
+from armature.serving import ServingCatalog
 
 
 # Fonction de séparation des identifiants composés d'un catalogue DuckLake

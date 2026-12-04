@@ -22,15 +22,15 @@ import pytest
 
 pytest.importorskip("dt_ducklake_manager")
 
-from kedro_pipeline.io.ducklake import ConnectionReader  # noqa: E402
+from armature.ducklake import ConnectionReader  # noqa: E402
 from tests.sqlite_catalog import (  # noqa: E402
     ALIAS,
     SqliteCatalogConnector,
     catalog_paths,
     open_catalog,
 )
-from kedro_pipeline.io.cursors import StepCursors  # noqa: E402
-from kedro_pipeline.io.freshness import ForceSpec, FreshnessRegistry  # noqa: E402
+from armature.ducklake.cursors import StepCursors  # noqa: E402
+from armature.freshness import ForceSpec, FreshnessRegistry  # noqa: E402
 from tradestat.trade.aggregation import (  # noqa: E402
     CoherenceConfig,
     MethodSpec,

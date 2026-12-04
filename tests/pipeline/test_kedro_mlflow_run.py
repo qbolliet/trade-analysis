@@ -169,7 +169,7 @@ def test_system_metrics_are_logged_by_the_kedro_mlflow_runs(workflow) -> None:
 
 
 def test_a_failed_step_publishes_a_failed_report(workflow, monkeypatch: pytest.MonkeyPatch) -> None:
-    from kedro_pipeline.steps.result import StepResult
+    from armature.steps.result import StepResult
 
     monkeypatch.setenv("WORKFLOW_ID", "wf-failed")
     monkeypatch.setattr(

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import build_serving_world
+from tests.conftest import build_serving_world
 
 
 @pytest.fixture
@@ -26,7 +26,7 @@ def script_env(monkeypatch: pytest.MonkeyPatch):
 def _patch_catalog(monkeypatch: pytest.MonkeyPatch, world) -> None:
     """Remplace la fabrique PostgreSQL par celle des catalogues fichiers."""
     import scripts.publish_serving as script
-    from kedro_pipeline.io.serving import ServingCatalog
+    from armature.serving import ServingCatalog
 
     monkeypatch.setattr(
         script,

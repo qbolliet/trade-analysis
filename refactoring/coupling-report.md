@@ -9,7 +9,7 @@ projet, à `tradestat` ou non migré ; un fichier destiné à `tradestat` n'impo
 destiné ailleurs qu'à `tradestat`. Chaque couplage est attribué à la première étape, à
 partir de R-02, qui déplace ou scinde le fichier importateur ou le fichier importé.
 
-Total : 25 couplage(s) à supprimer, 157 couplage(s) informatif(s).
+Total : 27 couplage(s) à supprimer, 157 couplage(s) informatif(s).
 
 ## R-02 — frontière de la méthodologie (suivi d'exécution, verrou méthodologique)
 
@@ -17,15 +17,11 @@ Total : 25 couplage(s) à supprimer, 157 couplage(s) informatif(s).
 
 ## R-03 — socle 1/3 (DuckLake, fraîcheur, curseurs, service, maintenance, résultat d'étape)
 
-1 couplage(s).
-
-| Fichier:ligne | Import | Cible | Règle |
-|---|---|---|---|
-| `kedro_pipeline/io/mlflow_datasets.py:33` (armature) | `kedro_pipeline.io.tracking:vintage_step` | `kedro_pipeline/io/tracking.py` (project) | armature must not import project code |
+0 couplage(s).
 
 ## R-04 — socle 2/3 (intégration Kedro, MLflow, Argo, commandes d'administration)
 
-19 couplage(s).
+22 couplage(s).
 
 | Fichier:ligne | Import | Cible | Règle |
 |---|---|---|---|
@@ -35,6 +31,9 @@ Total : 25 couplage(s) à supprimer, 157 couplage(s) informatif(s).
 | `kedro_pipeline/config.py:456` (armature) | `kedro_pipeline.settings:CONFIG_LOADER_ARGS` | `kedro_pipeline/settings.py` (project) | armature must not import project code |
 | `kedro_pipeline/config_check.py:173` (armature) | `kedro_pipeline.io.datasets:ConcordanceCacheDataset` | `kedro_pipeline/io/datasets.py` (project) | armature must not import project code |
 | `kedro_pipeline/deploy/render.py:596` (armature) | `kedro_pipeline.pipeline_registry:register_pipelines` | `kedro_pipeline/pipeline_registry.py` (project) | armature must not import project code |
+| `kedro_pipeline/hooks.py:289` (armature) | `kedro_pipeline.freshness_scope:FORCE_SCOPE_FILTERS` | `kedro_pipeline/freshness_scope.py` (project) | armature must not import project code |
+| `kedro_pipeline/io/mlflow_datasets.py:34` (armature) | `kedro_pipeline.reporting.metrics:vintage_step` | `kedro_pipeline/reporting/metrics.py` (project) | armature must not import project code |
+| `kedro_pipeline/pipelines/_common.py:41` (armature) | `kedro_pipeline.freshness_scope:FORCE_SCOPE_FILTERS` | `kedro_pipeline/freshness_scope.py` (project) | armature must not import project code |
 | `kedro_pipeline/pipelines/maintenance/nodes.py:18` (armature) | `kedro_pipeline.reporting.figures:SECTIONS` | `kedro_pipeline/reporting/figures.py` (project) | armature must not import project code |
 | `kedro_pipeline/steps/serving.py:41` (armature) | `kedro_pipeline.config:nomenclature_macros_sql` | `kedro_pipeline/config.py` (project) | armature must not import project code |
 | `tests/deploy/test_run_command.py:18` (armature) | `kedro_pipeline:cli` | `kedro_pipeline/cli.py` (project) | armature must not import project code |
@@ -46,8 +45,8 @@ Total : 25 couplage(s) à supprimer, 157 couplage(s) informatif(s).
 | `tests/test_invalidate_freshness.py:23` (armature) | `scripts.invalidate_freshness:main` | `scripts/invalidate_freshness.py` (not-migrated) | armature must not import not-migrated code |
 | `tests/test_invalidate_freshness.py:23` (armature) | `scripts.invalidate_freshness:resolve_names` | `scripts/invalidate_freshness.py` (not-migrated) | armature must not import not-migrated code |
 | `tests/test_invalidate_freshness.py:23` (armature) | `scripts.invalidate_freshness:step_names` | `scripts/invalidate_freshness.py` (not-migrated) | armature must not import not-migrated code |
-| `tests/test_invalidate_freshness.py:127` (armature) | `scripts.compute_synthetic_scores:context_registry` | `scripts/compute_synthetic_scores.py` (not-migrated) | armature must not import not-migrated code |
-| `tests/test_invalidate_freshness.py:137` (armature) | `scripts.invalidate_freshness:configured_methods` | `scripts/invalidate_freshness.py` (not-migrated) | armature must not import not-migrated code |
+| `tests/test_invalidate_freshness.py:128` (armature) | `scripts.compute_synthetic_scores:context_registry` | `scripts/compute_synthetic_scores.py` (not-migrated) | armature must not import not-migrated code |
+| `tests/test_invalidate_freshness.py:138` (armature) | `scripts.invalidate_freshness:configured_methods` | `scripts/invalidate_freshness.py` (not-migrated) | armature must not import not-migrated code |
 
 ## R-05 — socle 3/3 (étapes génériques de téléchargement et de publication)
 
@@ -104,27 +103,27 @@ Fichiers du projet qui importent du code laissé dans l'état d'avant le découp
 | `tests/test_download_ordering.py:16` (project) | `scripts.download_comtrade:plan_queries` | `scripts/download_comtrade.py` (not-migrated) | project imports code that is not migrated |
 | `tests/test_download_ordering.py:16` (project) | `scripts.download_comtrade:resolve_periods` | `scripts/download_comtrade.py` (not-migrated) | project imports code that is not migrated |
 | `tests/test_download_ordering.py:22` (project) | `scripts.download_eurostat_comext:build_split_queries` | `scripts/download_eurostat_comext.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_freshness_steps.py:34` (project) | `scripts.compute_network_vulnerabilities:network_registry` | `scripts/compute_network_vulnerabilities.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_freshness_steps.py:34` (project) | `scripts.compute_network_vulnerabilities:network_requested` | `scripts/compute_network_vulnerabilities.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_freshness_steps.py:34` (project) | `scripts.compute_network_vulnerabilities:network_upstream` | `scripts/compute_network_vulnerabilities.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_freshness_steps.py:34` (project) | `scripts.compute_network_vulnerabilities:plan_network_units` | `scripts/compute_network_vulnerabilities.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_freshness_steps.py:40` (project) | `scripts.compute_trade_vulnerabilities:historical_requested` | `scripts/compute_trade_vulnerabilities.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_freshness_steps.py:40` (project) | `scripts.compute_trade_vulnerabilities:historical_units` | `scripts/compute_trade_vulnerabilities.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_freshness_steps.py:40` (project) | `scripts.compute_trade_vulnerabilities:partner_classification` | `scripts/compute_trade_vulnerabilities.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_freshness_steps.py:40` (project) | `scripts.compute_trade_vulnerabilities:partner_registry` | `scripts/compute_trade_vulnerabilities.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_freshness_steps.py:40` (project) | `scripts.compute_trade_vulnerabilities:partner_requested` | `scripts/compute_trade_vulnerabilities.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_freshness_steps.py:40` (project) | `scripts.compute_trade_vulnerabilities:partner_units` | `scripts/compute_trade_vulnerabilities.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_freshness_steps.py:40` (project) | `scripts.compute_trade_vulnerabilities:plan_partner_units` | `scripts/compute_trade_vulnerabilities.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_freshness_steps.py:40` (project) | `scripts.compute_trade_vulnerabilities:record_computed_units` | `scripts/compute_trade_vulnerabilities.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_freshness_steps.py:50` (project) | `scripts.process_baci_hs:baci_registry` | `scripts/process_baci_hs.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_freshness_steps.py:50` (project) | `scripts.process_baci_hs:baci_requested` | `scripts/process_baci_hs.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_freshness_steps.py:50` (project) | `scripts.process_baci_hs:baci_unit` | `scripts/process_baci_hs.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_freshness_steps.py:50` (project) | `scripts.process_baci_hs:completed_entry` | `scripts/process_baci_hs.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_freshness_steps.py:50` (project) | `scripts.process_baci_hs:compute_fit_id` | `scripts/process_baci_hs.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_freshness_steps.py:50` (project) | `scripts.process_baci_hs:plan_baci_vintages` | `scripts/process_baci_hs.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_freshness_steps.py:50` (project) | `scripts.process_baci_hs:started_entry` | `scripts/process_baci_hs.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_freshness_steps.py:50` (project) | `scripts.process_baci_hs:vintage_mark` | `scripts/process_baci_hs.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_freshness_steps.py:50` (project) | `scripts.process_baci_hs:vintage_scopes` | `scripts/process_baci_hs.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_freshness_steps.py:35` (project) | `scripts.compute_network_vulnerabilities:network_registry` | `scripts/compute_network_vulnerabilities.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_freshness_steps.py:35` (project) | `scripts.compute_network_vulnerabilities:network_requested` | `scripts/compute_network_vulnerabilities.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_freshness_steps.py:35` (project) | `scripts.compute_network_vulnerabilities:network_upstream` | `scripts/compute_network_vulnerabilities.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_freshness_steps.py:35` (project) | `scripts.compute_network_vulnerabilities:plan_network_units` | `scripts/compute_network_vulnerabilities.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_freshness_steps.py:41` (project) | `scripts.compute_trade_vulnerabilities:historical_requested` | `scripts/compute_trade_vulnerabilities.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_freshness_steps.py:41` (project) | `scripts.compute_trade_vulnerabilities:historical_units` | `scripts/compute_trade_vulnerabilities.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_freshness_steps.py:41` (project) | `scripts.compute_trade_vulnerabilities:partner_classification` | `scripts/compute_trade_vulnerabilities.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_freshness_steps.py:41` (project) | `scripts.compute_trade_vulnerabilities:partner_registry` | `scripts/compute_trade_vulnerabilities.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_freshness_steps.py:41` (project) | `scripts.compute_trade_vulnerabilities:partner_requested` | `scripts/compute_trade_vulnerabilities.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_freshness_steps.py:41` (project) | `scripts.compute_trade_vulnerabilities:partner_units` | `scripts/compute_trade_vulnerabilities.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_freshness_steps.py:41` (project) | `scripts.compute_trade_vulnerabilities:plan_partner_units` | `scripts/compute_trade_vulnerabilities.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_freshness_steps.py:41` (project) | `scripts.compute_trade_vulnerabilities:record_computed_units` | `scripts/compute_trade_vulnerabilities.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_freshness_steps.py:51` (project) | `scripts.process_baci_hs:baci_registry` | `scripts/process_baci_hs.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_freshness_steps.py:51` (project) | `scripts.process_baci_hs:baci_requested` | `scripts/process_baci_hs.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_freshness_steps.py:51` (project) | `scripts.process_baci_hs:baci_unit` | `scripts/process_baci_hs.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_freshness_steps.py:51` (project) | `scripts.process_baci_hs:completed_entry` | `scripts/process_baci_hs.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_freshness_steps.py:51` (project) | `scripts.process_baci_hs:compute_fit_id` | `scripts/process_baci_hs.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_freshness_steps.py:51` (project) | `scripts.process_baci_hs:plan_baci_vintages` | `scripts/process_baci_hs.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_freshness_steps.py:51` (project) | `scripts.process_baci_hs:started_entry` | `scripts/process_baci_hs.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_freshness_steps.py:51` (project) | `scripts.process_baci_hs:vintage_mark` | `scripts/process_baci_hs.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_freshness_steps.py:51` (project) | `scripts.process_baci_hs:vintage_scopes` | `scripts/process_baci_hs.py` (not-migrated) | project imports code that is not migrated |
 | `tests/test_kedro_parameters.py:128` (project) | `scripts.compute_synthetic_scores:load_synthesis_config` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
 | `tests/test_kedro_parameters.py:129` (project) | `scripts.download_comtrade:load_config` | `scripts/download_comtrade.py` (not-migrated) | project imports code that is not migrated |
 | `tests/test_kedro_parameters.py:129` (project) | `scripts.download_comtrade:load_runtime_config` | `scripts/download_comtrade.py` (not-migrated) | project imports code that is not migrated |
@@ -162,40 +161,40 @@ Fichiers du projet qui importent du code laissé dans l'état d'avant le découp
 | `tests/test_scripts_synthesis_e2e.py:20` (project) | `scripts.compute_synthetic_scores:run_from_connections` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
 | `tests/test_scripts_synthesis_e2e.py:217` (project) | `scripts.compute_synthetic_scores:read_source_metrics` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
 | `tests/test_scripts_synthesis_e2e.py:321` (project) | `scripts.compute_synthetic_scores:read_source_metrics` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_scripts_synthesis_incremental_e2e.py:37` (project) | `scripts.compute_synthesis_coherence:coherence_requested` | `scripts/compute_synthesis_coherence.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_scripts_synthesis_incremental_e2e.py:37` (project) | `scripts.compute_synthesis_coherence:run_incremental_coherence` | `scripts/compute_synthesis_coherence.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_scripts_synthesis_incremental_e2e.py:41` (project) | `scripts.compute_synthetic_scores:IncrementalSettings` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_scripts_synthesis_incremental_e2e.py:41` (project) | `scripts.compute_synthetic_scores:build_source_query` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_scripts_synthesis_incremental_e2e.py:41` (project) | `scripts.compute_synthetic_scores:context_registry` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_scripts_synthesis_incremental_e2e.py:41` (project) | `scripts.compute_synthetic_scores:read_source_metrics` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_scripts_synthesis_incremental_e2e.py:41` (project) | `scripts.compute_synthetic_scores:run_incremental_synthesis` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_scripts_synthesis_incremental_e2e.py:41` (project) | `scripts.compute_synthetic_scores:synthesis_context_requested` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_scripts_synthesis_incremental_e2e.py:38` (project) | `scripts.compute_synthesis_coherence:coherence_requested` | `scripts/compute_synthesis_coherence.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_scripts_synthesis_incremental_e2e.py:38` (project) | `scripts.compute_synthesis_coherence:run_incremental_coherence` | `scripts/compute_synthesis_coherence.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_scripts_synthesis_incremental_e2e.py:42` (project) | `scripts.compute_synthetic_scores:IncrementalSettings` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_scripts_synthesis_incremental_e2e.py:42` (project) | `scripts.compute_synthetic_scores:build_source_query` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_scripts_synthesis_incremental_e2e.py:42` (project) | `scripts.compute_synthetic_scores:context_registry` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_scripts_synthesis_incremental_e2e.py:42` (project) | `scripts.compute_synthetic_scores:read_source_metrics` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_scripts_synthesis_incremental_e2e.py:42` (project) | `scripts.compute_synthetic_scores:run_incremental_synthesis` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_scripts_synthesis_incremental_e2e.py:42` (project) | `scripts.compute_synthetic_scores:synthesis_context_requested` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
 | `tests/test_scripts_synthesis_parallel_e2e.py:40` (project) | `scripts.compute_synthesis_coherence:coherence_requested` | `scripts/compute_synthesis_coherence.py` (not-migrated) | project imports code that is not migrated |
 | `tests/test_scripts_synthesis_parallel_e2e.py:40` (project) | `scripts.compute_synthesis_coherence:run_incremental_coherence` | `scripts/compute_synthesis_coherence.py` (not-migrated) | project imports code that is not migrated |
 | `tests/test_scripts_synthesis_parallel_e2e.py:44` (project) | `scripts.compute_synthetic_scores:IncrementalSettings` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
 | `tests/test_scripts_synthesis_parallel_e2e.py:44` (project) | `scripts.compute_synthetic_scores:context_registry` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
 | `tests/test_scripts_synthesis_parallel_e2e.py:44` (project) | `scripts.compute_synthetic_scores:run_incremental_synthesis` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
 | `tests/test_scripts_synthesis_parallel_e2e.py:44` (project) | `scripts.compute_synthetic_scores:synthesis_context_requested` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_statflows_options.py:21` (project) | `scripts.download_comtrade:registry_shard_key` | `scripts/download_comtrade.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_statflows_options.py:22` (project) | `scripts.download_eurostat_comext:registry_shard_key` | `scripts/download_eurostat_comext.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_synthesis_planning.py:26` (project) | `scripts.compute_synthetic_scores:CONSENSUS_FINGERPRINT` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_synthesis_planning.py:26` (project) | `scripts.compute_synthetic_scores:INPUTS_FINGERPRINT` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_synthesis_planning.py:26` (project) | `scripts.compute_synthetic_scores:build_contexts_query` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_synthesis_planning.py:26` (project) | `scripts.compute_synthetic_scores:build_scores_query` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_synthesis_planning.py:26` (project) | `scripts.compute_synthetic_scores:build_source_query` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_synthesis_planning.py:26` (project) | `scripts.compute_synthetic_scores:cadence_check_requested` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_synthesis_planning.py:26` (project) | `scripts.compute_synthetic_scores:context_entry` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_synthesis_planning.py:26` (project) | `scripts.compute_synthetic_scores:context_registry` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_synthesis_planning.py:26` (project) | `scripts.compute_synthetic_scores:context_unit` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_synthesis_planning.py:26` (project) | `scripts.compute_synthetic_scores:expand_synthesis_names` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_synthesis_planning.py:26` (project) | `scripts.compute_synthetic_scores:incremental_settings` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_synthesis_planning.py:26` (project) | `scripts.compute_synthetic_scores:method_fingerprint_params` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_synthesis_planning.py:26` (project) | `scripts.compute_synthetic_scores:plan_methods` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_synthesis_planning.py:26` (project) | `scripts.compute_synthetic_scores:plan_pending_contexts` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_synthesis_planning.py:26` (project) | `scripts.compute_synthetic_scores:replacement_predicate` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_synthesis_planning.py:26` (project) | `scripts.compute_synthetic_scores:select_contexts` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_synthesis_planning.py:26` (project) | `scripts.compute_synthetic_scores:skipped_by_cadence` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_synthesis_planning.py:26` (project) | `scripts.compute_synthetic_scores:synthesis_context_requested` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_statflows_options.py:24` (project) | `scripts.download_comtrade:registry_shard_key` | `scripts/download_comtrade.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_statflows_options.py:25` (project) | `scripts.download_eurostat_comext:registry_shard_key` | `scripts/download_eurostat_comext.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_synthesis_planning.py:27` (project) | `scripts.compute_synthetic_scores:CONSENSUS_FINGERPRINT` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_synthesis_planning.py:27` (project) | `scripts.compute_synthetic_scores:INPUTS_FINGERPRINT` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_synthesis_planning.py:27` (project) | `scripts.compute_synthetic_scores:build_contexts_query` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_synthesis_planning.py:27` (project) | `scripts.compute_synthetic_scores:build_scores_query` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_synthesis_planning.py:27` (project) | `scripts.compute_synthetic_scores:build_source_query` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_synthesis_planning.py:27` (project) | `scripts.compute_synthetic_scores:cadence_check_requested` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_synthesis_planning.py:27` (project) | `scripts.compute_synthetic_scores:context_entry` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_synthesis_planning.py:27` (project) | `scripts.compute_synthetic_scores:context_registry` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_synthesis_planning.py:27` (project) | `scripts.compute_synthetic_scores:context_unit` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_synthesis_planning.py:27` (project) | `scripts.compute_synthetic_scores:expand_synthesis_names` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_synthesis_planning.py:27` (project) | `scripts.compute_synthetic_scores:incremental_settings` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_synthesis_planning.py:27` (project) | `scripts.compute_synthetic_scores:method_fingerprint_params` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_synthesis_planning.py:27` (project) | `scripts.compute_synthetic_scores:plan_methods` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_synthesis_planning.py:27` (project) | `scripts.compute_synthetic_scores:plan_pending_contexts` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_synthesis_planning.py:27` (project) | `scripts.compute_synthetic_scores:replacement_predicate` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_synthesis_planning.py:27` (project) | `scripts.compute_synthetic_scores:select_contexts` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_synthesis_planning.py:27` (project) | `scripts.compute_synthetic_scores:skipped_by_cadence` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_synthesis_planning.py:27` (project) | `scripts.compute_synthetic_scores:synthesis_context_requested` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
 | `tests/tracking/test_checks_target_emitted_metrics.py:23` (project) | `scripts._run_report:flow_run_metrics` | `scripts/_run_report.py` (not-migrated) | project imports code that is not migrated |
 | `tests/tracking/test_checks_target_emitted_metrics.py:33` (project) | `scripts.compute_network_vulnerabilities` | `scripts/compute_network_vulnerabilities.py` (not-migrated) | project imports code that is not migrated |
 | `tests/tracking/test_checks_target_emitted_metrics.py:34` (project) | `scripts.compute_synthesis_coherence` | `scripts/compute_synthesis_coherence.py` (not-migrated) | project imports code that is not migrated |
@@ -220,10 +219,10 @@ Fichiers du projet qui importent du code laissé dans l'état d'avant le découp
 | `tests/tracking/test_process_baci_hs_e2e.py:57` (project) | `kedro_pipeline.synthetic.comtrade:SyntheticComtradeClient` | `kedro_pipeline/synthetic/comtrade.py` (not-migrated) | project imports code that is not migrated |
 | `tests/tracking/test_process_baci_hs_e2e.py:58` (project) | `scripts.download_comtrade:build_split_queries` | `scripts/download_comtrade.py` (not-migrated) | project imports code that is not migrated |
 | `tests/tracking/test_process_baci_hs_e2e.py:60` (project) | `scripts.process_baci_hs` | `scripts/process_baci_hs.py` (not-migrated) | project imports code that is not migrated |
-| `tests/tracking/test_publish_run_report.py:19` (project) | `scripts._run_report:RunScope` | `scripts/_run_report.py` (not-migrated) | project imports code that is not migrated |
-| `tests/tracking/test_publish_run_report.py:19` (project) | `scripts._run_report:guarded_run` | `scripts/_run_report.py` (not-migrated) | project imports code that is not migrated |
-| `tests/tracking/test_publish_run_report.py:19` (project) | `scripts._run_report:load_tracking_config` | `scripts/_run_report.py` (not-migrated) | project imports code that is not migrated |
-| `tests/tracking/test_publish_run_report.py:19` (project) | `scripts._run_report:run_name` | `scripts/_run_report.py` (not-migrated) | project imports code that is not migrated |
+| `tests/tracking/test_run_report_script.py:16` (project) | `scripts._run_report:RunScope` | `scripts/_run_report.py` (not-migrated) | project imports code that is not migrated |
+| `tests/tracking/test_run_report_script.py:16` (project) | `scripts._run_report:guarded_run` | `scripts/_run_report.py` (not-migrated) | project imports code that is not migrated |
+| `tests/tracking/test_run_report_script.py:16` (project) | `scripts._run_report:load_tracking_config` | `scripts/_run_report.py` (not-migrated) | project imports code that is not migrated |
+| `tests/tracking/test_run_report_script.py:16` (project) | `scripts._run_report:run_name` | `scripts/_run_report.py` (not-migrated) | project imports code that is not migrated |
 | `tests/tracking/test_scripts_report_e2e.py:30` (project) | `scripts.publish_serving` | `scripts/publish_serving.py` (not-migrated) | project imports code that is not migrated |
 | `tests/tracking/test_scripts_report_e2e.py:48` (project) | `scripts.publish_serving` | `scripts/publish_serving.py` (not-migrated) | project imports code that is not migrated |
 | `tests/tracking/test_scripts_report_e2e.py:69` (project) | `scripts.publish_serving` | `scripts/publish_serving.py` (not-migrated) | project imports code that is not migrated |

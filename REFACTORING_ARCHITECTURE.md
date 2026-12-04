@@ -26,6 +26,7 @@
 | 2026-12-03 | Après M-00b. **ArgoCD** : CRD `applications` / `appprojects` présentes, droit de créer des `Application` dans le namespace, service ArgoCD au catalogue Onyxia : le repli sans ArgoCD est écarté. **CloudNativePG** : CRD `clusters`, `backups`, `scheduledbackups` et `databases` présentes, droit de créer un `Cluster` ; version de l'opérateur non relevée, à lire sur le cluster par le premier prompt qui s'en sert. **Secrets** : External Secrets Operator présent et Vault accessible depuis le namespace. **Argo Workflows** : CRD présentes, contrôleur namespacé installable | RD-17, RD-18, RD-19, RD-20, RS-13, RR-13, RQ-15, RQ-18, RQ-21, §7 |
 | 2026-12-03 | Après R-01. Manifeste exhaustif `refactoring/split-manifest.yml` (fait foi) et rapport de couplage. RS-01 corrigé : documents retirés du suivi par `f5f06ec` hors manifeste ; `CLAUDE.md` suivi (tradestat) ; cinq noms conservés par `tradestat/tracking.py` ; `ConcordanceCache` au projet ; `tests/sqlite_catalog.py` au projet ; `tests/baci_synthetic.py` copié (tradestat, projet) ; `tests/conftest.py` réparti fixture par fixture ; tests mixtes scindés test par test ; tests ne portant que sur `statflows` ; `test_write_compaction.py` copié ; `values.schema.json` du chart backend dans la bibliothèque ; rendu SQL de service par `string.Template` et non Jinja ; fichiers non suivis relevés dans `refactoring/untracked.md` | RS-01, RD-13 |
 | 2026-12-03 | Après R-02. Septième changement admis : injection des déclarations du projet (registre des sections du rapport, sources et chemin du verrou passés en arguments, signatures internes modifiées en conséquence, valeurs inchangées). RD-05 corrigé : le libellé de chaque source entre dans `code_hash`, qui change donc avec la résolution par module (arbres syntaxiques identiques, `revision` inchangées, `--accept` seul). `kedro_pipeline/methodology.py` reste au projet comme liaison au verrou et porte la commande `python -m kedro_pipeline.methodology lock` jusqu'à R-04. `armature.tracking.run_params` reçoit le nom du paquet versionné (plus de défaut `tradestat`). Le nœud de maintenance importe le registre des sections du projet jusqu'à R-04 | §2.3, RD-04, RD-05, RS-01, RS-02 |
+| 2026-12-04 | Après R-03. Le septième changement admis couvre aussi les filtres de périmètre du forçage (`ScopeFilter` déclarés par le projet dans `kedro_pipeline/freshness_scope.py`, passés à `ForceSpec`) et le pas MLflow d'une unité (`node_unit_runs(…, unit_step=…)`, `vintage_step` fourni par le projet) : mêmes clés `FORCE_SCOPE.*`, variables `FORCE_*`, tag `forced` et pas. RS-02 corrigé : `summarize_upstream` n'existe pas (noms réels : `UpstreamMark`, `upstream_mark_is_newer`, `mark_pending`, `plan_metrics`…). RS-01 corrigé : la façade `kedro_pipeline/io/__init__.py` reste au projet sans réexport ; `test_serving_catalog` va dans armature (entrepôt fictif neutre) ; règle de placement des tests du code déplacé (`tests/armature/`, conftest autonome, `from tests.conftest import …` côté projet) | §2.3, RS-01, RS-02, RS-03 |
 
 ## Sommaire
 
@@ -294,7 +295,8 @@ justifié) :
 - injection des déclarations du projet (décision du 2026-12-03, R-02) : une fonction interne
   reçoit en argument ce qu'elle lisait elle-même dans le code du commerce (registre des
   sections du rapport de run, sources du verrou déclarées par nom de module, chemin du
-  verrou). Sa signature change en conséquence, et une fonction peut être remplacée par la
+  verrou ; depuis R-03, filtres de périmètre du forçage ponctuel et pas MLflow d'une unité
+  suivie). Sa signature change en conséquence, et une fonction peut être remplacée par la
   déclaration qu'elle encapsulait (`report_layout` → `SECTIONS`). Le projet passe les mêmes
   déclarations : aucune valeur calculée, aucun rapport, aucune empreinte ne change.
 
@@ -740,13 +742,13 @@ en est le pré-remplissage, que R-01 corrige et complète.
 | `tradestat/tracking/base.py` (5 noms : `RunTracker`, `NullTracker`, `NULL_TRACKER`, `flatten_metrics`, `run_params`, et leurs dépendances privées `MetricSeries`, `flatten_params`, `_walk`, `_clean_key`) | **tradestat** `tracking.py` | RD-04 |
 | `tradestat/tracking/{base (reste), mlflow, report}.py` | **armature** `tracking/` | RD-04 |
 | `tradestat/tracking/figures.py` | **projet** `reporting/figures.py` | registre de sections ; fait en R-02 (`kedro_pipeline/reporting/figures.py`, registre `SECTIONS`) |
-| `kedro_pipeline/io/{ducklake, cursors, maintenance}.py` | **armature** `ducklake/` | exemples de docstrings neutralisés |
-| `kedro_pipeline/io/freshness.py` | **armature** `freshness/` | |
-| `kedro_pipeline/io/{serving, datasets, mlflow_datasets, download_report}.py` | **armature** `serving/`, `kedro/`, `steps/downloads.py` ; `ConcordanceCache` et `ConcordanceCacheDataset` (cache des tables UNSD) → **projet** | `io/datasets.py` à scinder |
-| `kedro_pipeline/io/__init__.py` | **armature** (façade) | tous les noms réexportés partent dans armature |
-| `kedro_pipeline/io/tracking.py` | **armature** `tracking/publish.py` ; `vintage_step`, `flow_run_metrics` → **projet** | à scinder |
+| `kedro_pipeline/io/{ducklake, cursors, maintenance}.py` | **armature** `ducklake/` | exemples de docstrings neutralisés ; fait en R-03 : `ducklake.py` réparti entre `location.py`, `connector.py` et `table.py` |
+| `kedro_pipeline/io/freshness.py` | **armature** `freshness/` | fait en R-03 : réparti entre `fingerprint.py`, `registry.py`, `force.py` et `decision.py` ; filtres de périmètre du forçage déclarés par le projet (`kedro_pipeline/freshness_scope.py`) |
+| `kedro_pipeline/io/{serving, datasets, mlflow_datasets, download_report}.py` | **armature** `serving/`, `kedro/`, `steps/downloads.py` ; `ConcordanceCache` et `ConcordanceCacheDataset` (cache des tables UNSD) → **projet** | `io/datasets.py` à scinder ; `serving.py` et `download_report.py` faits en R-03 (`serving/catalog.py`, `steps/downloads.py`) |
+| `kedro_pipeline/io/__init__.py` | **projet** | docstring du paquet des datasets et vues de registres restants : depuis R-03, plus aucun réexport, chaque nom s'importe depuis son module |
+| `kedro_pipeline/io/tracking.py` | **armature** `tracking/publish.py` ; `vintage_step`, `flow_run_metrics` → **projet** | fait en R-03 : `kedro_pipeline/reporting/metrics.py` ; `node_unit_runs` reçoit le pas d'une unité (`unit_step`) |
 | `kedro_pipeline/io/registry_views.py` | **projet** | unités reporter × produit (RQ-08) |
-| `kedro_pipeline/steps/{result, maintenance}.py`, `parallel.py` | **armature** | |
+| `kedro_pipeline/steps/{result, maintenance}.py`, `parallel.py` | **armature** | fait en R-03 (`armature/steps/`, `armature/parallel.py`) |
 | `kedro_pipeline/steps/downloads.py` | **armature** `steps/downloads.py` (exécution `statflows`, politique d'échec, métriques) ; planificateurs Comtrade / Comext → **projet** | RS-03 |
 | `kedro_pipeline/steps/serving.py` | **armature** `steps/serving.py` (rendu des gabarits SQL par `string.Template`, publication) ; fragments (pivot de synthèse, incertitude, prédicat partenaires) → **projet** | RS-03 |
 | `kedro_pipeline/steps/{baci, partners, network, synthesis, coherence, coverage, reference, _config}.py` | **projet** | |
@@ -780,16 +782,31 @@ en est le pré-remplissage, que R-01 corrige et complète.
 | `notebooks/**`, `CLAUDE.md` | **tradestat** (reste) | `CLAUDE.md` désormais suivi, réécrit en R-09 |
 | `AGREGATION_*.md`, `*.tex`, `bibliography.bib` | hors manifeste (retirés du suivi par `f5f06ec`) ; **tradestat** s'ils sont rétablis | RD-13 |
 | `tests/vulnerabilities/`, `tests/aggregation/`, tests de méthodologie pure | **tradestat** | |
-| `tests/deploy/{toy.py, test_render_toy.py, golden/toy/}`, tests de fraîcheur, curseurs, DuckLake, maintenance, parallélisme, suivi, datasets, résultat d'étape | **armature** | tests ne portant que sur `statflows` tel qu'armature le consomme (`test_storage_loader_saver`, `test_storage2_tables`, `test_download_helpers`) : **armature** ; `test_optional_ducklake` : **tradestat** |
-| `tests/pipeline/**`, `tests/deploy/test_render_real.py`, tests d'étapes, de service, de configuration, du tableau de bord, du verrou | **projet** | |
+| `tests/deploy/{toy.py, test_render_toy.py, golden/toy/}`, tests de fraîcheur, curseurs, DuckLake, maintenance, parallélisme, suivi, datasets, résultat d'étape, catalogue de service | **armature** | tests ne portant que sur `statflows` tel qu'armature le consomme (`test_storage_loader_saver`, `test_storage2_tables`, `test_download_helpers`) : **armature** ; `test_optional_ducklake` : **tradestat** ; ceux du code déplacé en R-03 sont déjà dans `tests/armature/` (voir ci-dessous) |
+| `tests/pipeline/**`, `tests/deploy/test_render_real.py`, tests d'étapes, de service (requêtes du commerce), de configuration, du tableau de bord, du verrou | **projet** | `test_serving_catalog` porte sur le mécanisme générique de publication : **armature**, réécrit en R-03 sur un entrepôt fictif neutre |
 | `tests/test_scripts_*.py` | **projet**, réécrits sur les fonctions d'étape (mêmes assertions) | ex-K-18 étape 1 |
 | `tests/test_synthetic_*.py`, section « Monde fictif » de `tests/conftest.py` | **non migrés** | |
-| `tests/conftest.py` | réparti fixture par fixture : S3 simulé (`BUCKET`, `aws_env`, `s3_bucket`, `s3_client`) copié dans les trois dépôts ; `sample_*` → **tradestat** ; `ducklake_conn`, `file_connector_factory` → **armature** et **projet** ; sources factices de la synthèse et couche de service → **projet** ; monde fictif → **non migré** | les sources factices de la synthèse sont des données de test des étapes, pas le monde fictif |
+| `tests/conftest.py` | réparti fixture par fixture : S3 simulé (`BUCKET`, `aws_env`, `s3_bucket`, `s3_client`) copié dans les trois dépôts ; `sample_*` → **tradestat** ; `ducklake_conn`, `file_connector_factory` → **armature** et **projet** ; sources factices de la synthèse et couche de service → **projet** ; monde fictif → **non migré** | les sources factices de la synthèse sont des données de test des étapes, pas le monde fictif ; la copie armature des fixtures génériques existe depuis R-03 (`tests/armature/conftest.py`), celle de `tests/conftest.py` sert les tests destinés à armature qui n'ont pas encore été déplacés |
 | `tests/sqlite_catalog.py` | **projet** | ses quatre utilisateurs sont des tests du projet |
 | `tests/baci_synthetic.py` | copié dans **tradestat** (`test_baci_passes`) et le **projet** (`test_baci_steps`) | données de test de BACI, pas le monde fictif |
 | `tests/pipeline/fakes.py`, `tests/tracking/test_checks_target_emitted_metrics.py` | **projet** | importent le monde fictif (non migré) : à réécrire en R-10 |
 | `tests/test_write_compaction.py` | copié dans **armature** et le **projet**, chacun sur ses sources | |
-| tests mixtes (`test_cursors`, `test_methodology_lock`, `test_kedro_parameters`, `test_statflows_options`, `tracking/test_base_tracking`, …) | scindés test par test selon le code testé | liste et symboles dans le manifeste |
+| tests mixtes (`test_cursors`, `test_methodology_lock`, `test_kedro_parameters`, `test_statflows_options`, `tracking/test_base_tracking`, …) | scindés test par test selon le code testé | liste et symboles dans le manifeste ; `test_cursors`, `test_statflows_options`, `tracking/test_publish_run_report`, `tracking/test_active_run_tracking` et `pipeline/test_node_reporting` scindés en R-03 |
+
+**Placement des tests à partir de R-03.** Un test dont le sujet est du code déplacé dans
+`armature`, et qui ne requiert aucun code encore à déplacer (R-04, R-05) ni aucun code du
+projet, part dans `tests/armature/` dès le prompt qui déplace ce code. Ses données sont
+réécrites sans vocabulaire du commerce (régions, items, éditions, entrepôt fictif), sans
+affaiblir aucune assertion. Les parties propres au commerce d'un tel fichier restent au
+projet, dans un fichier à part (par exemple `tests/test_freshness_scope.py` pour les
+filtres de périmètre du forçage). R-07 renomme `tests/armature/` en `tests/` du dépôt
+`armature`. Trois contraintes de pytest (mode d'import `prepend`) en découlent :
+- `tests/armature/` n'a pas d'`__init__.py`, qui masquerait le paquet `armature` ;
+- son `conftest.py`, autonome, devient le module `conftest` à la place de celui de
+  `tests/`. Les tests du projet importent donc les aides de leur conftest par
+  `from tests.conftest import …` ;
+- les noms de fichiers de test sont uniques entre `tests/`, `tests/pipeline/` et
+  `tests/armature/`.
 
 Les entrées **non suivies** par git ne sont pas dans le manifeste. R-01 les a relevées dans
 `refactoring/untracked.md`, à partir des seules métadonnées du système de fichiers et sans
@@ -805,11 +822,11 @@ des informations d'accès.
 
 | Module | Symboles |
 |---|---|
-| `armature.ducklake` | `DuckLakeLocation`, `build_connector`, `pg_credentials_from_env`, `s3_credentials_from_env`, `DuckLakeTable`, `BorrowedReader`, `attached_catalog_alias`, `workflow_run_id`, `download_buffering_options` ; `cursors.{current_snapshot, time_travel, oldest_cursors, …}` |
-| `armature.freshness` | `FreshnessRegistry`, `Unit`, `UpstreamMark`, `fingerprint`, `ForceSpec`, `units_to_compute`, `summarize_upstream`, `utc_now` |
-| `armature.tracking` | `RunTracker`, `NULL_TRACKER`, `CapturingTracker`, `RecordingTracker`, `ActiveRunTracker`, `log_metrics_series`, `rekey_metrics` ; `report.{evaluate_checks, render_markdown, render_html}` ; `sections.{SectionsRegistry}` ; `publish.{build_tracker, publish_run_report, publish_failure, close_stale_runs, node_unit_runs}` ; `NullTracker`, `ArtifactCollector`, `flatten_metrics`, `flatten_params`, `run_params`, `MlflowTracker`, `get_tracker` |
-| `armature.steps` | `StepResult`, `StepProgress`, `UnitRuns`, `capturing`, `shared_runs`, `failure_message` ; `run_maintenance` ; `run_download` ; `publish_serving` |
-| `armature.serving` | `ServingCatalog`, `ServingTableSpec`, `ServingPublicationError` |
+| `armature.ducklake` | `DuckLakeLocation`, `build_connector`, `connector_factory_for`, `CheckedConnectorFactory`, `FileConnectorFactory`, `MissingCredentialsError`, `require_credentials`, `pg_credentials_from_env`, `s3_credentials_from_env`, `DuckLakeTable`, `ConnectionReader`, `BorrowedReader`, `attached_catalog_alias`, `workflow_run_id`, `compute_write_options`, `download_buffering_options` ; `cursors.{StepCursors, current_snapshot, cursor_fingerprint, oldest_cursors, …}` ; `maintenance.{merge_adjacent, expire_snapshots, cleanup_old_files, repartition_command, …}` |
+| `armature.freshness` | `FreshnessRegistry`, `RegistryEntry`, `Unit`, `UnitPlan`, `UpstreamMark`, `fingerprint`, `qualified_name`, `ScopeFilter`, `ForceSpec` (`of`, `from_runtime(…, scope_filters=…)`), `parse_force_list`, `units_to_compute`, `qualifiers_to_compute`, `upstream_is_newer`, `upstream_mark_is_newer`, `mark_pending`, `plan_metrics`, `parse_instant`, `utc_now` |
+| `armature.tracking` | `RunTracker`, `NULL_TRACKER`, `CapturingTracker`, `RecordingTracker`, `ActiveRunTracker`, `log_metrics_series`, `rekey_metrics` ; `report.{evaluate_checks, render_markdown, render_html}` ; `sections.{SectionsRegistry}` ; `publish.{build_tracker, publish_run_report, publish_failure, build_step_report, build_node_report, close_stale_runs, node_unit_runs(…, unit_step=…)}` ; `NullTracker`, `ArtifactCollector`, `flatten_metrics`, `flatten_params`, `run_params`, `MlflowTracker`, `get_tracker` |
+| `armature.steps` | `StepResult`, `StepProgress`, `UnitRun`, `UnitRuns`, `capturing`, `shared_runs`, `failure_message`, `mark` ; `run_maintenance` ; `downloads.{check_download_report, DownloadFailureError}` ; `run_download` ; `publish_serving` |
+| `armature.serving` | `ServingCatalog`, `ServingTableSpec`, `ServingPublicationError`, `TableStats`, `MODES` |
 | `armature.kedro` | `project_settings`, `load_parameters`, `RunHooks`, `GuardedMlflowHook`, `DuckLakeTableDataset`, `FreshnessRegistryDataset`, `ServingCatalogDataset`, datasets MLflow, `node_reporting`, `make_cli`, `pipelines.maintenance.create_pipeline` |
 | `armature.deploy` | `RenderConfig`, `EntryPointSettings`, `MachineSpec`, `build_dag`, `render_chart_data` |
 | `armature.methodology` | `MethodologyLock`, `revised`, `source_hash`, `code_hash`, `load_lock`, `stale_names`, `update_lock`, `write_lock`, `main` (commande `check` / `lock`) |
@@ -817,7 +834,9 @@ des informations d'accès.
 
 Les noms exacts sont ceux du code actuel, que R-03 à R-05 déplacent. La table fixe la
 **destination**, pas un renommage. Un renommage n'est fait que s'il retire un nom propre au
-commerce.
+commerce. Depuis R-03, les modules `ducklake`, `freshness`, `serving`, `steps` (résultat,
+maintenance, politique d'échec des téléchargements), `parallel` et `tracking.publish` sont en
+place ; `run_download` et `publish_serving` arrivent en R-05.
 
 ### RS-03 — Points d'extension
 
@@ -829,6 +848,8 @@ commerce.
 | Planification des téléchargements | protocole `QueryPlanner` → liste ordonnée de requêtes `statflows` ; `run_download(planner, …)` | Comtrade année-majeur, Comext produit-majeur | séries Eurostat / OCDE |
 | Publication de service | `publish_serving(tables, context, catalog)` ; templates SQL Jinja + **fragments** (macros) fournis par le projet | pivot de synthèse, incertitude du rang, prédicat partenaires, macros de nomenclature | table des prévisions par millésime |
 | Rapport de run | `SectionsRegistry` : `step → (key_figures, sections)` | figures BACI, partenaires, réseau, synthèse… | erreurs de prévision par horizon |
+| Périmètre du forçage ponctuel | déclarations `ScopeFilter(name, dimensions, by_prefix)` passées à `ForceSpec.from_runtime(…, scope_filters=…)` ou `ForceSpec.of` ; clé `FORCE_SCOPE.<NAME>` des paramètres d'exécution, variable `FORCE_<NAME>` ; ordre de déclaration = ordre du tag `forced` | reporters, produits (préfixe), périodes, millésimes (`FORCE_SCOPE_FILTERS`) | pays, séries, horizons |
+| Pas d'une unité suivie | `node_unit_runs(tracker, unit_step=…)` : libellé d'unité → pas MLflow de ses métriques | `vintage_step` (année d'un millésime SH) | date d'origine d'une prévision |
 | Verrou méthodologique | déclarations `{nom: (module[::objet], …)}` + fichier lock du projet | modules `tradestat` | modules `tsforecast` + projet |
 | Contrôle catalogue / paramètres | `config_check.check(catalog, expected)` ; `expected_datasets(params)` fourni par le projet | actuel | propre |
 | Site de documentation | pages du projet + section générée par le plugin `armature` (RS-15) | méthodologie, tableaux de bord, exploitation | méthodologie de prévision |

@@ -48,15 +48,16 @@ import narwhals as nw
 # Modules de chargement/sauvegarde JSON (local ou S3), même brique que le téléchargement
 from statflows.storage.json import Loader, Saver
 # Poignées DuckLake
-from kedro_pipeline.io.ducklake import DuckLakeTable, attached_catalog_alias
+from armature.ducklake import DuckLakeTable, attached_catalog_alias
 # Révision méthodologique du verrou (recalcul après correction d'une formule)
 from kedro_pipeline.methodology import revised
 # Parallélisme intra-pod (carte parallèle, erreurs transmissibles)
-from kedro_pipeline.parallel import parallel_map, serialisable_exception
+from armature.parallel import parallel_map, serialisable_exception
 # Module d'utilitaires de téléchargement
 from statflows.core.download import _now
 # Registres de fraîcheur v2 (fragments, empreintes, forçage)
-from kedro_pipeline.io.freshness import (
+from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+from armature.freshness import (
     ForceSpec,
     FreshnessRegistry,
     RegistryEntry,
@@ -74,7 +75,7 @@ from kedro_pipeline.config import vintage_in_force
 # Fabriques de configuration
 from kedro_pipeline.steps._config import _BACKEND_KEY, load_flows, network_config_from_params
 # Résultat d'étape et runs d'unités
-from kedro_pipeline.steps.result import (
+from armature.steps.result import (
     StepResult,
     UnitRuns,
     capturing,
@@ -83,7 +84,7 @@ from kedro_pipeline.steps.result import (
 )
 
 # Module de suivi d'exécution
-from kedro_pipeline.io.tracking import flow_run_metrics
+from kedro_pipeline.reporting.metrics import flow_run_metrics
 from armature.tracking import RecordingTracker
 # Module de calcul des indicateurs
 from tradestat.trade.vulnerabilities import (
@@ -416,9 +417,9 @@ def run_network_vulnerabilities(
 
     Args:
         baci: BACI result table of every configured vintage, keyed by label
-            (:class:`~kedro_pipeline.io.ducklake.DuckLakeTable`; a lazy handle
+            (:class:`~armature.ducklake.DuckLakeTable`; a lazy handle
             gives each worker a connection of its own).
-        result: :class:`~kedro_pipeline.io.ducklake.DuckLakeTable` of the
+        result: :class:`~armature.ducklake.DuckLakeTable` of the
             network metrics (``network_indicators``).
         state: Network freshness registry (one fragment per vintage).
         baci_state: BACI freshness registry, read only (upstream watermark and
@@ -447,7 +448,9 @@ def run_network_vulnerabilities(
     tracking = network_config.get("TRACKING") or {}
     log_artifacts = bool(tracking.get("LOG_ARTIFACTS", True))
     measure_drift = bool(tracking.get("DRIFT", True))
-    force = force if force is not None else ForceSpec.from_runtime(runtime, environ={})
+    force = force if force is not None else ForceSpec.from_runtime(
+        runtime, environ={}, scope_filters=FORCE_SCOPE_FILTERS
+    )
 
     # Unités candidates : millésimes dont la dernière passe BACI est terminée, avec
     # son dernier calcul comme watermark amont (lecture seule)

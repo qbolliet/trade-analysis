@@ -99,7 +99,7 @@ def test_every_configured_check_is_well_formed() -> None:
 
 
 def test_maintenance_checks_target_emitted_metrics() -> None:
-    from kedro_pipeline.steps.maintenance import run_maintenance
+    from armature.steps.maintenance import run_maintenance
 
     # Aucun catalogue : la métrique du contrôle est émise malgré tout (valeur 0)
     result = run_maintenance(None, params={"CATALOGS": []})
@@ -127,13 +127,13 @@ def _download_report():
 
 @pytest.mark.parametrize("script", ["download_eurostat", "download_comtrade"])
 def test_download_checks_target_emitted_metrics(script: str) -> None:
-    from kedro_pipeline.io.download_report import download_run_metrics
+    from armature.steps.downloads import download_run_metrics
 
     assert_checks_target_emitted(_nodes()[script], download_run_metrics(_download_report()))
 
 
 def test_download_run_metrics_shares() -> None:
-    from kedro_pipeline.io.download_report import download_run_metrics
+    from armature.steps.downloads import download_run_metrics
 
     metrics = download_run_metrics(_download_report())
     assert metrics["download/error_share"] == 0.5 and metrics["download/wait_share"] == pytest.approx(0.1)

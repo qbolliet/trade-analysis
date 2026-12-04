@@ -27,7 +27,7 @@ succeeded):
 
 - unit in force: (most recent HS vintage of the referential, reporter, product),
   one unit covering every period of the downloaded pair; its upstream is the
-  data-modification mark of the pair (:class:`~kedro_pipeline.io.freshness.UpstreamMark`);
+  data-modification mark of the pair (:class:`~armature.freshness.UpstreamMark`);
 - historical unit: (vintage, reporter, HS6 target code); its sources are the
   recent codes converting into it (preimage of the correspondence tables), its
   upstream the combined mark of their downloads. It waits while a source never
@@ -42,7 +42,7 @@ invalidated). "Its upstream changed" means that the data of the pair was
 actually modified, not merely downloaded again: the download registry records
 the snapshot of the last write that changed rows (``last_modified_snapshot``),
 and the computed entry records the snapshot it took into account (see
-:func:`kedro_pipeline.io.freshness.upstream_mark_is_newer`). A query replayed
+:func:`armature.freshness.upstream_mark_is_newer`). A query replayed
 without new data therefore recomputes nothing.
 
 Fingerprints are kept per metric AND per direction
@@ -75,11 +75,12 @@ import pandas as pd
 # Modules de chargement/sauvegarde JSON (local ou S3), même brique que le téléchargement
 from statflows.storage.json import Loader, Saver
 # Poignée d'écriture des tables DuckLake
-from kedro_pipeline.io.ducklake import DuckLakeTable, attached_catalog_alias
+from armature.ducklake import DuckLakeTable, attached_catalog_alias
 # Révision méthodologique du verrou (recalcul après correction d'une formule)
 from kedro_pipeline.methodology import revised
 # Registres de fraîcheur v2 (fragments, empreintes, forçage)
-from kedro_pipeline.io.freshness import (
+from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+from armature.freshness import (
     ForceSpec,
     FreshnessRegistry,
     RegistryEntry,
@@ -117,7 +118,7 @@ from kedro_pipeline.steps.baci import (
     prepare_concordances,
 )
 # Résultat d'étape et runs d'unités
-from kedro_pipeline.steps.result import (
+from armature.steps.result import (
     StepResult,
     UnitRuns,
     capturing,
@@ -125,7 +126,7 @@ from kedro_pipeline.steps.result import (
     shared_runs,
 )
 # Module de suivi d'exécution (objet nul par défaut)
-from kedro_pipeline.io.tracking import flow_run_metrics
+from kedro_pipeline.reporting.metrics import flow_run_metrics
 from armature.tracking import NULL_TRACKER
 # Module de calcul des indicateurs
 from tradestat.trade.vulnerabilities import (
@@ -336,7 +337,7 @@ def plan_partner_units(
     data of its series was modified since, or when a metric fingerprint changed.
     Every metric of a planned direction is recomputed (the result table is wide
     and upserted by whole rows); the directions recomputed are those named by
-    the plans (see :func:`kedro_pipeline.io.freshness.qualifiers_to_compute`).
+    the plans (see :func:`armature.freshness.qualifiers_to_compute`).
 
     Args:
         registry: Partners freshness registry.
@@ -849,7 +850,7 @@ def compute_partner_units(
         run_id: Run identifier recorded on the DuckLake snapshot of the write
             (Argo workflow id), ``None`` outside Argo.
         commit_message: Commit message recorded on the snapshot. The write
-            goes through :class:`kedro_pipeline.io.ducklake.DuckLakeTable`:
+            goes through :class:`armature.ducklake.DuckLakeTable`:
             the columns of a new metric are added on the fly, the compaction
             is left to the maintenance pass and the table is partitioned by
             classification at its creation.
@@ -1169,7 +1170,9 @@ def plan_partner_passes(
     flows = load_flows(params)
     vintages = requested_vintages(params.get(_VINTAGES_KEY, []), nomenclatures)
     on_unmapped = params.get(_ON_UNMAPPED_KEY, "drop")
-    force = force if force is not None else ForceSpec.from_runtime(runtime, environ={})
+    force = force if force is not None else ForceSpec.from_runtime(
+        runtime, environ={}, scope_filters=FORCE_SCOPE_FILTERS
+    )
 
     # Couples reporter x produit du registre de téléchargement (lecture seule) :
     # marque de modification des données de chaque couple
@@ -1242,9 +1245,9 @@ def run_partner_vulnerabilities(
     stop the next passes.
 
     Args:
-        source: :class:`~kedro_pipeline.io.ducklake.DuckLakeTable` of the
+        source: :class:`~armature.ducklake.DuckLakeTable` of the
             Comext fact table.
-        result: :class:`~kedro_pipeline.io.ducklake.DuckLakeTable` of the
+        result: :class:`~armature.ducklake.DuckLakeTable` of the
             partner metrics (``indicators``).
         state: Partners freshness registry.
         download_registry: View of the Comext download registry.
@@ -1269,7 +1272,9 @@ def run_partner_vulnerabilities(
         state, download_registry, params=params, runtime=runtime, dataflow=dataflow,
         concordances_loader=concordances_loader, force=force,
     )
-    force = force if force is not None else ForceSpec.from_runtime(runtime, environ={})
+    force = force if force is not None else ForceSpec.from_runtime(
+        runtime, environ={}, scope_filters=FORCE_SCOPE_FILTERS
+    )
     todo = [partner_pass for partner_pass in plan.passes if partner_pass.plans]
 
     if not todo:

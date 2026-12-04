@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 
-from kedro_pipeline.io.ducklake import DuckLakeTable
+from armature.ducklake import DuckLakeTable
 from kedro_pipeline.steps.coverage import audit_coverage, coverage_metrics_of, coverage_query
 from armature.tracking import CapturingTracker
 

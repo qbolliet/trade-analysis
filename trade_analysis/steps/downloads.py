@@ -48,16 +48,16 @@ from statflows.core.registry import DEFAULT_SHARD
 from statflows.core.reports import QueryReport
 
 # Modules du package
-from kedro_pipeline.io.download_report import (
+from armature.steps.downloads import (
     DownloadFailureError,
     check_download_report,
     download_run_metrics,
 )
-from kedro_pipeline.io.ducklake import download_buffering_options
+from armature.ducklake import download_buffering_options
 from kedro_pipeline.io.registry_views import DownloadRegistryView, period_year, split_codes
 from kedro_pipeline.steps.coverage import audit_coverage
 from kedro_pipeline.steps.reference import publish_reference
-from kedro_pipeline.steps.result import StepProgress, StepResult, capturing, mark
+from armature.steps.result import StepProgress, StepResult, capturing, mark
 from armature.tracking import RunTracker, log_metrics_series
 
 # Initialisation du logger
@@ -782,7 +782,7 @@ def publish_download_reference(
 
     Args:
         plan: Plan of the source (its codelists).
-        table: :class:`~kedro_pipeline.io.ducklake.DuckLakeTable` of the
+        table: :class:`~armature.ducklake.DuckLakeTable` of the
             downloaded fact table; the reference schemas live in its catalog.
         params: Parameter block of the source (``DOWNLOADS.REFERENCE``).
         runtime: ``runtime`` parameters (``NOMENCLATURES``).
@@ -1125,7 +1125,7 @@ def run_download(
     Args:
         client_factory: Builds the API client (``ComtradeClient`` with its
             subscription key, ``EurostatClient``); closed by the step.
-        table: :class:`~kedro_pipeline.io.ducklake.DuckLakeTable` (lazy handle)
+        table: :class:`~armature.ducklake.DuckLakeTable` (lazy handle)
             of the downloaded fact table; its connector is handed to
             ``statflows``.
         source: ``"comtrade"`` or ``"eurostat"``.
@@ -1147,7 +1147,7 @@ def run_download(
         the failed queries under ``report_tables["errors"]``; ``outputs``
         ``report`` (``statflows`` report), ``reference`` and ``coverage``
         (their own results). ``failures`` holds the over-threshold error, raised
-        as :class:`~kedro_pipeline.io.download_report.DownloadFailureError`.
+        as :class:`~armature.steps.downloads.DownloadFailureError`.
 
     Raises:
         KeyError: If ``source`` is unknown or a parameter is missing.

@@ -7,9 +7,9 @@ from typing import Any, Callable, Dict, Mapping
 
 # Modules du package
 from kedro_pipeline.io.datasets import ConcordanceCache, DuckLakeCatalogs
-from kedro_pipeline.io.freshness import FreshnessRegistry
+from armature.freshness import FreshnessRegistry
 from kedro_pipeline.io.registry_views import DownloadRegistryView
-from kedro_pipeline.io.tracking import node_unit_runs
+from armature.tracking.publish import node_unit_runs
 from kedro_pipeline.pipelines._common import (
     finish_step,
     force_spec,
@@ -18,6 +18,7 @@ from kedro_pipeline.pipelines._common import (
     run_id,
 )
 from kedro_pipeline.reporting.figures import SECTIONS
+from kedro_pipeline.reporting.metrics import vintage_step
 from kedro_pipeline.steps._config import (
     baci_target_schemas,
     download_location,
@@ -96,7 +97,7 @@ def compute_partner_vulnerabilities(
         params=vulnerabilities, runtime=runtime, dataflow=dataflow,
         concordances_loader=partial(load_partner_concordances, baci_config=baci, client_factory=unsd_client),
         force=force_spec(runtime), run_id=run_id(),
-        runs=node_unit_runs(reporting.step_tracker),
+        runs=node_unit_runs(reporting.step_tracker, unit_step=vintage_step),
     )
     return finish_step(outcome, state, outputs={"table": result}, reporting=reporting)
 
@@ -148,6 +149,6 @@ def compute_network_vulnerabilities(
         params=vulnerabilities, runtime=runtime, dataflow=comtrade["DATAFLOW"],
         n_jobs=n_jobs_of(network, runtime), force=force_spec(runtime),
         run_id=run_id(),
-        runs=node_unit_runs(reporting.step_tracker),
+        runs=node_unit_runs(reporting.step_tracker, unit_step=vintage_step),
     )
     return finish_step(outcome, state, outputs={"table": result}, reporting=reporting)
