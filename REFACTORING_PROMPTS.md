@@ -51,6 +51,9 @@
    correctif de production passe par une branche `hotfix/*`.
 8. 🔌 : prompt lancé **depuis un service VSCode Onyxia** (accès `kubectl`, `helm`,
    PostgreSQL, S3, MLflow, Superset). Les autres se lancent en local.
+9. **Sous-agents** : à partir de R-04, chaque prompt autorise la session à déléguer à des
+   sous-agents moins coûteux (bloc « SOUS-AGENTS »). Le modèle et l'effort du tableau
+   restent ceux de la session principale.
 
 ## Vue d'ensemble
 
@@ -497,7 +500,19 @@ CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifi
   d'un document d'architecture ou de spécification : décris explicitement toute
   l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
 
-N'hésite pas à lancer des subagents, qui consomment moins de tokens que Opus 5.5 avec un effort xhigh si cela est susceptible de fournir le même résultat en étant plus économe.
+SOUS-AGENTS (économie de tokens)
+- Je t'autorise à lancer des sous-agents plus économes que la session (paramètres `model` et
+  `effort` de l'outil Agent), chaque fois que le résultat attendu est équivalent pour un coût
+  moindre, en mode plan comme à l'exécution. Un `fork` ne convient pas : il garde le modèle
+  et l'effort de la session. N'en lance pas si le faire toi-même coûte moins cher.
+- Repères : recherches, inventaires, lecture large → `explorer-sonnet` ou `Explore`
+  (`haiku` ou `sonnet`, effort `low` à `medium`) ; modifications mécaniques à spécification
+  fermée (imports, renommages, report d'un motif) et exécution de tests ou de contrôles →
+  `sonnet`, effort `low` à `medium`. La conception, les arbitrages, les invariants subtils
+  et la relecture finale restent à la session.
+- Un sous-agent démarre sans ce prompt : donne-lui les fichiers à lire et les règles qui
+  s'appliquent à sa tâche (conventions de code, aucun commit). Vérifie son travail avant de
+  t'y fier.
 
 RÈGLES DU DÉCOUPAGE
 - Gel fonctionnel : aucun changement de comportement ; le contrat externe (RARCH §2.3) est
@@ -602,6 +617,20 @@ CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifi
   d'un document d'architecture ou de spécification : décris explicitement toute
   l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
 
+SOUS-AGENTS (économie de tokens)
+- Je t'autorise à lancer des sous-agents plus économes que la session (paramètres `model` et
+  `effort` de l'outil Agent), chaque fois que le résultat attendu est équivalent pour un coût
+  moindre, en mode plan comme à l'exécution. Un `fork` ne convient pas : il garde le modèle
+  et l'effort de la session. N'en lance pas si le faire toi-même coûte moins cher.
+- Repères : recherches, inventaires, lecture large → `explorer-sonnet` ou `Explore`
+  (`haiku` ou `sonnet`, effort `low` à `medium`) ; modifications mécaniques à spécification
+  fermée (imports, renommages, report d'un motif) et exécution de tests ou de contrôles →
+  `sonnet`, effort `low` à `medium`. La conception, les arbitrages, les invariants subtils
+  et la relecture finale restent à la session.
+- Un sous-agent démarre sans ce prompt : donne-lui les fichiers à lire et les règles qui
+  s'appliquent à sa tâche (conventions de code, aucun commit). Vérifie son travail avant de
+  t'y fier.
+
 RÈGLES DU DÉCOUPAGE
 - Gel fonctionnel : aucun changement de comportement ; le contrat externe (RARCH §2.3) est
   intangible.
@@ -676,6 +705,20 @@ CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifi
 - Ne cite dans le code, les commentaires et les docstrings aucun identifiant ni paragraphe
   d'un document d'architecture ou de spécification : décris explicitement toute
   l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
+
+SOUS-AGENTS (économie de tokens)
+- Je t'autorise à lancer des sous-agents plus économes que la session (paramètres `model` et
+  `effort` de l'outil Agent), chaque fois que le résultat attendu est équivalent pour un coût
+  moindre, en mode plan comme à l'exécution. Un `fork` ne convient pas : il garde le modèle
+  et l'effort de la session. N'en lance pas si le faire toi-même coûte moins cher.
+- Repères : recherches, inventaires, lecture large → `explorer-sonnet` ou `Explore`
+  (`haiku` ou `sonnet`, effort `low` à `medium`) ; modifications mécaniques à spécification
+  fermée (imports, renommages, report d'un motif) et exécution de tests ou de contrôles →
+  `sonnet`, effort `low` à `medium`. La conception, les arbitrages, les invariants subtils
+  et la relecture finale restent à la session.
+- Un sous-agent démarre sans ce prompt : donne-lui les fichiers à lire et les règles qui
+  s'appliquent à sa tâche (conventions de code, aucun commit). Vérifie son travail avant de
+  t'y fier.
 
 RÈGLES DU DÉCOUPAGE
 - Gel fonctionnel : aucun changement de comportement ; le contrat externe (RARCH §2.3) est
@@ -827,6 +870,21 @@ CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifi
   d'un document d'architecture ou de spécification : décris explicitement toute
   l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
 
+SOUS-AGENTS (économie de tokens)
+- Je t'autorise à lancer des sous-agents plus économes que la session (paramètres `model` et
+  `effort` de l'outil Agent), chaque fois que le résultat attendu est équivalent pour un coût
+  moindre, en mode plan comme à l'exécution. Un `fork` ne convient pas : il garde le modèle
+  et l'effort de la session. N'en lance pas si le faire toi-même coûte moins cher.
+- Repères : recherches, inventaires, lecture large → `explorer-sonnet` ou `Explore`
+  (`haiku` ou `sonnet`, effort `low` à `medium`) ; modifications mécaniques à spécification
+  fermée (imports, renommages, report d'un motif) et exécution de tests ou de contrôles →
+  `sonnet`, effort `low` à `medium`. La conception, les arbitrages, les invariants subtils
+  et la relecture finale restent à la session.
+- Un sous-agent démarre sans ce prompt : donne-lui les fichiers à lire et les règles qui
+  s'appliquent à sa tâche (conventions de code, aucun commit). Vérifie son travail avant de
+  t'y fier.
+- La réécriture d'historique (`git filter-repo`) et son import restent à la session.
+
 Dépôt `armature` (clone vide de `qbolliet/armature`), dossier frère de `tradestat`.
 Sources : `../tradestat-pre-split` (arbre de travail au tag `pre-split`, à ne pas
 modifier). Modèle d'outillage de dépôt : `../statflows` (release-please, CI, mkdocs,
@@ -941,6 +999,20 @@ CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifi
   d'un document d'architecture ou de spécification : décris explicitement toute
   l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
 
+SOUS-AGENTS (économie de tokens)
+- Je t'autorise à lancer des sous-agents plus économes que la session (paramètres `model` et
+  `effort` de l'outil Agent), chaque fois que le résultat attendu est équivalent pour un coût
+  moindre, en mode plan comme à l'exécution. Un `fork` ne convient pas : il garde le modèle
+  et l'effort de la session. N'en lance pas si le faire toi-même coûte moins cher.
+- Repères : recherches, inventaires, lecture large → `explorer-sonnet` ou `Explore`
+  (`haiku` ou `sonnet`, effort `low` à `medium`) ; modifications mécaniques à spécification
+  fermée (imports, renommages, report d'un motif) et exécution de tests ou de contrôles →
+  `sonnet`, effort `low` à `medium`. La conception, les arbitrages, les invariants subtils
+  et la relecture finale restent à la session.
+- Un sous-agent démarre sans ce prompt : donne-lui les fichiers à lire et les règles qui
+  s'appliquent à sa tâche (conventions de code, aucun commit). Vérifie son travail avant de
+  t'y fier.
+
 Dépôt `armature`, branche `feat/template`. Lis `CLAUDE.md`, `docs/`, RARCH
 (`../tradestat-pre-split/REFACTORING_ARCHITECTURE.md` : RD-15, RD-16, RD-21, RS-04 à RS-07,
 RS-12 à RS-15). Pour la
@@ -1037,6 +1109,20 @@ CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifi
   d'un document d'architecture ou de spécification : décris explicitement toute
   l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
 
+SOUS-AGENTS (économie de tokens)
+- Je t'autorise à lancer des sous-agents plus économes que la session (paramètres `model` et
+  `effort` de l'outil Agent), chaque fois que le résultat attendu est équivalent pour un coût
+  moindre, en mode plan comme à l'exécution. Un `fork` ne convient pas : il garde le modèle
+  et l'effort de la session. N'en lance pas si le faire toi-même coûte moins cher.
+- Repères : recherches, inventaires, lecture large → `explorer-sonnet` ou `Explore`
+  (`haiku` ou `sonnet`, effort `low` à `medium`) ; modifications mécaniques à spécification
+  fermée (imports, renommages, report d'un motif) et exécution de tests ou de contrôles →
+  `sonnet`, effort `low` à `medium`. La conception, les arbitrages, les invariants subtils
+  et la relecture finale restent à la session.
+- Un sous-agent démarre sans ce prompt : donne-lui les fichiers à lire et les règles qui
+  s'appliquent à sa tâche (conventions de code, aucun commit). Vérifie son travail avant de
+  t'y fier.
+
 Dépôt `tradestat`, branche `refacto/tradestat-only`. Lis `CLAUDE.md`, RARCH (§2.1,
 §2.2, RD-01, RD-04, RD-05, RD-11, RD-13, RS-01, RS-11), `refactoring/split-manifest.yml`,
 `pyproject.toml`.
@@ -1125,6 +1211,21 @@ CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifi
 - Ne cite dans le code, les commentaires et les docstrings aucun identifiant ni paragraphe
   d'un document d'architecture ou de spécification : décris explicitement toute
   l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
+
+SOUS-AGENTS (économie de tokens)
+- Je t'autorise à lancer des sous-agents plus économes que la session (paramètres `model` et
+  `effort` de l'outil Agent), chaque fois que le résultat attendu est équivalent pour un coût
+  moindre, en mode plan comme à l'exécution. Un `fork` ne convient pas : il garde le modèle
+  et l'effort de la session. N'en lance pas si le faire toi-même coûte moins cher.
+- Repères : recherches, inventaires, lecture large → `explorer-sonnet` ou `Explore`
+  (`haiku` ou `sonnet`, effort `low` à `medium`) ; modifications mécaniques à spécification
+  fermée (imports, renommages, report d'un motif) et exécution de tests ou de contrôles →
+  `sonnet`, effort `low` à `medium`. La conception, les arbitrages, les invariants subtils
+  et la relecture finale restent à la session.
+- Un sous-agent démarre sans ce prompt : donne-lui les fichiers à lire et les règles qui
+  s'appliquent à sa tâche (conventions de code, aucun commit). Vérifie son travail avant de
+  t'y fier.
+- La réécriture d'historique (`git filter-repo`) et son import restent à la session.
 
 RÈGLES DU DÉCOUPAGE
 - Gel fonctionnel : le contrat externe (RARCH §2.3) est intangible ; les références
@@ -1237,6 +1338,20 @@ CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifi
   d'un document d'architecture ou de spécification : décris explicitement toute
   l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
 
+SOUS-AGENTS (économie de tokens)
+- Je t'autorise à lancer des sous-agents plus économes que la session (paramètres `model` et
+  `effort` de l'outil Agent), chaque fois que le résultat attendu est équivalent pour un coût
+  moindre, en mode plan comme à l'exécution. Un `fork` ne convient pas : il garde le modèle
+  et l'effort de la session. N'en lance pas si le faire toi-même coûte moins cher.
+- Repères : recherches, inventaires, lecture large → `explorer-sonnet` ou `Explore`
+  (`haiku` ou `sonnet`, effort `low` à `medium`) ; modifications mécaniques à spécification
+  fermée (imports, renommages, report d'un motif) et exécution de tests ou de contrôles →
+  `sonnet`, effort `low` à `medium`. La conception, les arbitrages, les invariants subtils
+  et la relecture finale restent à la session.
+- Un sous-agent démarre sans ce prompt : donne-lui les fichiers à lire et les règles qui
+  s'appliquent à sa tâche (conventions de code, aucun commit). Vérifie son travail avant de
+  t'y fier.
+
 Dépôt `trade-analysis`. Lis `CLAUDE.md`, RARCH (RD-08, RD-12, RD-16, RS-06, RS-13, RS-15, RR-10 dans
 `../tradestat/REFACTORING_ARCHITECTURE.md`), ARCH (`PIPELINE_ARCHITECTURE.md` : PD-15,
 PD-17, PS-22, PS-23, PS-25), la page de `../armature/docs` sur l'appel des workflows
@@ -1330,6 +1445,20 @@ CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifi
   l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
 - Dépôt sans code Python : commentaires des fichiers YAML en français, à formulation
   nominale ; README et runbooks en français.
+
+SOUS-AGENTS (économie de tokens)
+- Je t'autorise à lancer des sous-agents plus économes que la session (paramètres `model` et
+  `effort` de l'outil Agent), chaque fois que le résultat attendu est équivalent pour un coût
+  moindre, en mode plan comme à l'exécution. Un `fork` ne convient pas : il garde le modèle
+  et l'effort de la session. N'en lance pas si le faire toi-même coûte moins cher.
+- Repères : recherches, inventaires, lecture large → `explorer-sonnet` ou `Explore`
+  (`haiku` ou `sonnet`, effort `low` à `medium`) ; modifications mécaniques à spécification
+  fermée (imports, renommages, report d'un motif) et exécution de tests ou de contrôles →
+  `sonnet`, effort `low` à `medium`. La conception, les arbitrages, les invariants subtils
+  et la relecture finale restent à la session.
+- Un sous-agent démarre sans ce prompt : donne-lui les fichiers à lire et les règles qui
+  s'appliquent à sa tâche (conventions de code, aucun commit). Vérifie son travail avant de
+  t'y fier.
 
 Dépôt `platform` (clone vide de `qbolliet/platform`). Lis RARCH
 (`../tradestat/REFACTORING_ARCHITECTURE.md` : §2, RC-09, RD-15 à RD-21, RS-10, RS-13,
@@ -1433,6 +1562,24 @@ CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifi
 - Ne cite dans le code, les commentaires et les docstrings aucun identifiant ni paragraphe
   d'un document d'architecture ou de spécification : décris explicitement toute
   l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
+
+SOUS-AGENTS (économie de tokens)
+- Je t'autorise à lancer des sous-agents plus économes que la session (paramètres `model` et
+  `effort` de l'outil Agent), chaque fois que le résultat attendu est équivalent pour un coût
+  moindre, en mode plan comme à l'exécution. Un `fork` ne convient pas : il garde le modèle
+  et l'effort de la session. N'en lance pas si le faire toi-même coûte moins cher.
+- Repères : recherches, inventaires, lecture large → `explorer-sonnet` ou `Explore`
+  (`haiku` ou `sonnet`, effort `low` à `medium`) ; modifications mécaniques à spécification
+  fermée (imports, renommages, report d'un motif) et exécution de tests ou de contrôles →
+  `sonnet`, effort `low` à `medium`. La conception, les arbitrages, les invariants subtils
+  et la relecture finale restent à la session.
+- Un sous-agent démarre sans ce prompt : donne-lui les fichiers à lire et les règles qui
+  s'appliquent à sa tâche (conventions de code, aucun commit). Vérifie son travail avant de
+  t'y fier.
+- Sur le cluster et les données, les sous-agents restent en LECTURE SEULE sur les fichiers
+  des dépôts : aucune commande `kubectl`, `helm`, `argocd`, SQL ou S3 qui modifie quoi que ce
+  soit, et aucun accès à un secret. Les opérations soumises à ma confirmation sont exécutées
+  par la session elle-même.
 
 Dépôt `trade-analysis` (modifications possibles aussi dans `../platform`), depuis un
 service VSCode Onyxia (accès `kubectl`, `helm`, `argocd` si installé, PostgreSQL, S3,
@@ -1576,6 +1723,24 @@ CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifi
 - Ne cite dans le code, les commentaires et les docstrings aucun identifiant ni paragraphe
   d'un document d'architecture ou de spécification : décris explicitement toute
   l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
+
+SOUS-AGENTS (économie de tokens)
+- Je t'autorise à lancer des sous-agents plus économes que la session (paramètres `model` et
+  `effort` de l'outil Agent), chaque fois que le résultat attendu est équivalent pour un coût
+  moindre, en mode plan comme à l'exécution. Un `fork` ne convient pas : il garde le modèle
+  et l'effort de la session. N'en lance pas si le faire toi-même coûte moins cher.
+- Repères : recherches, inventaires, lecture large → `explorer-sonnet` ou `Explore`
+  (`haiku` ou `sonnet`, effort `low` à `medium`) ; modifications mécaniques à spécification
+  fermée (imports, renommages, report d'un motif) et exécution de tests ou de contrôles →
+  `sonnet`, effort `low` à `medium`. La conception, les arbitrages, les invariants subtils
+  et la relecture finale restent à la session.
+- Un sous-agent démarre sans ce prompt : donne-lui les fichiers à lire et les règles qui
+  s'appliquent à sa tâche (conventions de code, aucun commit). Vérifie son travail avant de
+  t'y fier.
+- Sur le cluster et les données, les sous-agents restent en LECTURE SEULE sur les fichiers
+  des dépôts : aucune commande `kubectl`, `helm`, `argocd`, SQL ou S3 qui modifie quoi que ce
+  soit, et aucun accès à un secret. Les opérations soumises à ma confirmation sont exécutées
+  par la session elle-même.
 
 Dépôt `trade-analysis`. Lis `CLAUDE.md`, puis dans `PIPELINE_ARCHITECTURE.md`
 (ARCH) : PD-24 (en entier), PQ-20, PR-22, PR-01, PD-16, PD-19, PS-04.4, PS-30.5, §5, §12.
@@ -1728,6 +1893,24 @@ CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifi
 - Dépôt sans code Python : commentaires des fichiers YAML en français, à formulation
   nominale.
 
+SOUS-AGENTS (économie de tokens)
+- Je t'autorise à lancer des sous-agents plus économes que la session (paramètres `model` et
+  `effort` de l'outil Agent), chaque fois que le résultat attendu est équivalent pour un coût
+  moindre, en mode plan comme à l'exécution. Un `fork` ne convient pas : il garde le modèle
+  et l'effort de la session. N'en lance pas si le faire toi-même coûte moins cher.
+- Repères : recherches, inventaires, lecture large → `explorer-sonnet` ou `Explore`
+  (`haiku` ou `sonnet`, effort `low` à `medium`) ; modifications mécaniques à spécification
+  fermée (imports, renommages, report d'un motif) et exécution de tests ou de contrôles →
+  `sonnet`, effort `low` à `medium`. La conception, les arbitrages, les invariants subtils
+  et la relecture finale restent à la session.
+- Un sous-agent démarre sans ce prompt : donne-lui les fichiers à lire et les règles qui
+  s'appliquent à sa tâche (conventions de code, aucun commit). Vérifie son travail avant de
+  t'y fier.
+- Sur le cluster et les données, les sous-agents restent en LECTURE SEULE sur les fichiers
+  des dépôts : aucune commande `kubectl`, `helm`, `argocd`, SQL ou S3 qui modifie quoi que ce
+  soit, et aucun accès à un secret. Les opérations soumises à ma confirmation sont exécutées
+  par la session elle-même.
+
 Dépôt `platform`, depuis un service VSCode Onyxia. Lis `CLAUDE.md`, `README.md`, RARCH
 (`../tradestat/REFACTORING_ARCHITECTURE.md` : RC-09, RD-16 à RD-19, RS-13, RS-14, RR-16,
 RR-18, RR-19, RQ-17, RQ-18 et les constats de M-00b), ARCH
@@ -1839,6 +2022,20 @@ CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifi
   d'un document d'architecture ou de spécification : décris explicitement toute
   l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
 
+SOUS-AGENTS (économie de tokens)
+- Je t'autorise à lancer des sous-agents plus économes que la session (paramètres `model` et
+  `effort` de l'outil Agent), chaque fois que le résultat attendu est équivalent pour un coût
+  moindre, en mode plan comme à l'exécution. Un `fork` ne convient pas : il garde le modèle
+  et l'effort de la session. N'en lance pas si le faire toi-même coûte moins cher.
+- Repères : recherches, inventaires, lecture large → `explorer-sonnet` ou `Explore`
+  (`haiku` ou `sonnet`, effort `low` à `medium`) ; modifications mécaniques à spécification
+  fermée (imports, renommages, report d'un motif) et exécution de tests ou de contrôles →
+  `sonnet`, effort `low` à `medium`. La conception, les arbitrages, les invariants subtils
+  et la relecture finale restent à la session.
+- Un sous-agent démarre sans ce prompt : donne-lui les fichiers à lire et les règles qui
+  s'appliquent à sa tâche (conventions de code, aucun commit). Vérifie son travail avant de
+  t'y fier.
+
 Dépôt principal `trade-analysis` ; dépôts frères modifiés : `../tradestat`,
 `../armature` et `../platform`. Lis les `CLAUDE.md` et `README.md` des quatre dépôts,
 `PIPELINE_ARCHITECTURE.md` (ARCH, survol ; PD-02, PD-24), `PIPELINE_PROMPTS.md` (tableau de
@@ -1947,6 +2144,20 @@ CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifi
 - Ne cite dans le code, les commentaires et les docstrings aucun identifiant ni paragraphe
   d'un document d'architecture ou de spécification : décris explicitement toute
   l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
+
+SOUS-AGENTS (économie de tokens)
+- Je t'autorise à lancer des sous-agents plus économes que la session (paramètres `model` et
+  `effort` de l'outil Agent), chaque fois que le résultat attendu est équivalent pour un coût
+  moindre, en mode plan comme à l'exécution. Un `fork` ne convient pas : il garde le modèle
+  et l'effort de la session. N'en lance pas si le faire toi-même coûte moins cher.
+- Repères : recherches, inventaires, lecture large → `explorer-sonnet` ou `Explore`
+  (`haiku` ou `sonnet`, effort `low` à `medium`) ; modifications mécaniques à spécification
+  fermée (imports, renommages, report d'un motif) et exécution de tests ou de contrôles →
+  `sonnet`, effort `low` à `medium`. La conception, les arbitrages, les invariants subtils
+  et la relecture finale restent à la session.
+- Un sous-agent démarre sans ce prompt : donne-lui les fichiers à lire et les règles qui
+  s'appliquent à sa tâche (conventions de code, aucun commit). Vérifie son travail avant de
+  t'y fier.
 
 Dépôt `gdp-forecast` (clone vide). Lis `../armature/README.md`, `../armature/docs/` (création
 de projet, exemple « prévision du PIB et des finances publiques »),
