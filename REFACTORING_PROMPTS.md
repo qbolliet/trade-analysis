@@ -497,6 +497,8 @@ CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifi
   d'un document d'architecture ou de spécification : décris explicitement toute
   l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
 
+N'hésite pas à lancer des subagents, qui consomment moins de tokens que Opus 5.5 avec un effort xhigh si cela est susceptible de fournir le même résultat en étant plus économe.
+
 RÈGLES DU DÉCOUPAGE
 - Gel fonctionnel : aucun changement de comportement ; le contrat externe (RARCH §2.3) est
   intangible.
