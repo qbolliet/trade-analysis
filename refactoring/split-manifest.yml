@@ -152,6 +152,20 @@ files:
   destination: armature
   target: armature/__init__.py
   prompt: null
+- path: armature/deploy/__init__.py
+  destination: armature
+  target: armature/deploy/__init__.py
+  prompt: null
+- path: armature/deploy/config.py
+  destination: armature
+  target: armature/deploy/config.py
+  prompt: null
+  note: 'Réglages du rendu lus dans argo.yml : points d''entrée génériques (tag et cron libres), chart cible.'
+- path: armature/deploy/render.py
+  destination: armature
+  target: armature/deploy/render.py
+  prompt: null
+  note: 'Données du DAG pour le chart : dossier de sortie, nom du chart et commande d''en-tête paramétrés par le projet.'
 - path: armature/ducklake/__init__.py
   destination: armature
   target: armature/ducklake/__init__.py
@@ -197,6 +211,74 @@ files:
   destination: armature
   target: armature/freshness/registry.py
   prompt: null
+- path: armature/kedro/__init__.py
+  destination: armature
+  target: armature/kedro/__init__.py
+  prompt: null
+- path: armature/kedro/cli.py
+  destination: armature
+  target: armature/kedro/cli.py
+  prompt: null
+  note: Commande run des pods et fabrique make_cli du groupe d'administration (config-check, render-argo, docs-config, methodology,
+    invalidate-freshness).
+- path: armature/kedro/config.py
+  destination: armature
+  target: armature/kedro/config.py
+  prompt: null
+  note: Résolution du projet (paquet, réglages, dossier de configuration), environnement, résolveurs et chargement des sections
+    hors session.
+- path: armature/kedro/config_check.py
+  destination: armature
+  target: armature/kedro/config_check.py
+  prompt: null
+  note: Comparaison du catalogue aux attentes déclarées par le projet (catalog_mismatches, ExpectedRegistry, ExpectedServing,
+    designated).
+- path: armature/kedro/datasets.py
+  destination: armature
+  target: armature/kedro/datasets.py
+  prompt: null
+- path: armature/kedro/docs_config.py
+  destination: armature
+  target: armature/kedro/docs_config.py
+  prompt: null
+- path: armature/kedro/hooks.py
+  destination: armature
+  target: armature/kedro/hooks.py
+  prompt: null
+  note: RunHooks paramétré par les filtres de périmètre du projet.
+- path: armature/kedro/invalidation.py
+  destination: armature
+  target: armature/kedro/invalidation.py
+  prompt: null
+  note: Déclarations et mécanisme de la commande invalidate-freshness (étapes invalidables, filtres, qualificatifs).
+- path: armature/kedro/mlflow_datasets.py
+  destination: armature
+  target: armature/kedro/mlflow_datasets.py
+  prompt: null
+  note: Pas MLflow d'une unité déclaré dans le catalogue (unit_step), résolu par chemin d'objet.
+- path: armature/kedro/mlflow_hook.py
+  destination: armature
+  target: armature/kedro/mlflow_hook.py
+  prompt: null
+- path: armature/kedro/nodes.py
+  destination: armature
+  target: armature/kedro/nodes.py
+  prompt: null
+  note: Plomberie des nœuds ; aucune notion de fréquence (tags et crons déclarés par le projet).
+- path: armature/kedro/pipelines/__init__.py
+  destination: armature
+  target: armature/kedro/pipelines/__init__.py
+  prompt: null
+- path: armature/kedro/pipelines/maintenance.py
+  destination: armature
+  target: armature/kedro/pipelines/maintenance.py
+  prompt: null
+  note: 'Fabrique du pipeline de maintenance : sections du rapport, tags et type de machine passés par le projet.'
+- path: armature/kedro/settings.py
+  destination: armature
+  target: armature/kedro/settings.py
+  prompt: null
+  note: Fabrique project_settings des réglages Kedro (résolveurs, motifs, hooks dans l'ordre, plugin kedro-mlflow désactivé).
 - path: armature/methodology.py
   destination: armature
   target: armature/methodology.py
@@ -708,111 +790,42 @@ files:
   prompt: R-10
   note: Point d'entrée des pods ; module de la commande renommé (trade_analysis) à la création du dépôt.
 - path: kedro_pipeline/cli.py
-  destination: split
-  target: null
-  prompt: R-04
-  note: 'Commande run des pods et groupe de commandes d''administration (config-check, render-argo, docs-config)
-    : armature/kedro/cli.py (fabrique make_cli). Le groupe `trade` et ses liaisons au projet : projet (trade_analysis/cli.py).'
-  parts:
-  - destination: project
-    target: trade_analysis/cli.py
-    symbols:
-    - trade
-  - destination: armature
-    target: armature/kedro/cli.py
-    rest: true
+  destination: project
+  target: trade_analysis/cli.py
+  prompt: R-10
+  note: Liaison du projet à la fabrique make_cli d'armature (espace de noms trade, attentes du catalogue, contrôle du cron
+    hebdomadaire, verrou, invalidation) ; importe la commande run cherchée par Kedro pour python -m.
 - path: kedro_pipeline/config.py
-  destination: split
-  target: null
-  prompt: R-04
-  note: 'Chargement de la configuration, résolveurs (environnement, racine de test, variables de suivi), nom d''expérience
-    et cibles actives : armature/kedro/config.py. Millésimes de nomenclature et macros SQL de classification : projet
-    (trade_analysis/config.py).'
-  parts:
-  - destination: project
-    target: trade_analysis/config.py
-    symbols:
-    - _sorted_vintages
-    - classification_of
-    - first_historical_year
-    - historical_vintages
-    - hs_vintage_of
-    - nomenclature_macros_sql
-    - product_code
-    - requested_vintages
-    - vintage_in_force
-  - destination: armature
-    target: armature/kedro/config.py
-    rest: true
+  destination: project
+  target: trade_analysis/config.py
+  prompt: R-10
+  note: 'Millésimes de nomenclature, macros SQL de classification et aides de configuration du projet (nom d''expérience de
+    la section experiments, cibles BACI actives, lecture d''un fichier) ; chargement générique : armature/kedro/config.py.'
 - path: kedro_pipeline/config_check.py
-  destination: split
-  target: null
-  prompt: R-04
-  note: 'Mécanisme de comparaison du catalogue aux attentes (catalog_mismatches, _designated) : armature. Attentes
-    propres au projet (expected_datasets et ses types) : projet.'
-  parts:
-  - destination: project
-    target: trade_analysis/config_check.py
-    symbols:
-    - ExpectedRegistry
-    - ExpectedServing
-    - _location
-    - expected_datasets
-  - destination: armature
-    target: armature/kedro/config_check.py
-    rest: true
-- path: kedro_pipeline/deploy/__init__.py
-  destination: armature
-  target: armature/deploy/__init__.py
-  prompt: R-04
-- path: kedro_pipeline/deploy/config.py
-  destination: armature
-  target: armature/deploy/config.py
-  prompt: R-04
-- path: kedro_pipeline/deploy/render.py
-  destination: armature
-  target: armature/deploy/render.py
-  prompt: R-04
-  note: Fichier de sortie et labels paramétrés.
-- path: kedro_pipeline/docs_config.py
-  destination: armature
-  target: armature/kedro/docs_config.py
-  prompt: R-04
+  destination: project
+  target: trade_analysis/config_check.py
+  prompt: R-10
+  note: Attentes du catalogue propres au commerce (expected_datasets) et contrôle du cron hebdomadaire (runtime.WEEKLY_DAY).
 - path: kedro_pipeline/freshness_scope.py
   destination: project
   target: trade_analysis/freshness_scope.py
   prompt: R-10
   note: Filtres de périmètre du forçage propres au commerce (reporters, produits, périodes, millésimes), injectés dans ForceSpec.
-- path: kedro_pipeline/hooks.py
-  destination: armature
-  target: armature/kedro/hooks.py
-  prompt: R-04
-  note: RunHooks paramétrable ; TradeRunHooks disparaît (paramètres du projet passés par ses réglages).
+- path: kedro_pipeline/invalidation.py
+  destination: project
+  target: trade_analysis/invalidation.py
+  prompt: R-10
+  note: Déclarations d'invalidation du commerce (étapes, noms d'empreintes, sens de flux).
 - path: kedro_pipeline/io/__init__.py
   destination: project
   target: trade_analysis/io/__init__.py
   prompt: R-10
   note: Docstring du paquet des datasets et vues de registres ; plus aucun réexport.
 - path: kedro_pipeline/io/datasets.py
-  destination: split
-  target: null
-  prompt: R-04
-  note: 'Datasets Kedro génériques (tables DuckLake, registre de fraîcheur, catalogue de service, catalogues et
-    fabriques de clients) : armature/kedro/datasets.py. Le cache des tables de correspondance UNSD (ConcordanceCache,
-    ConcordanceCacheDataset) est une notion du commerce : projet.'
-  parts:
-  - destination: project
-    target: trade_analysis/io/datasets.py
-    symbols:
-    - ConcordanceCache
-    - ConcordanceCacheDataset
-  - destination: armature
-    target: armature/kedro/datasets.py
-    rest: true
-- path: kedro_pipeline/io/mlflow_datasets.py
-  destination: armature
-  target: armature/kedro/mlflow_datasets.py
-  prompt: R-04
+  destination: project
+  target: trade_analysis/io/datasets.py
+  prompt: R-10
+  note: Cache des tables de correspondance UNSD (ConcordanceCache, ConcordanceCacheDataset), notion du commerce.
 - path: kedro_pipeline/io/registry_views.py
   destination: project
   target: trade_analysis/io/registry_views.py
@@ -826,18 +839,13 @@ files:
 - path: kedro_pipeline/methodology.py
   destination: project
   target: trade_analysis/methodology.py
-  prompt: R-04
-  note: 'Liaison du projet au verrou d''armature (chemin du lock, déclarations, revised, commande
-    `python -m kedro_pipeline.methodology lock`) ; la commande devient `kedro <ns> methodology lock` en R-04.'
+  prompt: R-10
+  note: Liaison du projet au verrou d'armature (chemin du lock, déclarations, revised, commande `kedro trade methodology`).
 - path: kedro_pipeline/methodology_sources.py
   destination: project
   target: trade_analysis/methodology_sources.py
   prompt: R-10
   note: Déclarations des sources du verrou de méthodologie, par nom de module tradestat.
-- path: kedro_pipeline/mlflow_hook.py
-  destination: armature
-  target: armature/kedro/mlflow_hook.py
-  prompt: R-04
 - path: kedro_pipeline/pipeline_registry.py
   destination: project
   target: trade_analysis/pipeline_registry.py
@@ -846,11 +854,6 @@ files:
   destination: project
   target: trade_analysis/pipelines/__init__.py
   prompt: R-10
-- path: kedro_pipeline/pipelines/_common.py
-  destination: armature
-  target: armature/kedro/nodes.py
-  prompt: R-04
-  note: Cadences paramétrées.
 - path: kedro_pipeline/pipelines/baci/__init__.py
   destination: project
   target: trade_analysis/pipelines/baci/__init__.py
@@ -875,19 +878,6 @@ files:
   destination: project
   target: trade_analysis/pipelines/downloads/pipeline.py
   prompt: R-10
-- path: kedro_pipeline/pipelines/maintenance/__init__.py
-  destination: armature
-  target: armature/kedro/pipelines/maintenance.py
-  prompt: R-04
-  note: Fabrique du pipeline de maintenance.
-- path: kedro_pipeline/pipelines/maintenance/nodes.py
-  destination: armature
-  target: armature/kedro/pipelines/maintenance.py
-  prompt: R-04
-- path: kedro_pipeline/pipelines/maintenance/pipeline.py
-  destination: armature
-  target: armature/kedro/pipelines/maintenance.py
-  prompt: R-04
 - path: kedro_pipeline/pipelines/serving/__init__.py
   destination: project
   target: trade_analysis/pipelines/serving/__init__.py
@@ -912,6 +902,11 @@ files:
   destination: project
   target: trade_analysis/pipelines/synthesis/pipeline.py
   prompt: R-10
+- path: kedro_pipeline/pipelines/tags.py
+  destination: project
+  target: trade_analysis/pipelines/tags.py
+  prompt: R-10
+  note: Tags des nœuds du commerce (expériences, mutex, cadences) et types de machine.
 - path: kedro_pipeline/pipelines/vulnerabilities/__init__.py
   destination: project
   target: trade_analysis/pipelines/vulnerabilities/__init__.py
@@ -942,7 +937,8 @@ files:
   destination: project
   target: trade_analysis/settings.py
   prompt: R-10
-  note: Réglages du projet, construits par armature.kedro.project_settings à partir de R-04.
+  note: Réglages du projet construits par armature.kedro.settings.project_settings (espace de noms trade, TRADE_TEST_ROOT,
+    filtres de périmètre, motif experiments).
 - path: kedro_pipeline/steps/__init__.py
   destination: project
   target: trade_analysis/steps/__init__.py
@@ -1199,7 +1195,7 @@ files:
   destination: not-migrated
   target: null
   prompt: R-10
-  note: Devient la commande d'administration invalidate-freshness d'armature (R-04) ; le script n'est pas migré.
+  note: Enveloppe historique de la commande `kedro trade invalidate-freshness` ; le script n'est pas migré.
 - path: scripts/process_baci_hs.py
   destination: not-migrated
   target: null
@@ -1356,6 +1352,22 @@ files:
   target: tests/conftest.py
   prompt: R-07
   note: Fixtures génériques autonomes (S3 simulé, DuckLake fichier, MLflow temporaire, entrepôt fictif du catalogue de service).
+- path: tests/armature/deploy/golden/toy/dag-toy.yaml
+  destination: armature
+  target: tests/deploy/golden/toy/dag-toy.yaml
+  prompt: R-07
+- path: tests/armature/deploy/test_render_toy.py
+  destination: armature
+  target: tests/deploy/test_render_toy.py
+  prompt: R-07
+- path: tests/armature/deploy/test_run_command.py
+  destination: armature
+  target: tests/deploy/test_run_command.py
+  prompt: R-07
+- path: tests/armature/deploy/toy_dag.py
+  destination: armature
+  target: tests/deploy/toy_dag.py
+  prompt: R-07
 - path: tests/armature/test_download_report.py
   destination: armature
   target: tests/test_download_report.py
@@ -1380,9 +1392,29 @@ files:
   destination: armature
   target: tests/test_freshness.py
   prompt: R-07
+- path: tests/armature/test_invalidation.py
+  destination: armature
+  target: tests/test_invalidation.py
+  prompt: R-07
+- path: tests/armature/test_kedro_datasets.py
+  destination: armature
+  target: tests/test_kedro_datasets.py
+  prompt: R-07
+- path: tests/armature/test_kedro_docs_config.py
+  destination: armature
+  target: tests/test_kedro_docs_config.py
+  prompt: R-07
+- path: tests/armature/test_kedro_nodes.py
+  destination: armature
+  target: tests/test_kedro_nodes.py
+  prompt: R-07
 - path: tests/armature/test_maintenance_step.py
   destination: armature
   target: tests/test_maintenance_step.py
+  prompt: R-07
+- path: tests/armature/test_mlflow_datasets.py
+  destination: armature
+  target: tests/test_mlflow_datasets.py
   prompt: R-07
 - path: tests/armature/test_node_report.py
   destination: armature
@@ -1502,13 +1534,10 @@ files:
     - synthetic_world
     prompt: R-10
 - path: tests/deploy/__init__.py
-  destination: armature
+  destination: project
   target: tests/deploy/__init__.py
-  prompt: R-04
-- path: tests/deploy/golden/toy/dag-toy.yaml
-  destination: armature
-  target: tests/deploy/golden/toy/dag-toy.yaml
-  prompt: R-04
+  prompt: R-10
+  note: Paquet des tests de rendu du projet ; les tests génériques du rendu sont dans tests/armature/deploy/.
 - path: tests/deploy/test_manifest_schema.py
   destination: armature
   target: tests/deploy/test_manifest_schema.py
@@ -1518,18 +1547,6 @@ files:
   destination: project
   target: tests/deploy/test_render_real.py
   prompt: R-10
-- path: tests/deploy/test_render_toy.py
-  destination: armature
-  target: tests/deploy/test_render_toy.py
-  prompt: R-04
-- path: tests/deploy/test_run_command.py
-  destination: armature
-  target: tests/deploy/test_run_command.py
-  prompt: R-04
-- path: tests/deploy/toy.py
-  destination: armature
-  target: tests/deploy/toy.py
-  prompt: R-04
 - path: tests/golden/split/allowed_changes.yml
   destination: project
   target: tests/golden/split/allowed_changes.yml
@@ -1675,9 +1692,11 @@ files:
     target: tests/pipeline/test_maintenance_slow.py
     rest: true
 - path: tests/pipeline/test_node_plumbing.py
-  destination: armature
+  destination: project
   target: tests/pipeline/test_node_plumbing.py
-  prompt: R-04
+  prompt: R-10
+  note: 'Plomberie propre au commerce (cache des tables de passage, alias de fournisseurs, déclarations de maintenance) ;
+    mécanique commune : tests/armature/test_kedro_nodes.py.'
 - path: tests/pipeline/test_node_reporting.py
   destination: split
   target: null
@@ -1762,10 +1781,10 @@ files:
   prompt: R-10
   note: Les tests du périmètre demo disparaissent en K-18.
 - path: tests/test_docs_config.py
-  destination: armature
+  destination: project
   target: tests/test_docs_config.py
-  prompt: R-07
-  note: Tous ses tests visent le même dépôt.
+  prompt: R-10
+  note: 'Commande kedro trade docs-config sur la configuration du dépôt ; mécanique de la page : tests/armature/test_kedro_docs_config.py.'
 - path: tests/test_download_helpers.py
   destination: armature
   target: tests/test_download_helpers.py
@@ -1790,19 +1809,15 @@ files:
   target: tests/test_freshness_steps.py
   prompt: R-10
 - path: tests/test_invalidate_freshness.py
-  destination: armature
+  destination: project
   target: tests/test_invalidate_freshness.py
-  prompt: R-04
-  note: Réécrit sur la commande invalidate-freshness d'armature (R-04).
+  prompt: R-10
+  note: 'Déclarations d''invalidation du commerce et enveloppe historique ; mécanisme : tests/armature/test_invalidation.py.'
 - path: tests/test_kedro_config.py
   destination: project
   target: tests/test_kedro_config.py
   prompt: R-10
   note: Tous ses tests visent le même dépôt.
-- path: tests/test_kedro_datasets.py
-  destination: armature
-  target: tests/test_kedro_datasets.py
-  prompt: R-04
 - path: tests/test_kedro_parameters.py
   destination: split
   target: null
@@ -2030,12 +2045,6 @@ files:
   target: tests/tracking/golden/ps31_example.md
   prompt: R-02
   note: Référence du rendu Markdown du rapport.
-- path: tests/tracking/test_active_run_tracking.py
-  destination: armature
-  target: tests/tracking/test_active_run_tracking.py
-  prompt: R-04
-  note: Datasets de suivi des nœuds et hook kedro-mlflow gardé ; le tracker du run actif et la clôture des runs
-    orphelins sont testés dans tests/armature/test_run_tracking.py.
 - path: tests/tracking/test_base_tracking.py
   destination: split
   target: null

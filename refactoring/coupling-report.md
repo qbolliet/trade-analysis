@@ -9,7 +9,7 @@ projet, à `tradestat` ou non migré ; un fichier destiné à `tradestat` n'impo
 destiné ailleurs qu'à `tradestat`. Chaque couplage est attribué à la première étape, à
 partir de R-02, qui déplace ou scinde le fichier importateur ou le fichier importé.
 
-Total : 27 couplage(s) à supprimer, 157 couplage(s) informatif(s).
+Total : 8 couplage(s) à supprimer, 159 couplage(s) informatif(s).
 
 ## R-02 — frontière de la méthodologie (suivi d'exécution, verrou méthodologique)
 
@@ -21,50 +21,28 @@ Total : 27 couplage(s) à supprimer, 157 couplage(s) informatif(s).
 
 ## R-04 — socle 2/3 (intégration Kedro, MLflow, Argo, commandes d'administration)
 
-22 couplage(s).
-
-| Fichier:ligne | Import | Cible | Règle |
-|---|---|---|---|
-| `kedro_pipeline/cli.py:115` (armature) | `kedro_pipeline.config_check:expected_datasets` | `kedro_pipeline/config_check.py` (project) | armature must not import project code |
-| `kedro_pipeline/config.py:427` (armature) | `kedro_pipeline.settings:CONFIG_LOADER_ARGS` | `kedro_pipeline/settings.py` (project) | armature must not import project code |
-| `kedro_pipeline/config.py:444` (armature) | `kedro_pipeline.settings:CONF_SOURCE` | `kedro_pipeline/settings.py` (project) | armature must not import project code |
-| `kedro_pipeline/config.py:456` (armature) | `kedro_pipeline.settings:CONFIG_LOADER_ARGS` | `kedro_pipeline/settings.py` (project) | armature must not import project code |
-| `kedro_pipeline/config_check.py:173` (armature) | `kedro_pipeline.io.datasets:ConcordanceCacheDataset` | `kedro_pipeline/io/datasets.py` (project) | armature must not import project code |
-| `kedro_pipeline/deploy/render.py:596` (armature) | `kedro_pipeline.pipeline_registry:register_pipelines` | `kedro_pipeline/pipeline_registry.py` (project) | armature must not import project code |
-| `kedro_pipeline/hooks.py:289` (armature) | `kedro_pipeline.freshness_scope:FORCE_SCOPE_FILTERS` | `kedro_pipeline/freshness_scope.py` (project) | armature must not import project code |
-| `kedro_pipeline/io/mlflow_datasets.py:34` (armature) | `kedro_pipeline.reporting.metrics:vintage_step` | `kedro_pipeline/reporting/metrics.py` (project) | armature must not import project code |
-| `kedro_pipeline/pipelines/_common.py:41` (armature) | `kedro_pipeline.freshness_scope:FORCE_SCOPE_FILTERS` | `kedro_pipeline/freshness_scope.py` (project) | armature must not import project code |
-| `kedro_pipeline/pipelines/maintenance/nodes.py:18` (armature) | `kedro_pipeline.reporting.figures:SECTIONS` | `kedro_pipeline/reporting/figures.py` (project) | armature must not import project code |
-| `kedro_pipeline/steps/serving.py:41` (armature) | `kedro_pipeline.config:nomenclature_macros_sql` | `kedro_pipeline/config.py` (project) | armature must not import project code |
-| `tests/deploy/test_run_command.py:18` (armature) | `kedro_pipeline:cli` | `kedro_pipeline/cli.py` (project) | armature must not import project code |
-| `tests/pipeline/test_node_plumbing.py:15` (armature) | `kedro_pipeline.io.datasets:ConcordanceCache` | `kedro_pipeline/io/datasets.py` (project) | armature must not import project code |
-| `tests/pipeline/test_node_plumbing.py:15` (armature) | `kedro_pipeline.io.datasets:ConcordanceCacheDataset` | `kedro_pipeline/io/datasets.py` (project) | armature must not import project code |
-| `tests/test_invalidate_freshness.py:23` (armature) | `scripts.invalidate_freshness:STEPS` | `scripts/invalidate_freshness.py` (not-migrated) | armature must not import not-migrated code |
-| `tests/test_invalidate_freshness.py:23` (armature) | `scripts.invalidate_freshness:build_registry` | `scripts/invalidate_freshness.py` (not-migrated) | armature must not import not-migrated code |
-| `tests/test_invalidate_freshness.py:23` (armature) | `scripts.invalidate_freshness:build_scope` | `scripts/invalidate_freshness.py` (not-migrated) | armature must not import not-migrated code |
-| `tests/test_invalidate_freshness.py:23` (armature) | `scripts.invalidate_freshness:main` | `scripts/invalidate_freshness.py` (not-migrated) | armature must not import not-migrated code |
-| `tests/test_invalidate_freshness.py:23` (armature) | `scripts.invalidate_freshness:resolve_names` | `scripts/invalidate_freshness.py` (not-migrated) | armature must not import not-migrated code |
-| `tests/test_invalidate_freshness.py:23` (armature) | `scripts.invalidate_freshness:step_names` | `scripts/invalidate_freshness.py` (not-migrated) | armature must not import not-migrated code |
-| `tests/test_invalidate_freshness.py:128` (armature) | `scripts.compute_synthetic_scores:context_registry` | `scripts/compute_synthetic_scores.py` (not-migrated) | armature must not import not-migrated code |
-| `tests/test_invalidate_freshness.py:138` (armature) | `scripts.invalidate_freshness:configured_methods` | `scripts/invalidate_freshness.py` (not-migrated) | armature must not import not-migrated code |
+0 couplage(s).
 
 ## R-05 — socle 3/3 (étapes génériques de téléchargement et de publication)
 
-4 couplage(s).
+5 couplage(s).
 
 | Fichier:ligne | Import | Cible | Règle |
 |---|---|---|---|
 | `kedro_pipeline/steps/downloads.py:57` (armature) | `kedro_pipeline.io.registry_views:DownloadRegistryView` | `kedro_pipeline/io/registry_views.py` (project) | armature must not import project code |
 | `kedro_pipeline/steps/downloads.py:58` (armature) | `kedro_pipeline.steps.coverage:audit_coverage` | `kedro_pipeline/steps/coverage.py` (project) | armature must not import project code |
 | `kedro_pipeline/steps/downloads.py:59` (armature) | `kedro_pipeline.steps.reference:publish_reference` | `kedro_pipeline/steps/reference.py` (project) | armature must not import project code |
+| `kedro_pipeline/steps/serving.py:41` (armature) | `kedro_pipeline.config:nomenclature_macros_sql` | `kedro_pipeline/config.py` (project) | armature must not import project code |
 | `kedro_pipeline/steps/serving.py:44` (armature) | `kedro_pipeline.steps.reference:REFERENCE_COLUMNS` | `kedro_pipeline/steps/reference.py` (project) | armature must not import project code |
 
 ## Autres (création des dépôts, nettoyage final)
 
-1 couplage(s).
+3 couplage(s).
 
 | Fichier:ligne | Import | Cible | Règle |
 |---|---|---|---|
+| `tests/test_kedro_parameters.py:16` (armature) | `kedro_pipeline.config:active_targets` | `kedro_pipeline/config.py` (project) | armature must not import project code |
+| `tests/test_kedro_parameters.py:16` (armature) | `kedro_pipeline.config:experiment_name` | `kedro_pipeline/config.py` (project) | armature must not import project code |
 | `tests/vulnerabilities/test_partner_vintages.py:29` (tradestat) | `scripts.compute_trade_vulnerabilities:nomenclature_config` | `scripts/compute_trade_vulnerabilities.py` (not-migrated) | tradestat must not import scripts |
 
 ## Informatif — projet → code non migré
@@ -72,7 +50,7 @@ Total : 27 couplage(s) à supprimer, 157 couplage(s) informatif(s).
 Fichiers du projet qui importent du code laissé dans l'état d'avant le découpage
 (monde fictif, scripts) : à réécrire ou retirer à la création du dépôt du projet.
 
-157 couplage(s).
+159 couplage(s).
 
 | Fichier:ligne | Import | Cible | Règle |
 |---|---|---|---|
@@ -97,7 +75,7 @@ Fichiers du projet qui importent du code laissé dans l'état d'avant le découp
 | `tests/test_baci_steps.py:35` (project) | `scripts.process_baci_hs:requested_targets` | `scripts/process_baci_hs.py` (not-migrated) | project imports code that is not migrated |
 | `tests/test_baci_steps.py:35` (project) | `scripts.process_baci_hs:select_targets` | `scripts/process_baci_hs.py` (not-migrated) | project imports code that is not migrated |
 | `tests/test_baci_steps.py:35` (project) | `scripts.process_baci_hs:with_year_written` | `scripts/process_baci_hs.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_config_profiles.py:75` (project) | `scripts.process_baci_hs:resolve_target_start_years` | `scripts/process_baci_hs.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_config_profiles.py:76` (project) | `scripts.process_baci_hs:resolve_target_start_years` | `scripts/process_baci_hs.py` (not-migrated) | project imports code that is not migrated |
 | `tests/test_download_ordering.py:16` (project) | `scripts.download_comtrade:build_split_queries` | `scripts/download_comtrade.py` (not-migrated) | project imports code that is not migrated |
 | `tests/test_download_ordering.py:16` (project) | `scripts.download_comtrade:cap_queries` | `scripts/download_comtrade.py` (not-migrated) | project imports code that is not migrated |
 | `tests/test_download_ordering.py:16` (project) | `scripts.download_comtrade:plan_queries` | `scripts/download_comtrade.py` (not-migrated) | project imports code that is not migrated |
@@ -124,11 +102,13 @@ Fichiers du projet qui importent du code laissé dans l'état d'avant le découp
 | `tests/test_freshness_steps.py:51` (project) | `scripts.process_baci_hs:started_entry` | `scripts/process_baci_hs.py` (not-migrated) | project imports code that is not migrated |
 | `tests/test_freshness_steps.py:51` (project) | `scripts.process_baci_hs:vintage_mark` | `scripts/process_baci_hs.py` (not-migrated) | project imports code that is not migrated |
 | `tests/test_freshness_steps.py:51` (project) | `scripts.process_baci_hs:vintage_scopes` | `scripts/process_baci_hs.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_kedro_parameters.py:128` (project) | `scripts.compute_synthetic_scores:load_synthesis_config` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_kedro_parameters.py:129` (project) | `scripts.download_comtrade:load_config` | `scripts/download_comtrade.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_kedro_parameters.py:129` (project) | `scripts.download_comtrade:load_runtime_config` | `scripts/download_comtrade.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_kedro_parameters.py:130` (project) | `scripts.process_baci_hs:load_baci_config` | `scripts/process_baci_hs.py` (not-migrated) | project imports code that is not migrated |
-| `tests/test_kedro_parameters.py:153` (project) | `scripts._run_report:load_tracking_config` | `scripts/_run_report.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_invalidate_freshness.py:121` (project) | `scripts.compute_synthetic_scores:context_registry` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_invalidate_freshness.py:168` (project) | `scripts.invalidate_freshness:main` | `scripts/invalidate_freshness.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_kedro_parameters.py:122` (project) | `scripts.compute_synthetic_scores:load_synthesis_config` | `scripts/compute_synthetic_scores.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_kedro_parameters.py:123` (project) | `scripts.download_comtrade:load_config` | `scripts/download_comtrade.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_kedro_parameters.py:123` (project) | `scripts.download_comtrade:load_runtime_config` | `scripts/download_comtrade.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_kedro_parameters.py:124` (project) | `scripts.process_baci_hs:load_baci_config` | `scripts/process_baci_hs.py` (not-migrated) | project imports code that is not migrated |
+| `tests/test_kedro_parameters.py:147` (project) | `scripts._run_report:load_tracking_config` | `scripts/_run_report.py` (not-migrated) | project imports code that is not migrated |
 | `tests/test_publish_serving_script.py:28` (project) | `scripts.publish_serving` | `scripts/publish_serving.py` (not-migrated) | project imports code that is not migrated |
 | `tests/test_publish_serving_script.py:39` (project) | `scripts.publish_serving` | `scripts/publish_serving.py` (not-migrated) | project imports code that is not migrated |
 | `tests/test_publish_serving_script.py:51` (project) | `scripts.publish_serving` | `scripts/publish_serving.py` (not-migrated) | project imports code that is not migrated |

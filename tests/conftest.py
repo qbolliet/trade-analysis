@@ -411,7 +411,7 @@ SERVING_QUANTITY_FACTOR = 3.0
 
 def serving_configs(profile: str = "base") -> dict:
     """Configurations réelles lues par ``serving-script`` (environnement ``base`` ou ``demo``)."""
-    from kedro_pipeline.config import load_parameters
+    from armature.kedro.config import load_parameters
 
     parameters = load_parameters(profile)
     return {

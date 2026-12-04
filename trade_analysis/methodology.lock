@@ -1,5 +1,5 @@
 # Verrou méthodologique : NE PAS ÉDITER À LA MAIN.
-# Généré par `python -m kedro_pipeline.methodology lock`. Pour chaque nom méthodologique :
+# Généré par `kedro trade methodology lock`. Pour chaque nom méthodologique :
 #   - code_hash : empreinte de l'arbre syntaxique de son code (sans commentaires ni
 #     docstrings), contrôlée par le test du verrou du projet ;
 #   - revision : incrémentée par `lock --bump <nom>` quand une modification du code change

@@ -1421,7 +1421,7 @@ def baci_requested(config: BaciConfig, inputs: Optional[Mapping[str, str]] = Non
     fit uses the converted tonnes, the reconciliation the reporting-quality
     sigmas…), so a vintage is always re-estimated as a whole. A fix in the
     implementation of any step is signalled by invalidating the recorded
-    fingerprints (``scripts/invalidate_freshness.py --step baci``).
+    fingerprints (``kedro trade invalidate-freshness --step baci``).
 
     Args:
         config: Methodological configuration of the reconstruction.

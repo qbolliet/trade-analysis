@@ -19,9 +19,10 @@ from armature.ducklake import DuckLakeLocation
 from armature.ducklake import maintenance as ops
 from armature.serving import ServingTableSpec
 from armature.steps.maintenance import run_maintenance
-from kedro_pipeline.config import load_parameters
-from kedro_pipeline.io.datasets import DuckLakeCatalogs
-from kedro_pipeline.pipelines.maintenance.nodes import maintain_ducklake
+from armature.kedro.config import load_parameters
+from armature.kedro.datasets import DuckLakeCatalogs
+from armature.kedro.pipelines.maintenance import maintain_ducklake
+from armature.tracking.sections import SectionsRegistry
 from tests.conftest import build_serving_world, file_connector_factory
 
 pytestmark = pytest.mark.slow
@@ -156,7 +157,7 @@ def test_two_hundred_upserts_are_compacted_expired_and_idempotent(populated) -> 
 
 def test_the_node_runs_the_whole_step_on_the_file_catalogs(populated) -> None:
     root, catalogs, table = populated
-    outputs = maintain_ducklake(catalogs, _params(), {})
+    outputs = maintain_ducklake(catalogs, _params(), {}, sections=SectionsRegistry())
     metrics = outputs["metrics"]
     assert metrics["units/planned"] == 1 and metrics["units/failed"] == 0
     assert "ducklake/max_files_per_table" in metrics and metrics["mlflow/stale_runs_closed"] == 0

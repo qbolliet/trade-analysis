@@ -79,7 +79,7 @@ def baci_world(ducklake_conn, synthetic_world, synthetic_reference, synthetic_se
     )
 
     # Configurations : environnement demo, sans S3 et avec des chemins temporaires
-    from kedro_pipeline.config import load_parameters
+    from armature.kedro.config import load_parameters
 
     comtrade = load_parameters("demo")["comtrade"]
     comtrade["DOWNLOADS"]["C_A_HS"]["BUCKET"] = None

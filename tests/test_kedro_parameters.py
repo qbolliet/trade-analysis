@@ -13,14 +13,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from kedro_pipeline.config import (
-    active_targets,
-    experiment_name,
-    load_config_section,
-    load_parameters,
-    read_config_file,
-    resolve_env,
-)
+from kedro_pipeline.config import active_targets, experiment_name, read_config_file
+from armature.kedro.config import load_config_section, load_parameters, resolve_env
 
 ROOT_KEYS = {
     "baci", "comtrade", "eurostat", "maintenance", "oecd", "runtime", "serving",

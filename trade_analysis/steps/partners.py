@@ -262,7 +262,7 @@ def partner_requested(
     share a column name, and adding a direction must only make that direction
     stale. Adding a metric class or changing such a parameter makes every
     existing unit stale; a formula fix is signalled by invalidating the
-    recorded fingerprints (``scripts/invalidate_freshness.py``).
+    recorded fingerprints (``kedro trade invalidate-freshness``).
 
     Args:
         config: Methodological configuration of the partner metrics.

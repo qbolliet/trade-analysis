@@ -128,7 +128,7 @@ def coherence_requested(config: CoherenceConfig) -> Dict[str, str]:
     There is no per-statistic granularity: any change of the coherence
     configuration recomputes every context. A fix in the implementation of a
     statistic is signalled by invalidating the recorded fingerprint
-    (``scripts/invalidate_freshness.py --step coherence``).
+    (``kedro trade invalidate-freshness --step coherence``).
 
     Args:
         config: Coherence configuration.

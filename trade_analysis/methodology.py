@@ -11,10 +11,10 @@ lock file, ``--bump`` / ``--accept`` decisions) lives in
 - ``tests/test_methodology_lock.py`` fails when a digest no longer matches,
   until the developer runs either
 
-  - ``python -m kedro_pipeline.methodology lock --bump HHI``: the change alters
-    the values; the revision is incremented, or
-  - ``python -m kedro_pipeline.methodology lock --accept HHI``: the change does
-    not alter them (refactoring, performance); only the digest is updated;
+  - ``kedro trade methodology lock --bump HHI``: the change alters the values;
+    the revision is incremented, or
+  - ``kedro trade methodology lock --accept HHI``: the change does not alter
+    them (refactoring, performance); only the digest is updated;
 
 - the revision enters the fingerprint parameters of the name
   (:func:`revised`), only when positive so that introducing the lock
@@ -22,15 +22,14 @@ lock file, ``--bump`` / ``--accept`` decisions) lives in
   different fingerprint and recomputes the name everywhere (reason
   ``fingerprint``, cascaded downstream); nothing is to be done in production.
 
-``scripts/invalidate_freshness.py`` remains the tool for a recomputation
+``kedro trade invalidate-freshness`` remains the tool for a recomputation
 restricted to a scope (some reporters, vintages, periods).
 """
 # Importation des modules
 from __future__ import annotations
 # Modules de base
 from pathlib import Path
-import sys
-from typing import Any, Dict, Mapping, Optional, Sequence
+from typing import Any, Dict, Mapping, Optional
 
 # Modules du package
 from armature import methodology as _mechanism
@@ -43,7 +42,7 @@ LOCK_PATH = Path(__file__).with_name("methodology.lock")
 LOCK = _mechanism.MethodologyLock(
     path=LOCK_PATH,
     sources=METHODOLOGY_SOURCES,
-    command="python -m kedro_pipeline.methodology",
+    command="kedro trade methodology",
 )
 
 
@@ -86,20 +85,3 @@ def revised(
     """
     # Lecture du verrou à chaque appel : un test peut substituer `load_lock`
     return _mechanism.revised(name, params, load_lock() if lock is None else lock)
-
-
-# Point d'entrée de la ligne de commande
-def main(argv: Optional[Sequence[str]] = None) -> int:
-    """Check (``check``) or update (``lock [--bump …] [--accept …]``) the project's lock.
-
-    Args:
-        argv: Command-line arguments (``sys.argv[1:]`` by default).
-
-    Returns:
-        The exit code.
-    """
-    return _mechanism.main(argv, lock=LOCK)
-
-
-if __name__ == "__main__":
-    sys.exit(main())

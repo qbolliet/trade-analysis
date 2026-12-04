@@ -11,9 +11,10 @@ from __future__ import annotations
 from typing import Any, Dict, Mapping
 
 # Modules du package
-from kedro_pipeline.io.datasets import DuckLakeCatalogs
+from armature.kedro.datasets import DuckLakeCatalogs
 from armature.freshness import FreshnessRegistry
-from kedro_pipeline.pipelines._common import finish_step, force_spec, n_jobs_of, node_reporting, run_id
+from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+from armature.kedro.nodes import finish_step, force_spec, n_jobs_of, node_reporting, run_id
 from kedro_pipeline.reporting.figures import SECTIONS
 from kedro_pipeline.steps._config import schema_name, vulnerabilities_location
 from kedro_pipeline.steps.coherence import run_coherence_step
@@ -96,7 +97,7 @@ def compute_synthetic_scores(
         scores, diagnostics, state, cursors,
         params=synthesis, vulnerability_params=vulnerabilities, runtime=runtime,
         n_jobs=n_jobs_of(synthesis["SYNTHESIS"], runtime),
-        force=force_spec(runtime), cadence_check=False, run_id=run_id(),
+        force=force_spec(runtime, scope_filters=FORCE_SCOPE_FILTERS), cadence_check=False, run_id=run_id(),
         tracker=reporting.step_tracker,
     )
     return finish_step(result, state, outputs={"table": scores}, reporting=reporting)
@@ -141,7 +142,7 @@ def compute_synthesis_coherence(
     result = run_coherence_step(
         scores, diagnostics, state, synthesis_state,
         params=synthesis, vulnerability_params=vulnerabilities, runtime=runtime,
-        n_jobs=n_jobs_of(synthesis["COHERENCE"], runtime), force=force_spec(runtime),
+        n_jobs=n_jobs_of(synthesis["COHERENCE"], runtime), force=force_spec(runtime, scope_filters=FORCE_SCOPE_FILTERS),
         cadence_check=False, run_id=run_id(), tracker=reporting.step_tracker,
     )
     return finish_step(result, state, outputs={"table": diagnostics}, reporting=reporting)

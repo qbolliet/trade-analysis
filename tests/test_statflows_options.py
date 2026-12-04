@@ -19,7 +19,7 @@ from typing import Any, Dict
 import pandas as pd
 import pytest
 
-from kedro_pipeline.config import load_parameters
+from armature.kedro.config import load_parameters
 from armature.ducklake import download_buffering_options
 from scripts.download_comtrade import registry_shard_key as comtrade_shard_key
 from scripts.download_eurostat_comext import registry_shard_key as eurostat_shard_key

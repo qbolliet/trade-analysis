@@ -18,7 +18,7 @@ from armature.steps.result import StepResult
 from armature.tracking import CapturingTracker
 from armature.tracking.publish import node_unit_runs
 from armature.tracking.sections import SectionsRegistry
-from kedro_pipeline.pipelines._common import NodeReporting, finish_step
+from armature.kedro.nodes import NodeReporting, finish_step
 from kedro_pipeline.reporting.metrics import vintage_step
 
 TRACKING = {
@@ -102,7 +102,7 @@ def test_query_metrics_split_http_and_rate_limiter_sections() -> None:
 
 
 def test_mlflow_configuration_reads_only_tracking_variables(monkeypatch: pytest.MonkeyPatch) -> None:
-    from kedro_pipeline.config import load_config_section
+    from armature.kedro.config import load_config_section
 
     monkeypatch.setenv("MLFLOW_EXPERIMENT_NAME", "trade-02-baci")
     monkeypatch.setenv("WORKFLOW_ID", "wf-1")
@@ -114,7 +114,7 @@ def test_mlflow_configuration_reads_only_tracking_variables(monkeypatch: pytest.
 
 
 def test_stale_run_experiments_are_the_experiments_of_the_nodes() -> None:
-    from kedro_pipeline.config import load_parameters
+    from armature.kedro.config import load_parameters
     from kedro_pipeline.pipeline_registry import register_pipelines
 
     parameters = load_parameters("base")
@@ -128,7 +128,7 @@ def test_stale_run_experiments_are_the_experiments_of_the_nodes() -> None:
 
 
 def test_every_reporting_node_reads_the_tracking_parameters() -> None:
-    from kedro_pipeline.config import load_parameters
+    from armature.kedro.config import load_parameters
     from kedro_pipeline.pipeline_registry import register_pipelines
 
     parameters = load_parameters("base")

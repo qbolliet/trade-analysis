@@ -324,14 +324,19 @@ Seul le `WorkflowTemplate` change : Superset n'est pas redémarré, et le Job d'
 rejoué, ce qui est sans effet si l'export n'a pas changé. **Retour arrière** : `helm
 rollback trade <révision>` (`helm history trade`).
 
-**Changer le DAG** (nœuds, tags, `machine_type`, `config/base/argo.yml`,
-`runtime.WEEKLY_DAY`, `tracking.SYSTEM_METRICS`) :
+**Changer le DAG** (nœuds, tags, `machine_type`, `config/base/argo.yml` — dont le cron
+`workflow.entry_points.<ep>.schedule` et le chart `workflow.chart` —,
+`tracking.SYSTEM_METRICS`) :
 1. `uv run kedro trade render-argo` régénère `helm/trade-pipeline/files/dag-<env>.yaml` ;
 2. committer ces fichiers ;
 3. lancer `helm upgrade`.
 
 La CI échoue si ces fichiers ne correspondent plus au code (`render-argo --check`). C'est
 la **source unique** du DAG : argo-kedro le calcule et Helm n'y ajoute que le déploiement.
+
+Le cron du point d'entrée `weekly` répète `runtime.WEEKLY_DAY` (jour cron = `WEEKLY_DAY + 1`
+modulo 7 : `WEEKLY_DAY: 5`, samedi, donne `0 2 * * 6`) : changer l'un impose de changer
+l'autre, et `uv run kedro trade config-check` refuse leur désaccord.
 
 **Changer le tableau de bord.**
 1. Modifier ou exporter `superset/vulnerabilites/` (voir `superset/README.md`).

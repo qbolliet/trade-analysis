@@ -43,13 +43,14 @@ preprocessing des flux bilatéraux jusqu'aux métriques de dépendance et de ré
   BACI (`baci-script` / `baci-hs-script`) → vulnérabilités partenaires et de réseau
   (`vulnerabilities-eurostat-script` / `vulnerabilities-network-script`) → synthèse
   (`vulnerabilities-synthesis-script`) → cohérence (`vulnerabilities-coherence-script`).
-- **`kedro_pipeline/`** — projet Kedro (`settings.py`, registre des pipelines, commandes
-  `kedro trade …`), datasets (poignées DuckLake, registres de fraîcheur, catalogue `serving`)
-  et logique d'étape.
+- **`kedro_pipeline/`** — projet Kedro du commerce : réglages (`settings.py`, construits par
+  `armature.kedro.settings.project_settings`), registre des pipelines, liaison des commandes
+  `kedro trade …` et logique d'étape. L'intégration Kedro générique (datasets DuckLake et
+  registres, hooks, commandes, rendu Argo) est dans `armature/`.
 - **`config/`** — configuration Kedro : `base/` (paramètres de production, un fichier
   `parameters_<domaine>.yml` par clé racine, catalogue, identifiants par variables
   d'environnement), `demo/` (surcharges du périmètre de démonstration), `cloud/`, `local/`
-  (non versionné). Les scripts la lisent par `kedro_pipeline.config.load_parameters()`,
+  (non versionné). Les scripts la lisent par `armature.kedro.config.load_parameters()`,
   environnement choisi par `KEDRO_ENV` (`local` par défaut).
 - **`helm/`** — charts Helm de déploiement : `trade-pipeline` (Argo Workflows ; DAG rendu
   depuis Kedro dans `files/` par `kedro trade render-argo`), `trade-dashboard` (Superset),

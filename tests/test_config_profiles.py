@@ -15,7 +15,8 @@ from typing import Any, Iterator, List, Tuple
 import pytest
 import yaml
 
-from kedro_pipeline.config import active_targets, experiment_name, load_parameters
+from kedro_pipeline.config import active_targets, experiment_name
+from armature.kedro.config import load_parameters
 
 
 ROOT = Path(__file__).resolve().parents[1]

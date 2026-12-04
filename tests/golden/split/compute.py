@@ -56,17 +56,14 @@ import pandas as pd
 import yaml
 
 # Modules du code de production (seules lignes à adapter quand un module est déplacé)
-from kedro_pipeline import config as project_config
+from armature.deploy.render import render_files, tag_values
+from armature.kedro import config as project_config
+from armature.kedro.config import load_config_section, load_parameters
+from armature.kedro.hooks import run_tags
 from kedro_pipeline.cli import cli as project_cli
-from kedro_pipeline.config import (
-    load_config_section,
-    load_parameters,
-    nomenclature_macros_sql,
-    requested_vintages,
-)
+from kedro_pipeline.config import nomenclature_macros_sql, requested_vintages
 from kedro_pipeline.config_check import expected_datasets
-from kedro_pipeline.deploy.render import render_files, tag_values
-from kedro_pipeline.hooks import run_tags
+from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
 from armature.freshness import fingerprint
 from armature.tracking.publish import (
     DESCRIPTION_TAG,
@@ -575,7 +572,7 @@ def mlflow_tag_keys(env: str, tracking: Mapping[str, Any]) -> Dict[str, Any]:
         failure tags and experiment tag.
     """
     environ = {"WORKFLOW_ID": "<workflow_id>", "GIT_SHA": "<git_sha>", "IMAGE_TAG": "<image_tag>"}
-    tags = run_tags("<node>", env, {}, environ)
+    tags = run_tags("<node>", env, {}, environ, scope_filters=FORCE_SCOPE_FILTERS)
 
     tracker = CapturingTracker()
     report = RunReport(
@@ -931,7 +928,7 @@ def compute_dag(env: str) -> str:
         The rendered ``dag-<env>.yaml`` text.
     """
     with configuration_environment():
-        return render_files((env,))[f"dag-{env}.yaml"]
+        return render_files((env,), namespace="trade", package="kedro_pipeline")[f"dag-{env}.yaml"]
 
 
 # Fonction de rendu du SQL de service

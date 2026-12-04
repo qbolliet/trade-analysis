@@ -6,17 +6,13 @@ from functools import partial
 from typing import Any, Callable, Dict, Mapping
 
 # Modules du package
-from kedro_pipeline.io.datasets import ConcordanceCache, DuckLakeCatalogs
+from kedro_pipeline.io.datasets import ConcordanceCache
+from armature.kedro.datasets import DuckLakeCatalogs
 from armature.freshness import FreshnessRegistry
 from kedro_pipeline.io.registry_views import DownloadRegistryView
 from armature.tracking.publish import node_unit_runs
-from kedro_pipeline.pipelines._common import (
-    finish_step,
-    force_spec,
-    n_jobs_of,
-    node_reporting,
-    run_id,
-)
+from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+from armature.kedro.nodes import finish_step, force_spec, n_jobs_of, node_reporting, run_id
 from kedro_pipeline.reporting.figures import SECTIONS
 from kedro_pipeline.reporting.metrics import vintage_step
 from kedro_pipeline.steps._config import (
@@ -96,7 +92,7 @@ def compute_partner_vulnerabilities(
         DownloadRegistryView(downloads["PATHS"]["LAST_DOWNLOAD_PATH"], downloads["BUCKET"]),
         params=vulnerabilities, runtime=runtime, dataflow=dataflow,
         concordances_loader=partial(load_partner_concordances, baci_config=baci, client_factory=unsd_client),
-        force=force_spec(runtime), run_id=run_id(),
+        force=force_spec(runtime, scope_filters=FORCE_SCOPE_FILTERS), run_id=run_id(),
         runs=node_unit_runs(reporting.step_tracker, unit_step=vintage_step),
     )
     return finish_step(outcome, state, outputs={"table": result}, reporting=reporting)
@@ -147,7 +143,7 @@ def compute_network_vulnerabilities(
     outcome = run_network_vulnerabilities(
         tables, result, state, baci_state,
         params=vulnerabilities, runtime=runtime, dataflow=comtrade["DATAFLOW"],
-        n_jobs=n_jobs_of(network, runtime), force=force_spec(runtime),
+        n_jobs=n_jobs_of(network, runtime), force=force_spec(runtime, scope_filters=FORCE_SCOPE_FILTERS),
         run_id=run_id(),
         runs=node_unit_runs(reporting.step_tracker, unit_step=vintage_step),
     )

@@ -19,10 +19,12 @@ import pandas as pd
 
 # Modules du package
 from kedro_pipeline.config import active_targets
-from kedro_pipeline.io.datasets import ConcordanceCache, DuckLakeCatalogs
+from kedro_pipeline.io.datasets import ConcordanceCache
+from armature.kedro.datasets import DuckLakeCatalogs
 from armature.freshness import FreshnessRegistry
 from kedro_pipeline.io.registry_views import DownloadRegistryView
-from kedro_pipeline.pipelines._common import finish_step, force_spec, node_reporting, run_id
+from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+from armature.kedro.nodes import finish_step, force_spec, node_reporting, run_id
 from kedro_pipeline.reporting.figures import SECTIONS
 from kedro_pipeline.steps._config import (
     HS_REFERENCE_TABLES,
@@ -120,7 +122,7 @@ def prepare_baci_node(
     scope = prepare_baci(
         comtrade, state, view, plan.planned, plan.reference_codes["cmd:HS"]["code"],
         params=baci, comtrade_params=comtrade_params, runtime=runtime,
-        force=force_spec(runtime), now=now,
+        force=force_spec(runtime, scope_filters=FORCE_SCOPE_FILTERS), now=now,
         concordance_client_factory=unsd_client,
     )
     metrics = {

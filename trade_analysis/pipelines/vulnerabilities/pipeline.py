@@ -9,13 +9,13 @@ from argo_kedro.pipeline import Node
 from kedro.pipeline import Pipeline
 
 # Modules du package
-from kedro_pipeline.pipelines._common import (
+from kedro_pipeline.pipelines.tags import (
     CADENCE_DAILY,
     CADENCE_WEEKLY,
     COMPUTE_MEDIUM,
     EXPERIMENT_VULNERABILITIES,
-    reporting_outputs,
 )
+from armature.kedro.nodes import reporting_outputs
 from kedro_pipeline.pipelines.baci.pipeline import target_vintages
 from kedro_pipeline.pipelines.vulnerabilities.nodes import (
     compute_network_vulnerabilities,
@@ -38,7 +38,7 @@ def create_pipeline(parameters: Optional[Mapping[str, Any]] = None, **kwargs: An
     Returns:
         The pipeline.
     """
-    from kedro_pipeline.config import load_parameters
+    from armature.kedro.config import load_parameters
 
     parameters = parameters if parameters is not None else load_parameters()
     vintages = {label: f"baci.{label.lower()}" for label in target_vintages(parameters)}

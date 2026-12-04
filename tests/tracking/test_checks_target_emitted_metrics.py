@@ -18,7 +18,7 @@ from typing import Any, Dict, Iterable
 import numpy as np
 import pandas as pd
 import pytest
-from kedro_pipeline.config import load_parameters
+from armature.kedro.config import load_parameters
 from armature.tracking import CapturingTracker
 from scripts._run_report import flow_run_metrics
 from armature.tracking.report import Check, checks_for_node

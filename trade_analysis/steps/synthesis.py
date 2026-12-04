@@ -635,7 +635,7 @@ def synthesis_requested(
     selection (``SOURCES`` / ``FILTERS`` / ``FLOWS`` / ``VINTAGES``): adding or changing a
     method, or changing the selected contexts, makes the whole synthesis stale. A fix in
     the implementation of a method is signalled by invalidating the recorded
-    fingerprint (``scripts/invalidate_freshness.py --step synthesis``).
+    fingerprint (``kedro trade invalidate-freshness --step synthesis``).
 
     Args:
         config: Synthesis configuration.
@@ -699,7 +699,7 @@ def method_fingerprint_params(spec: MethodSpec, config: SynthesisConfig) -> Dict
 
     The name of the method is the key of the fingerprint, not a parameter. A
     corrected implementation is signalled by invalidating the fingerprint
-    (``invalidate-freshness-script --step synthesis --metrics <method>``), the
+    (``kedro trade invalidate-freshness --step synthesis --metrics <method>``), the
     code itself never being digested.
 
     Args:

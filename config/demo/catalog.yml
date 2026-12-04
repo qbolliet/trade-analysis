@@ -9,11 +9,11 @@
 # ─────────────────────────────────────────────────────────────────────────────
 
 _ducklake: &ducklake
-  type: kedro_pipeline.io.datasets.DuckLakeTableDataset
+  type: armature.kedro.datasets.DuckLakeTableDataset
   credentials: ducklake
 
 _registry: &registry
-  type: kedro_pipeline.io.datasets.FreshnessRegistryDataset
+  type: armature.kedro.datasets.FreshnessRegistryDataset
   credentials: s3
   bucket: qbollietdgddi
 
@@ -98,7 +98,7 @@ state.cursors:
 
 # Même catalogue `serving` qu'en production, schéma demo_dashboard ; sources demo_*
 serving.tables:
-  type: kedro_pipeline.io.datasets.ServingCatalogDataset
+  type: armature.kedro.datasets.ServingCatalogDataset
   credentials: ducklake
   location: {dbname: serving, catalog_alias: serving, schema: demo_dashboard,
              bucket: qbollietdgddi, data_path: trade/datasets/serving/}

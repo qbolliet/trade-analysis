@@ -40,6 +40,12 @@
 #      être remplacée par la déclaration qu'elle encapsulait. Le projet passe les
 #      mêmes déclarations qu'avant : aucune valeur calculée, aucun rapport, aucune
 #      empreinte de fraîcheur ne change.
+#   8. Commandes d'administration ajoutées au groupe `kedro <ns>` du projet :
+#      `invalidate-freshness` (invalidation des empreintes de fraîcheur, auparavant
+#      script `scripts/invalidate_freshness.py`, conservé comme simple appel de la
+#      commande) et `methodology` (verrou méthodologique, auparavant
+#      `python -m kedro_pipeline.methodology`), prévues par le contrat externe du
+#      découpage. Les commandes existantes et leurs options restent inchangées.
 #
 # Schéma d'une entrée de `changes` :
 #
@@ -3139,3 +3145,1230 @@ changes:
   justification: '2. Chemins d''import : l''annotation désigne `DuckLakeLocation` à son nouveau module dans armature ; signature
     identique.'
   prompt: R-03
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.cli
+  before: null
+  after:
+    cli:
+      kind: function
+      qualified_name: kedro_pipeline.cli.cli
+      signature: '(*args: ''t.Any'', **kwargs: ''t.Any'') -> ''t.Any'''
+  justification: '2 et 8. Le groupe de commandes `cli`, déjà exposé par ce module et chargé par Kedro, est désormais construit
+    par la fabrique `armature.kedro.cli.make_cli` : affecté au niveau du module, il apparaît dans l''instantané de l''API.
+    Commandes et options existantes inchangées ; seules s''ajoutent `invalidate-freshness` et `methodology`.'
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.config/KEDRO_ENV_VARIABLE
+  before:
+    kind: constant
+    qualified_name: kedro_pipeline.config.KEDRO_ENV_VARIABLE
+    value: '''KEDRO_ENV'''
+  after: null
+  justification: '2. Chemins d''import : symbole déplacé dans `armature.kedro.config`, qui lit les réglages du projet (paquet
+    configuré par Kedro, sinon déclaré par `pyproject.toml`) ; mêmes valeurs et même fusion des environnements pour le projet.'
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.config/TEST_ROOT_VARIABLE
+  before:
+    kind: constant
+    qualified_name: kedro_pipeline.config.TEST_ROOT_VARIABLE
+    value: '''TRADE_TEST_ROOT'''
+  after: null
+  justification: '7. Injection des déclarations du projet : le résolveur générique `armature.kedro.config.EnvironmentRootResolver`
+    reçoit le nom de la variable (`TRADE_TEST_ROOT`) déclaré par les réglages du projet ; même résolveur `trade.test_root`,
+    mêmes chemins.'
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.config/TRACKING_ENV_VARIABLES
+  before:
+    kind: constant
+    qualified_name: kedro_pipeline.config.TRACKING_ENV_VARIABLES
+    value: frozenset({'MLFLOW_EXPERIMENT_NAME', 'MLFLOW_TRACKING_URI', 'WORKFLOW_ID'})
+  after: null
+  justification: '2. Chemins d''import : symbole déplacé dans `armature.kedro.config`, qui lit les réglages du projet (paquet
+    configuré par Kedro, sinon déclaré par `pyproject.toml`) ; mêmes valeurs et même fusion des environnements pour le projet.'
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.config/conf_source_path
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.config.conf_source_path
+    signature: () -> pathlib._local.Path
+  after: null
+  justification: '2. Chemins d''import : symbole déplacé dans `armature.kedro.config`, qui lit les réglages du projet (paquet
+    configuré par Kedro, sinon déclaré par `pyproject.toml`) ; mêmes valeurs et même fusion des environnements pour le projet.'
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.config/load_config_section
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.config.load_config_section
+    signature: '(key: str, env: Optional[str] = None) -> Dict[str, Any]'
+  after: null
+  justification: '2. Chemins d''import : symbole déplacé dans `armature.kedro.config`, qui lit les réglages du projet (paquet
+    configuré par Kedro, sinon déclaré par `pyproject.toml`) ; mêmes valeurs et même fusion des environnements pour le projet.'
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.config/load_parameters
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.config.load_parameters
+    signature: '(env: Optional[str] = None) -> Dict[str, Any]'
+  after: null
+  justification: '2. Chemins d''import : symbole déplacé dans `armature.kedro.config`, qui lit les réglages du projet (paquet
+    configuré par Kedro, sinon déclaré par `pyproject.toml`) ; mêmes valeurs et même fusion des environnements pour le projet.'
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.config/resolve_env
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.config.resolve_env
+    signature: '(env: Optional[str] = None) -> str'
+  after: null
+  justification: '2. Chemins d''import : symbole déplacé dans `armature.kedro.config`, qui lit les réglages du projet (paquet
+    configuré par Kedro, sinon déclaré par `pyproject.toml`) ; mêmes valeurs et même fusion des environnements pour le projet.'
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.config/resolve_test_root
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.config.resolve_test_root
+    signature: '(subpath: str = '''', environ: Optional[Mapping[str, str]] = None) -> str'
+  after: null
+  justification: '7. Injection des déclarations du projet : le résolveur générique `armature.kedro.config.EnvironmentRootResolver`
+    reçoit le nom de la variable (`TRADE_TEST_ROOT`) déclaré par les réglages du projet ; même résolveur `trade.test_root`,
+    mêmes chemins.'
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.config/resolve_tracking_env
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.config.resolve_tracking_env
+    signature: '(name: str, default: Optional[str] = None, environ: Optional[Mapping[str, str]] = None) -> Optional[str]'
+  after: null
+  justification: '2. Chemins d''import : symbole déplacé dans `armature.kedro.config`, qui lit les réglages du projet (paquet
+    configuré par Kedro, sinon déclaré par `pyproject.toml`) ; mêmes valeurs et même fusion des environnements pour le projet.'
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.config_check/ARGO_SECTION
+  before: null
+  after:
+    kind: constant
+    qualified_name: kedro_pipeline.config_check.ARGO_SECTION
+    value: '''argo'''
+  justification: '7. Injection des déclarations du projet : le rendu Argo dérivait lui-même le cron hebdomadaire de `runtime.WEEKLY_DAY`
+    ; le projet déclare désormais le cron de chaque point d''entrée dans argo.yml (`schedule`) et ce contrôle de `kedro trade
+    config-check` vérifie l''accord du cron hebdomadaire avec `runtime.WEEKLY_DAY`. Fichiers dag-*.yaml identiques.'
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.config_check/ExpectedRegistry
+  before:
+    kind: class
+    methods: {}
+    qualified_name: kedro_pipeline.config_check.ExpectedRegistry
+    signature: '(path_template: str, bucket: Optional[str], step: str) -> None'
+  after: null
+  justification: 2 et 7. `ExpectedRegistry`, `ExpectedServing` et `catalog_mismatches` passent dans `armature.kedro.config_check`
+    ; le contrôle reçoit les attendus calculés par le projet (`expected_datasets`) au lieu de lire lui-même les paramètres
+    du commerce ; mêmes contrôles, mêmes messages.
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.config_check/ExpectedServing
+  before:
+    kind: class
+    methods: {}
+    qualified_name: kedro_pipeline.config_check.ExpectedServing
+    signature: '(location: armature.ducklake.location.DuckLakeLocation, sources: Mapping[str, armature.ducklake.location.DuckLakeLocation]
+      = <factory>) -> None'
+  after: null
+  justification: 2 et 7. `ExpectedRegistry`, `ExpectedServing` et `catalog_mismatches` passent dans `armature.kedro.config_check`
+    ; le contrôle reçoit les attendus calculés par le projet (`expected_datasets`) au lieu de lire lui-même les paramètres
+    du commerce ; mêmes contrôles, mêmes messages.
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.config_check/WEEKLY_DAY_KEY
+  before: null
+  after:
+    kind: constant
+    qualified_name: kedro_pipeline.config_check.WEEKLY_DAY_KEY
+    value: '''WEEKLY_DAY'''
+  justification: '7. Injection des déclarations du projet : le rendu Argo dérivait lui-même le cron hebdomadaire de `runtime.WEEKLY_DAY`
+    ; le projet déclare désormais le cron de chaque point d''entrée dans argo.yml (`schedule`) et ce contrôle de `kedro trade
+    config-check` vérifie l''accord du cron hebdomadaire avec `runtime.WEEKLY_DAY`. Fichiers dag-*.yaml identiques.'
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.config_check/WEEKLY_ENTRY_POINT
+  before: null
+  after:
+    kind: constant
+    qualified_name: kedro_pipeline.config_check.WEEKLY_ENTRY_POINT
+    value: '''weekly'''
+  justification: '7. Injection des déclarations du projet : le rendu Argo dérivait lui-même le cron hebdomadaire de `runtime.WEEKLY_DAY`
+    ; le projet déclare désormais le cron de chaque point d''entrée dans argo.yml (`schedule`) et ce contrôle de `kedro trade
+    config-check` vérifie l''accord du cron hebdomadaire avec `runtime.WEEKLY_DAY`. Fichiers dag-*.yaml identiques.'
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.config_check/catalog_mismatches
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.config_check.catalog_mismatches
+    signature: '(catalog: Any, parameters: Mapping[str, Any]) -> List[str]'
+  after: null
+  justification: 2 et 7. `ExpectedRegistry`, `ExpectedServing` et `catalog_mismatches` passent dans `armature.kedro.config_check`
+    ; le contrôle reçoit les attendus calculés par le projet (`expected_datasets`) au lieu de lire lui-même les paramètres
+    du commerce ; mêmes contrôles, mêmes messages.
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.config_check/weekly_schedule_mismatches
+  before: null
+  after:
+    kind: function
+    qualified_name: kedro_pipeline.config_check.weekly_schedule_mismatches
+    signature: '(parameters: Mapping[str, Any], config: Mapping[str, Any]) -> List[str]'
+  justification: '7. Injection des déclarations du projet : le rendu Argo dérivait lui-même le cron hebdomadaire de `runtime.WEEKLY_DAY`
+    ; le projet déclare désormais le cron de chaque point d''entrée dans argo.yml (`schedule`) et ce contrôle de `kedro trade
+    config-check` vérifie l''accord du cron hebdomadaire avec `runtime.WEEKLY_DAY`. Fichiers dag-*.yaml identiques.'
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.deploy.config
+  before:
+    EntryPointSettings:
+      kind: class
+      methods: {}
+      qualified_name: kedro_pipeline.deploy.config.EntryPointSettings
+      signature: '(name: ''str'', tag: ''str'', minute: ''int'' = 0, hour: ''int'' = 0, weekly: ''bool'' = False) -> None'
+    MachineSpec:
+      kind: class
+      methods: {}
+      qualified_name: kedro_pipeline.deploy.config.MachineSpec
+      signature: '(cpu: ''int'', mem: ''int'', num_gpu: ''int'' = 0, emph_storage: ''int'' = 10) -> None'
+    RenderConfig:
+      kind: class
+      methods:
+        from_sections:
+          kind: method
+          signature: '(argo: ''Mapping[str, Any]'', parameters: ''Mapping[str, Any]'', env: ''str'') -> "''RenderConfig''"'
+      qualified_name: kedro_pipeline.deploy.config.RenderConfig
+      signature: '(env: ''str'', machine_types: ''Mapping[str, MachineSpec]'', default_machine_type: ''str'', default_retries:
+        ''int'' = 1, node_retries: ''Mapping[str, int]'' = <factory>, strict_dependencies: ''Mapping[str, Tuple[str, ...]]''
+        = <factory>, entry_points: ''Tuple[EntryPointSettings, ...]'' = (), system_metrics_enabled: ''bool'' = True, system_metrics_sampling_seconds:
+        ''int'' = 30, weekly_day: ''int'' = 5) -> None'
+    chart_environments:
+      kind: function
+      qualified_name: kedro_pipeline.deploy.config.chart_environments
+      signature: '(env: ''Optional[str]'' = None) -> ''Tuple[str, ...]'''
+    load_render_config:
+      kind: function
+      qualified_name: kedro_pipeline.deploy.config.load_render_config
+      signature: '(env: ''str'') -> ''RenderConfig'''
+  after: null
+  justification: '2 et 7. Module déplacé dans `armature.deploy` ; le rendu reçoit les déclarations du projet : son identité
+    (espace de noms des commandes, chart `workflow.chart` d''argo.yml) pour l''en-tête et le dossier de sortie des fichiers,
+    et le cron de chaque point d''entrée déclaré dans argo.yml (`schedule`) au lieu de `minute` / `hour` / `weekly` et `runtime.WEEKLY_DAY`.
+    Fichiers dag-*.yaml identiques octet pour octet.'
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.deploy.render
+  before:
+    DAG_FILE_TEMPLATE:
+      kind: constant
+      qualified_name: kedro_pipeline.deploy.render.DAG_FILE_TEMPLATE
+      value: '''dag-{env}.yaml'''
+    DAG_FORMAT_VERSION:
+      kind: constant
+      qualified_name: kedro_pipeline.deploy.render.DAG_FORMAT_VERSION
+      value: '1'
+    DEFAULT_OUTPUT_DIR:
+      kind: constant
+      qualified_name: kedro_pipeline.deploy.render.DEFAULT_OUTPUT_DIR
+      value: Path('helm/trade-pipeline/files')
+    Dependency:
+      kind: class
+      methods:
+        expression:
+          kind: property
+          signature: null
+      qualified_name: kedro_pipeline.deploy.render.Dependency
+      signature: '(task: ''str'', strict: ''bool'') -> None'
+    EXPERIMENT_FAMILY:
+      kind: constant
+      qualified_name: kedro_pipeline.deploy.render.EXPERIMENT_FAMILY
+      value: '''experiment'''
+    EntryPointSpec:
+      kind: class
+      methods: {}
+      qualified_name: kedro_pipeline.deploy.render.EntryPointSpec
+      signature: '(settings: ''EntryPointSettings'', tasks: ''Tuple[TaskSpec, ...]'', schedule: ''str'') -> None'
+    KEDRO_TEMPLATE:
+      kind: constant
+      qualified_name: kedro_pipeline.deploy.render.KEDRO_TEMPLATE
+      value: '''kedro'''
+    LOCKED_TEMPLATE_PREFIX:
+      kind: constant
+      qualified_name: kedro_pipeline.deploy.render.LOCKED_TEMPLATE_PREFIX
+      value: '''locked-'''
+    MUTEX_FAMILY:
+      kind: constant
+      qualified_name: kedro_pipeline.deploy.render.MUTEX_FAMILY
+      value: '''mutex'''
+    POD_PIPELINE:
+      kind: constant
+      qualified_name: kedro_pipeline.deploy.render.POD_PIPELINE
+      value: '''__default__'''
+    TaskSpec:
+      kind: class
+      methods:
+        depends:
+          kind: property
+          signature: null
+        template:
+          kind: property
+          signature: null
+      qualified_name: kedro_pipeline.deploy.render.TaskSpec
+      signature: '(name: ''str'', node: ''str'', experiment: ''str'', machine_type: ''str'', cpu: ''int'', mem: ''int'', dependencies:
+        ''Tuple[Dependency, ...]'', retries: ''int'', mutex: ''Optional[str]'' = None) -> None'
+    argo_name:
+      kind: function
+      qualified_name: kedro_pipeline.deploy.render.argo_name
+      signature: '(node_name: ''str'') -> ''str'''
+    build_dag:
+      kind: function
+      qualified_name: kedro_pipeline.deploy.render.build_dag
+      signature: '(pipeline: ''Pipeline'', config: ''RenderConfig'') -> ''List[TaskSpec]'''
+    cron_schedule:
+      kind: function
+      qualified_name: kedro_pipeline.deploy.render.cron_schedule
+      signature: '(minute: ''int'', hour: ''int'', weekly_day: ''Optional[int]'' = None) -> ''str'''
+    diff_files:
+      kind: function
+      qualified_name: kedro_pipeline.deploy.render.diff_files
+      signature: '(files: ''Mapping[str, str]'', output_dir: ''Path'') -> ''Dict[str, str]'''
+    dump_dag_data:
+      kind: function
+      qualified_name: kedro_pipeline.deploy.render.dump_dag_data
+      signature: '(data: ''Mapping[str, Any]'') -> ''str'''
+    entry_point_specs:
+      kind: function
+      qualified_name: kedro_pipeline.deploy.render.entry_point_specs
+      signature: '(default: ''Pipeline'', config: ''RenderConfig'') -> ''List[EntryPointSpec]'''
+    exit_task:
+      kind: function
+      qualified_name: kedro_pipeline.deploy.render.exit_task
+      signature: '(pipeline: ''Pipeline'', config: ''RenderConfig'') -> ''Optional[TaskSpec]'''
+    is_strict:
+      kind: function
+      qualified_name: kedro_pipeline.deploy.render.is_strict
+      signature: '(node_name: ''str'', upstream_name: ''str'', config: ''RenderConfig'') -> ''bool'''
+    node_retries:
+      kind: function
+      qualified_name: kedro_pipeline.deploy.render.node_retries
+      signature: '(node_name: ''str'', config: ''RenderConfig'') -> ''int'''
+    render_chart_files:
+      kind: function
+      qualified_name: kedro_pipeline.deploy.render.render_chart_files
+      signature: '(default: ''Pipeline'', config: ''RenderConfig'') -> ''Dict[str, str]'''
+    render_dag_data:
+      kind: function
+      qualified_name: kedro_pipeline.deploy.render.render_dag_data
+      signature: '(default: ''Pipeline'', config: ''RenderConfig'') -> ''Dict[str, Any]'''
+    render_files:
+      kind: function
+      qualified_name: kedro_pipeline.deploy.render.render_files
+      signature: '(environments: ''Optional[Sequence[str]]'' = None) -> ''Dict[str, str]'''
+    tag_values:
+      kind: function
+      qualified_name: kedro_pipeline.deploy.render.tag_values
+      signature: '(tags: ''Iterable[str]'', family: ''str'') -> ''List[str]'''
+    task_data:
+      kind: function
+      qualified_name: kedro_pipeline.deploy.render.task_data
+      signature: '(task: ''TaskSpec'') -> ''Dict[str, Any]'''
+    write_files:
+      kind: function
+      qualified_name: kedro_pipeline.deploy.render.write_files
+      signature: '(files: ''Mapping[str, str]'', output_dir: ''Path'') -> ''List[Path]'''
+  after: null
+  justification: '2 et 7. Module déplacé dans `armature.deploy` ; le rendu reçoit les déclarations du projet : son identité
+    (espace de noms des commandes, chart `workflow.chart` d''argo.yml) pour l''en-tête et le dossier de sortie des fichiers,
+    et le cron de chaque point d''entrée déclaré dans argo.yml (`schedule`) au lieu de `minute` / `hour` / `weekly` et `runtime.WEEKLY_DAY`.
+    Fichiers dag-*.yaml identiques octet pour octet.'
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.docs_config
+  before:
+    PARAMETER_FILES_GLOB:
+      kind: constant
+      qualified_name: kedro_pipeline.docs_config.PARAMETER_FILES_GLOB
+      value: '''parameters_*.yml'''
+    ParameterRow:
+      kind: class
+      methods: {}
+      qualified_name: kedro_pipeline.docs_config.ParameterRow
+      signature: '(path: str, value: str, comment: str, is_section: bool, depth: int) -> None'
+    ParameterSection:
+      kind: class
+      methods: {}
+      qualified_name: kedro_pipeline.docs_config.ParameterSection
+      signature: '(file_name: str, key: str, comment_lines: Sequence[str], rows: Sequence[kedro_pipeline.docs_config.ParameterRow])
+        -> None'
+    build_configuration_page:
+      kind: function
+      qualified_name: kedro_pipeline.docs_config.build_configuration_page
+      signature: '(source_dir: pathlib._local.Path, max_value_length: int = 160, source_label: Optional[str] = None) -> str'
+    format_value:
+      kind: function
+      qualified_name: kedro_pipeline.docs_config.format_value
+      signature: '(value: Any, max_length: int) -> str'
+    read_sections:
+      kind: function
+      qualified_name: kedro_pipeline.docs_config.read_sections
+      signature: '(path: pathlib._local.Path, max_value_length: int = 160) -> List[kedro_pipeline.docs_config.ParameterSection]'
+  after: null
+  justification: 2 et 7. Module déplacé dans `armature.kedro.docs_config` ; la commande citée dans l'introduction de la page
+    générée est passée par le projet (`kedro trade docs-config`). Page non versionnée.
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.hooks
+  before:
+    GIT_SHA_VARIABLE:
+      kind: constant
+      qualified_name: kedro_pipeline.hooks.GIT_SHA_VARIABLE
+      value: '''GIT_SHA'''
+    IMAGE_TAG_VARIABLE:
+      kind: constant
+      qualified_name: kedro_pipeline.hooks.IMAGE_TAG_VARIABLE
+      value: '''IMAGE_TAG'''
+    LOCAL_RUN_SUFFIX:
+      kind: constant
+      qualified_name: kedro_pipeline.hooks.LOCAL_RUN_SUFFIX
+      value: '''local'''
+    RUNTIME_INPUT:
+      kind: constant
+      qualified_name: kedro_pipeline.hooks.RUNTIME_INPUT
+      value: '''params:runtime'''
+    TRACKING_INPUT:
+      kind: constant
+      qualified_name: kedro_pipeline.hooks.TRACKING_INPUT
+      value: '''params:tracking'''
+    TradeRunHooks:
+      kind: class
+      methods:
+        after_context_created:
+          kind: method
+          signature: '(self, context: Any) -> None'
+        before_node_run:
+          kind: method
+          signature: '(self, node: Any, inputs: Dict[str, Any]) -> Optional[Dict[str, Any]]'
+        before_pipeline_run:
+          kind: method
+          signature: '(self, run_params: Dict[str, Any], pipeline: Any, catalog: Any) -> None'
+        on_node_error:
+          kind: method
+          signature: '(self, error: BaseException, node: Any, catalog: Any) -> None'
+      qualified_name: kedro_pipeline.hooks.TradeRunHooks
+      signature: () -> None
+    WORKFLOW_ID_VARIABLE:
+      kind: constant
+      qualified_name: kedro_pipeline.hooks.WORKFLOW_ID_VARIABLE
+      value: '''WORKFLOW_ID'''
+    logger:
+      kind: constant
+      qualified_name: kedro_pipeline.hooks.logger
+      value: <Logger kedro_pipeline.hooks (WARNING)>
+    run_context:
+      kind: function
+      qualified_name: kedro_pipeline.hooks.run_context
+      signature: '(env: Optional[str], tracking: Mapping[str, Any], environ: Mapping[str, str], *, started_at: float) -> Dict[str,
+        Any]'
+    run_tags:
+      kind: function
+      qualified_name: kedro_pipeline.hooks.run_tags
+      signature: '(task: str, env: Optional[str], runtime: Mapping[str, Any], environ: Mapping[str, str]) -> Dict[str, str]'
+    task_name:
+      kind: function
+      qualified_name: kedro_pipeline.hooks.task_name
+      signature: '(run_params: Mapping[str, Any]) -> str'
+    with_resolved_n_jobs:
+      kind: function
+      qualified_name: kedro_pipeline.hooks.with_resolved_n_jobs
+      signature: '(runtime: Mapping[str, Any]) -> Dict[str, Any]'
+  after: null
+  justification: 2 et 7. Module déplacé dans `armature.kedro.hooks` ; `TradeRunHooks` devient `RunHooks`, qui reçoit les filtres
+    de périmètre du forçage déclarés par le projet (`FORCE_SCOPE_FILTERS`) au lieu de les importer ; mêmes tags de run.
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.invalidation
+  before: null
+  after:
+    CONCORDANCE_FINGERPRINT:
+      kind: constant
+      qualified_name: kedro_pipeline.invalidation.CONCORDANCE_FINGERPRINT
+      value: '''concordance'''
+    CONSENSUS_FINGERPRINT:
+      kind: constant
+      qualified_name: kedro_pipeline.invalidation.CONSENSUS_FINGERPRINT
+      value: '''consensus'''
+    CONTEXT_DIMENSIONS:
+      kind: constant
+      qualified_name: kedro_pipeline.invalidation.CONTEXT_DIMENSIONS
+      value: frozenset({'TIME_PERIOD', 'flow', 'freq', 'hs_vintage', 'indicators'})
+    INVALIDATION:
+      kind: constant
+      qualified_name: kedro_pipeline.invalidation.INVALIDATION
+      value: Invalidation(steps=(InvalidableStep(name='partners', dimensions=frozenset({'classification', 'product', 'reporter'}),
+        names=<function partner_names at 0x…>, dataset=None), Invalidabl...
+    flow_qualifiers:
+      kind: function
+      qualified_name: kedro_pipeline.invalidation.flow_qualifiers
+      signature: () -> Tuple[str, ...]
+    network_names:
+      kind: function
+      qualified_name: kedro_pipeline.invalidation.network_names
+      signature: '(parameters: Mapping[str, Any]) -> Tuple[str, ...]'
+    partner_names:
+      kind: function
+      qualified_name: kedro_pipeline.invalidation.partner_names
+      signature: '(parameters: Mapping[str, Any]) -> Tuple[str, ...]'
+    synthesis_names:
+      kind: function
+      qualified_name: kedro_pipeline.invalidation.synthesis_names
+      signature: '(parameters: Mapping[str, Any]) -> Tuple[str, ...]'
+  justification: '8 (et 7). Déclarations des étapes invalidables de la commande `kedro trade invalidate-freshness`, port du
+    script `scripts/invalidate_freshness.py` (devenu un appel de la commande) : mêmes étapes, noms d''empreintes, filtres
+    de périmètre, sens de flux, codes de sortie et messages.'
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.datasets/ClientFactoryDataset
+  before:
+    kind: class
+    methods:
+      exists:
+        kind: method
+        signature: (self) -> 'bool'
+      from_config:
+        kind: method
+        signature: '(name: ''str'', config: ''dict[str, Any]'', load_version: ''str | None'' = None, save_version: ''str |
+          None'' = None) -> ''AbstractDataset'''
+      load:
+        kind: method
+        signature: (self) -> statflows.core.factory.ClientFactory
+      release:
+        kind: method
+        signature: (self) -> 'None'
+      save:
+        kind: method
+        signature: '(self, data: Any) -> None'
+    qualified_name: kedro_pipeline.io.datasets.ClientFactoryDataset
+    signature: '(*, factory: str, options: Optional[Mapping[str, Any]] = None, credentials: Optional[Mapping[str, Any]] =
+      None, metadata: Optional[Dict[str, Any]] = None) -> None'
+  after: null
+  justification: '2. Chemins d''import : dataset déplacé dans `armature.kedro.datasets` (chaînes `type:` du catalogue mises
+    à jour) ; signature et comportement inchangés.'
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.datasets/ConcordanceCacheDataset
+  before:
+    kind: class
+    methods:
+      exists:
+        kind: method
+        signature: (self) -> 'bool'
+      from_config:
+        kind: method
+        signature: '(name: ''str'', config: ''dict[str, Any]'', load_version: ''str | None'' = None, save_version: ''str |
+          None'' = None) -> ''AbstractDataset'''
+      load:
+        kind: method
+        signature: (self) -> kedro_pipeline.io.datasets.ConcordanceCache
+      release:
+        kind: method
+        signature: (self) -> 'None'
+      save:
+        kind: method
+        signature: '(self, data: kedro_pipeline.io.datasets.ConcordanceCache) -> None'
+    qualified_name: kedro_pipeline.io.datasets.ConcordanceCacheDataset
+    signature: '(*, cache_path: str, bucket: Optional[str] = None, metadata: Optional[Dict[str, Any]] = None) -> None'
+  after:
+    kind: class
+    methods:
+      designation:
+        kind: method
+        signature: (self) -> kedro_pipeline.io.datasets.ConcordanceCache
+      exists:
+        kind: method
+        signature: (self) -> 'bool'
+      from_config:
+        kind: method
+        signature: '(name: ''str'', config: ''dict[str, Any]'', load_version: ''str | None'' = None, save_version: ''str |
+          None'' = None) -> ''AbstractDataset'''
+      load:
+        kind: method
+        signature: (self) -> kedro_pipeline.io.datasets.ConcordanceCache
+      release:
+        kind: method
+        signature: (self) -> 'None'
+      save:
+        kind: method
+        signature: '(self, data: kedro_pipeline.io.datasets.ConcordanceCache) -> None'
+    qualified_name: kedro_pipeline.io.datasets.ConcordanceCacheDataset
+    signature: '(*, cache_path: str, bucket: Optional[str] = None, metadata: Optional[Dict[str, Any]] = None) -> None'
+  justification: '7. Injection des déclarations du projet : le dataset du cache des tables de passage, propre au commerce,
+    expose ce qu''il désigne (`designation()`), lu par le contrôle générique de `kedro trade config-check` à la place d''un
+    cas particulier codé dans le contrôle ; mêmes valeurs comparées.'
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.datasets/DuckLakeCatalogs
+  before:
+    kind: class
+    methods:
+      connector:
+        kind: method
+        signature: '(self, location: armature.ducklake.location.DuckLakeLocation, *, create_db_if_missing: bool = False) ->
+          Any'
+      has_postgres:
+        kind: property
+        signature: null
+      serving:
+        kind: method
+        signature: '(self, location: armature.ducklake.location.DuckLakeLocation, sources: Mapping[str, armature.ducklake.location.DuckLakeLocation])
+          -> armature.serving.catalog.ServingCatalog'
+      table:
+        kind: method
+        signature: '(self, location: armature.ducklake.location.DuckLakeLocation) -> armature.ducklake.table.DuckLakeTable'
+    qualified_name: kedro_pipeline.io.datasets.DuckLakeCatalogs
+    signature: '(pg: Mapping[str, Any], s3: Mapping[str, Any], connector_factory: Any) -> None'
+  after: null
+  justification: '2. Chemins d''import : dataset déplacé dans `armature.kedro.datasets` (chaînes `type:` du catalogue mises
+    à jour) ; signature et comportement inchangés.'
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.datasets/DuckLakeCatalogsDataset
+  before:
+    kind: class
+    methods:
+      exists:
+        kind: method
+        signature: (self) -> 'bool'
+      from_config:
+        kind: method
+        signature: '(name: ''str'', config: ''dict[str, Any]'', load_version: ''str | None'' = None, save_version: ''str |
+          None'' = None) -> ''AbstractDataset'''
+      load:
+        kind: method
+        signature: (self) -> kedro_pipeline.io.datasets.DuckLakeCatalogs
+      release:
+        kind: method
+        signature: (self) -> 'None'
+      save:
+        kind: method
+        signature: '(self, data: Any) -> None'
+    qualified_name: kedro_pipeline.io.datasets.DuckLakeCatalogsDataset
+    signature: '(*, credentials: Optional[Mapping[str, Any]] = None, metadata: Optional[Dict[str, Any]] = None) -> None'
+  after: null
+  justification: '2. Chemins d''import : dataset déplacé dans `armature.kedro.datasets` (chaînes `type:` du catalogue mises
+    à jour) ; signature et comportement inchangés.'
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.datasets/DuckLakeTableDataset
+  before:
+    kind: class
+    methods:
+      exists:
+        kind: method
+        signature: (self) -> 'bool'
+      from_config:
+        kind: method
+        signature: '(name: ''str'', config: ''dict[str, Any]'', load_version: ''str | None'' = None, save_version: ''str |
+          None'' = None) -> ''AbstractDataset'''
+      load:
+        kind: method
+        signature: (self) -> armature.ducklake.table.DuckLakeTable
+      location:
+        kind: property
+        signature: null
+      release:
+        kind: method
+        signature: (self) -> 'None'
+      save:
+        kind: method
+        signature: '(self, data: armature.ducklake.table.DuckLakeTable) -> None'
+    qualified_name: kedro_pipeline.io.datasets.DuckLakeTableDataset
+    signature: '(*, location: Mapping[str, Any], credentials: Optional[Mapping[str, Any]] = None, metadata: Optional[Dict[str,
+      Any]] = None) -> None'
+  after: null
+  justification: '2. Chemins d''import : dataset déplacé dans `armature.kedro.datasets` (chaînes `type:` du catalogue mises
+    à jour) ; signature et comportement inchangés.'
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.datasets/FreshnessRegistryDataset
+  before:
+    kind: class
+    methods:
+      exists:
+        kind: method
+        signature: (self) -> 'bool'
+      from_config:
+        kind: method
+        signature: '(name: ''str'', config: ''dict[str, Any]'', load_version: ''str | None'' = None, save_version: ''str |
+          None'' = None) -> ''AbstractDataset'''
+      load:
+        kind: method
+        signature: (self) -> armature.freshness.registry.FreshnessRegistry
+      release:
+        kind: method
+        signature: (self) -> 'None'
+      save:
+        kind: method
+        signature: '(self, data: armature.freshness.registry.FreshnessRegistry) -> None'
+    qualified_name: kedro_pipeline.io.datasets.FreshnessRegistryDataset
+    signature: '(*, path_template: str, step: str, bucket: Optional[str] = None, credentials: Optional[Mapping[str, Any]]
+      = None, shard_separator: str = ''/'', metadata: Optional[Dict[str, Any]] = None) -> None'
+  after: null
+  justification: '2. Chemins d''import : dataset déplacé dans `armature.kedro.datasets` (chaînes `type:` du catalogue mises
+    à jour) ; signature et comportement inchangés.'
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.datasets/ServingCatalogDataset
+  before:
+    kind: class
+    methods:
+      exists:
+        kind: method
+        signature: (self) -> 'bool'
+      from_config:
+        kind: method
+        signature: '(name: ''str'', config: ''dict[str, Any]'', load_version: ''str | None'' = None, save_version: ''str |
+          None'' = None) -> ''AbstractDataset'''
+      load:
+        kind: method
+        signature: (self) -> armature.serving.catalog.ServingCatalog
+      release:
+        kind: method
+        signature: (self) -> 'None'
+      save:
+        kind: method
+        signature: '(self, data: armature.serving.catalog.ServingCatalog) -> None'
+    qualified_name: kedro_pipeline.io.datasets.ServingCatalogDataset
+    signature: '(*, location: Mapping[str, Any], sources: Optional[Mapping[str, Mapping[str, Any]]] = None, credentials: Optional[Mapping[str,
+      Any]] = None, metadata: Optional[Dict[str, Any]] = None) -> None'
+  after: null
+  justification: '2. Chemins d''import : dataset déplacé dans `armature.kedro.datasets` (chaînes `type:` du catalogue mises
+    à jour) ; signature et comportement inchangés.'
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.datasets/s3_storage_options
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.io.datasets.s3_storage_options
+    signature: '(s3: Optional[Mapping[str, Any]]) -> Optional[Dict[str, Any]]'
+  after: null
+  justification: '2. Chemins d''import : dataset déplacé dans `armature.kedro.datasets` (chaînes `type:` du catalogue mises
+    à jour) ; signature et comportement inchangés.'
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.datasets/template_fields
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.io.datasets.template_fields
+    signature: '(path_template: str) -> List[str]'
+  after: null
+  justification: '2. Chemins d''import : dataset déplacé dans `armature.kedro.datasets` (chaînes `type:` du catalogue mises
+    à jour) ; signature et comportement inchangés.'
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.io.mlflow_datasets
+  before:
+    MlflowRunMetricsDataset:
+      kind: class
+      methods:
+        exists:
+          kind: method
+          signature: (self) -> 'bool'
+        from_config:
+          kind: method
+          signature: '(name: ''str'', config: ''dict[str, Any]'', load_version: ''str | None'' = None, save_version: ''str
+            | None'' = None) -> ''AbstractDataset'''
+        load:
+          kind: method
+          signature: (self) -> dict[str, typing.Union[dict[str, float], list[dict[str, float]]]]
+        release:
+          kind: method
+          signature: (self) -> 'None'
+        run_id:
+          kind: property
+          signature: null
+        save:
+          kind: method
+          signature: '(self, data: Mapping[str, Any]) -> None'
+      qualified_name: kedro_pipeline.io.mlflow_datasets.MlflowRunMetricsDataset
+      signature: '(prefix: Optional[str] = '''', run_id: Optional[str] = None, metadata: Optional[Dict[str, Any]] = None)
+        -> None'
+    MlflowTablesDataset:
+      kind: class
+      methods:
+        exists:
+          kind: method
+          signature: (self) -> 'bool'
+        from_config:
+          kind: method
+          signature: '(name: ''str'', config: ''dict[str, Any]'', load_version: ''str | None'' = None, save_version: ''str
+            | None'' = None) -> ''AbstractDataset'''
+        load:
+          kind: method
+          signature: (self) -> Dict[str, pandas.DataFrame]
+        release:
+          kind: method
+          signature: (self) -> 'None'
+        save:
+          kind: method
+          signature: '(self, data: Mapping[str, Any]) -> None'
+      qualified_name: kedro_pipeline.io.mlflow_datasets.MlflowTablesDataset
+      signature: '(*, artifact_path: str = '''', metadata: Optional[Dict[str, Any]] = None) -> None'
+    logger:
+      kind: constant
+      qualified_name: kedro_pipeline.io.mlflow_datasets.logger
+      value: <Logger kedro_pipeline.io.mlflow_datasets (WARNING)>
+    metric_points:
+      kind: function
+      qualified_name: kedro_pipeline.io.mlflow_datasets.metric_points
+      signature: '(value: Any) -> List[Tuple[float, int]]'
+    metric_target:
+      kind: function
+      qualified_name: kedro_pipeline.io.mlflow_datasets.metric_target
+      signature: '(key: str) -> Tuple[str, Optional[int]]'
+  after: null
+  justification: '2 et 7. Module déplacé dans `armature.kedro.mlflow_datasets` ; `MlflowRunMetricsDataset` reçoit le pas MLflow
+    d''une unité (`unit_step`, déclaré dans le catalogue : `kedro_pipeline.reporting.metrics.vintage_step`) au lieu de l''importer
+    ; mêmes métriques aux mêmes pas.'
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.methodology/main
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.methodology.main
+    signature: '(argv: ''Optional[Sequence[str]]'' = None) -> ''int'''
+  after: null
+  justification: '8 (et 2). Le point d''entrée `python -m kedro_pipeline.methodology` devient la commande `kedro trade methodology`
+    : même mécanisme (`armature.methodology.main`), mêmes sous-commandes et options ; aucune révision ni aucun `code_hash`
+    du verrou ne change (seul son en-tête cite la commande).'
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.mlflow_hook
+  before:
+    GuardedMlflowHook:
+      kind: class
+      methods:
+        after_catalog_created:
+          kind: method
+          signature: '(self, catalog: Any, conf_catalog: Dict[str, Any], conf_creds: Dict[str, Any], parameters: Dict[str,
+            Any], save_version: str, load_versions: Dict[str, str]) -> None'
+        after_context_created:
+          kind: method
+          signature: '(self, context: Any) -> None'
+        after_pipeline_run:
+          kind: method
+          signature: '(self, run_params: Dict[str, Any], pipeline: Any, catalog: Any) -> None'
+        before_node_run:
+          kind: method
+          signature: '(self, node: Any, catalog: Any, inputs: Dict[str, Any], is_async: bool) -> None'
+        before_pipeline_run:
+          kind: method
+          signature: '(self, run_params: Dict[str, Any], pipeline: Any, catalog: Any) -> None'
+        on_pipeline_error:
+          kind: method
+          signature: '(self, error: Exception, run_params: Dict[str, Any], pipeline: Any, catalog: Any) -> None'
+        sanitize_param_name:
+          kind: method
+          signature: '(self, name: str) -> str'
+      qualified_name: kedro_pipeline.mlflow_hook.GuardedMlflowHook
+      signature: () -> None
+    PROBE_ENVIRONMENT:
+      kind: constant
+      qualified_name: kedro_pipeline.mlflow_hook.PROBE_ENVIRONMENT
+      value: '{''MLFLOW_HTTP_REQUEST_TIMEOUT'': ''5'', ''MLFLOW_HTTP_REQUEST_MAX_RETRIES'': ''0''}'
+    logger:
+      kind: constant
+      qualified_name: kedro_pipeline.mlflow_hook.logger
+      value: <Logger kedro_pipeline.mlflow_hook (WARNING)>
+    probe_tracking_uri:
+      kind: function
+      qualified_name: kedro_pipeline.mlflow_hook.probe_tracking_uri
+      signature: '(uri: str) -> Optional[str]'
+  after: null
+  justification: '2. Chemins d''import : module déplacé dans `armature.kedro.mlflow_hook` ; symboles inchangés.'
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.pipelines._common
+  before:
+    ARTIFACTS_KEY:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines._common.ARTIFACTS_KEY
+      value: '''artifacts'''
+    ARTIFACTS_PREFIX:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines._common.ARTIFACTS_PREFIX
+      value: '''mlflow.artifacts.'''
+    BACI_LARGE:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines._common.BACI_LARGE
+      value: '''baci-large'''
+    CADENCE_DAILY:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines._common.CADENCE_DAILY
+      value: '''cadence.daily'''
+    CADENCE_WEEKLY:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines._common.CADENCE_WEEKLY
+      value: '''cadence.weekly'''
+    COMPUTE_MEDIUM:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines._common.COMPUTE_MEDIUM
+      value: '''compute-medium'''
+    DOWNLOAD:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines._common.DOWNLOAD
+      value: '''download'''
+    EXPERIMENT_BACI:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines._common.EXPERIMENT_BACI
+      value: '''experiment.trade-02-baci'''
+    EXPERIMENT_DOWNLOADS:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines._common.EXPERIMENT_DOWNLOADS
+      value: '''experiment.trade-01-downloads'''
+    EXPERIMENT_MAINTENANCE:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines._common.EXPERIMENT_MAINTENANCE
+      value: '''experiment.trade-00-maintenance'''
+    EXPERIMENT_SERVING:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines._common.EXPERIMENT_SERVING
+      value: '''experiment.trade-04-serving'''
+    EXPERIMENT_VULNERABILITIES:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines._common.EXPERIMENT_VULNERABILITIES
+      value: '''experiment.trade-03-vulnerabilities'''
+    IO_SMALL:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines._common.IO_SMALL
+      value: '''io-small'''
+    METRICS_KEY:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines._common.METRICS_KEY
+      value: '''metrics'''
+    METRICS_PREFIX:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines._common.METRICS_PREFIX
+      value: '''mlflow.metrics.'''
+    MUTEX_MAINTENANCE:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines._common.MUTEX_MAINTENANCE
+      value: '''mutex.trade-maintenance'''
+    MUTEX_SERVING:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines._common.MUTEX_SERVING
+      value: '''mutex.trade-serving'''
+    NodeReporting:
+      kind: class
+      methods:
+        publish:
+          kind: method
+          signature: '(self, result: ''StepResult'') -> ''bool'''
+      qualified_name: kedro_pipeline.pipelines._common.NodeReporting
+      signature: '(node: ''str'', tracking: ''Mapping[str, Any]'', sections: ''SectionsRegistry'', step_tracker: ''RunTracker'',
+        report_tracker: ''RunTracker'', started_at: ''float'' = <factory>, step: ''Optional[str]'' = None) -> None'
+    ON_EXIT:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines._common.ON_EXIT
+      value: '''onexit'''
+    SYNTHESIS_CPU:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines._common.SYNTHESIS_CPU
+      value: '''synthesis-cpu'''
+    TAG_SEPARATOR:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines._common.TAG_SEPARATOR
+      value: '''.'''
+    artifacts_of:
+      kind: function
+      qualified_name: kedro_pipeline.pipelines._common.artifacts_of
+      signature: '(result: ''StepResult'') -> ''Dict[str, pd.DataFrame]'''
+    finish_step:
+      kind: function
+      qualified_name: kedro_pipeline.pipelines._common.finish_step
+      signature: '(result: ''StepResult'', *registries: ''Any'', outputs: ''Optional[Mapping[str, Any]]'' = None, artifacts:
+        ''bool'' = True, failure: ''Any'' = <object object at 0x…>, reporting: ''Optional[NodeReporting]'' = None, reported:
+        ''Optional[StepResult]'' = None) -> ''Dict[str, Any]'''
+    force_spec:
+      kind: function
+      qualified_name: kedro_pipeline.pipelines._common.force_spec
+      signature: '(runtime: ''Mapping[str, Any]'') -> ''ForceSpec'''
+    logger:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines._common.logger
+      value: <Logger kedro_pipeline.pipelines._common (WARNING)>
+    metrics_of:
+      kind: function
+      qualified_name: kedro_pipeline.pipelines._common.metrics_of
+      signature: '(result: ''StepResult'') -> ''Dict[str, float]'''
+    n_jobs_of:
+      kind: function
+      qualified_name: kedro_pipeline.pipelines._common.n_jobs_of
+      signature: '(block: ''Optional[Mapping[str, Any]]'', runtime: ''Mapping[str, Any]'') -> ''int'''
+    node_reporting:
+      kind: function
+      qualified_name: kedro_pipeline.pipelines._common.node_reporting
+      signature: '(node: ''str'', tracking: ''Optional[Mapping[str, Any]]'', *, sections: ''SectionsRegistry'', name: ''Optional[str]''
+        = None) -> ''NodeReporting'''
+    progress_of:
+      kind: function
+      qualified_name: kedro_pipeline.pipelines._common.progress_of
+      signature: '(name: ''str'') -> ''Optional[str]'''
+    reporting_outputs:
+      kind: function
+      qualified_name: kedro_pipeline.pipelines._common.reporting_outputs
+      signature: '(node: ''str'') -> ''Dict[str, str]'''
+    reporting_values:
+      kind: function
+      qualified_name: kedro_pipeline.pipelines._common.reporting_values
+      signature: '(outputs: ''Iterable[str]'', result: ''StepResult'') -> ''Dict[str, Any]'''
+    run_id:
+      kind: function
+      qualified_name: kedro_pipeline.pipelines._common.run_id
+      signature: () -> 'Optional[str]'
+  after: null
+  justification: 2 et 7. Plomberie des nœuds déplacée dans `armature.kedro.nodes` (`force_spec` reçoit les filtres de périmètre
+    déclarés par le projet) ; tags d'expérience, de cadence et de mutex et types de machine du commerce déplacés dans `kedro_pipeline.pipelines.tags`,
+    valeurs inchangées.
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.pipelines.maintenance
+  before:
+    create_pipeline:
+      kind: function
+      qualified_name: kedro_pipeline.pipelines.maintenance.create_pipeline
+      signature: '(parameters: ''Optional[Mapping[str, Any]]'' = None, **kwargs: ''Any'') -> ''Pipeline'''
+  after: null
+  justification: 2 et 7. Pipeline de maintenance fourni par la fabrique `armature.kedro.pipelines.maintenance.create_pipeline`,
+    qui reçoit du projet le registre des sections du rapport, les tags (expérience, mutex) et le type de machine ; même nœud
+    `maintain_ducklake`, mêmes entrées, sorties et tags.
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.pipelines.maintenance.nodes
+  before:
+    STALE_RUNS_METRIC:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines.maintenance.nodes.STALE_RUNS_METRIC
+      value: '''mlflow/stale_runs_closed'''
+    maintain_ducklake:
+      kind: function
+      qualified_name: kedro_pipeline.pipelines.maintenance.nodes.maintain_ducklake
+      signature: '(catalogs: ''Any'', maintenance: ''Mapping[str, Any]'', tracking: ''Mapping[str, Any]'', cursors: ''Optional[FreshnessRegistry]''
+        = None) -> ''Dict[str, Any]'''
+  after: null
+  justification: 2 et 7. Pipeline de maintenance fourni par la fabrique `armature.kedro.pipelines.maintenance.create_pipeline`,
+    qui reçoit du projet le registre des sections du rapport, les tags (expérience, mutex) et le type de machine ; même nœud
+    `maintain_ducklake`, mêmes entrées, sorties et tags.
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.pipelines.maintenance.pipeline
+  before:
+    create_pipeline:
+      kind: function
+      qualified_name: kedro_pipeline.pipelines.maintenance.pipeline.create_pipeline
+      signature: '(parameters: ''Optional[Mapping[str, Any]]'' = None, **kwargs: ''Any'') -> ''Pipeline'''
+  after: null
+  justification: 2 et 7. Pipeline de maintenance fourni par la fabrique `armature.kedro.pipelines.maintenance.create_pipeline`,
+    qui reçoit du projet le registre des sections du rapport, les tags (expérience, mutex) et le type de machine ; même nœud
+    `maintain_ducklake`, mêmes entrées, sorties et tags.
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.pipelines.tags
+  before: null
+  after:
+    BACI_LARGE:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines.tags.BACI_LARGE
+      value: '''baci-large'''
+    CADENCE_DAILY:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines.tags.CADENCE_DAILY
+      value: '''cadence.daily'''
+    CADENCE_WEEKLY:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines.tags.CADENCE_WEEKLY
+      value: '''cadence.weekly'''
+    COMPUTE_MEDIUM:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines.tags.COMPUTE_MEDIUM
+      value: '''compute-medium'''
+    DOWNLOAD:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines.tags.DOWNLOAD
+      value: '''download'''
+    EXPERIMENT_BACI:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines.tags.EXPERIMENT_BACI
+      value: '''experiment.trade-02-baci'''
+    EXPERIMENT_DOWNLOADS:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines.tags.EXPERIMENT_DOWNLOADS
+      value: '''experiment.trade-01-downloads'''
+    EXPERIMENT_MAINTENANCE:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines.tags.EXPERIMENT_MAINTENANCE
+      value: '''experiment.trade-00-maintenance'''
+    EXPERIMENT_SERVING:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines.tags.EXPERIMENT_SERVING
+      value: '''experiment.trade-04-serving'''
+    EXPERIMENT_VULNERABILITIES:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines.tags.EXPERIMENT_VULNERABILITIES
+      value: '''experiment.trade-03-vulnerabilities'''
+    IO_SMALL:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines.tags.IO_SMALL
+      value: '''io-small'''
+    MUTEX_MAINTENANCE:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines.tags.MUTEX_MAINTENANCE
+      value: '''mutex.trade-maintenance'''
+    MUTEX_SERVING:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines.tags.MUTEX_SERVING
+      value: '''mutex.trade-serving'''
+    SYNTHESIS_CPU:
+      kind: constant
+      qualified_name: kedro_pipeline.pipelines.tags.SYNTHESIS_CPU
+      value: '''synthesis-cpu'''
+  justification: '2. Chemins d''import : tags d''expérience, de cadence et de mutex et types de machine du commerce, auparavant
+    dans `kedro_pipeline.pipelines._common`, regroupés dans ce module du projet ; valeurs inchangées.'
+  prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.settings/HOOKS
+  before:
+    kind: constant
+    qualified_name: kedro_pipeline.settings.HOOKS
+    value: (<kedro_pipeline.hooks.TradeRunHooks object at 0x…>, <kedro_pipeline.mlflow_hook.GuardedMlflowHook object at 0x…>)
+  after:
+    kind: constant
+    qualified_name: kedro_pipeline.settings.HOOKS
+    value: (<armature.kedro.hooks.RunHooks object at 0x…>, <armature.kedro.mlflow_hook.GuardedMlflowHook object at 0x…>)
+  justification: '2 et 7. Hooks construits par `armature.kedro.settings.project_settings` : classes déplacées dans armature
+    (`TradeRunHooks` devient `RunHooks`, paramétré par les filtres de périmètre du projet), même ordre d''enregistrement.'
+  prompt: R-04
+- reference: contract-*.json
+  path: /ducklake/catalog/*/type
+  before: kedro_pipeline.io.datasets.ClientFactoryDataset
+  after: armature.kedro.datasets.ClientFactoryDataset
+  justification: '3. Chaînes `type:` du catalogue Kedro : le dataset est déplacé dans `armature.kedro` ; ses arguments restent
+    identiques.'
+  prompt: R-04
+- reference: contract-*.json
+  path: /ducklake/catalog/*/type
+  before: kedro_pipeline.io.datasets.DuckLakeCatalogsDataset
+  after: armature.kedro.datasets.DuckLakeCatalogsDataset
+  justification: '3. Chaînes `type:` du catalogue Kedro : le dataset est déplacé dans `armature.kedro` ; ses arguments restent
+    identiques.'
+  prompt: R-04
+- reference: contract-*.json
+  path: /ducklake/catalog/*/type
+  before: kedro_pipeline.io.datasets.DuckLakeTableDataset
+  after: armature.kedro.datasets.DuckLakeTableDataset
+  justification: '3. Chaînes `type:` du catalogue Kedro : le dataset est déplacé dans `armature.kedro` ; ses arguments restent
+    identiques.'
+  prompt: R-04
+- reference: contract-*.json
+  path: /ducklake/catalog/*/type
+  before: kedro_pipeline.io.datasets.FreshnessRegistryDataset
+  after: armature.kedro.datasets.FreshnessRegistryDataset
+  justification: '3. Chaînes `type:` du catalogue Kedro : le dataset est déplacé dans `armature.kedro` ; ses arguments restent
+    identiques.'
+  prompt: R-04
+- reference: contract-*.json
+  path: /ducklake/catalog/*/type
+  before: kedro_pipeline.io.datasets.ServingCatalogDataset
+  after: armature.kedro.datasets.ServingCatalogDataset
+  justification: '3. Chaînes `type:` du catalogue Kedro : le dataset est déplacé dans `armature.kedro` ; ses arguments restent
+    identiques.'
+  prompt: R-04
+- reference: contract-[cd]*.json
+  path: /ducklake/catalog/*/type
+  before: kedro_pipeline.io.mlflow_datasets.MlflowRunMetricsDataset
+  after: armature.kedro.mlflow_datasets.MlflowRunMetricsDataset
+  justification: '3. Chaînes `type:` du catalogue Kedro : le dataset est déplacé dans `armature.kedro` ; ses arguments restent
+    identiques.'
+  prompt: R-04
+- reference: contract-[cd]*.json
+  path: /ducklake/catalog/*/type
+  before: kedro_pipeline.io.mlflow_datasets.MlflowTablesDataset
+  after: armature.kedro.mlflow_datasets.MlflowTablesDataset
+  justification: '3. Chaînes `type:` du catalogue Kedro : le dataset est déplacé dans `armature.kedro` ; ses arguments restent
+    identiques.'
+  prompt: R-04
+- reference: contract-*.json
+  path: /registries/cursors/type
+  before: kedro_pipeline.io.datasets.FreshnessRegistryDataset
+  after: armature.kedro.datasets.FreshnessRegistryDataset
+  justification: '3. Chaînes `type:` du catalogue Kedro : le dataset est déplacé dans `armature.kedro` ; ses arguments restent
+    identiques.'
+  prompt: R-04
+- reference: contract-[cd]*.json
+  path: /ducklake/catalog/mlflow.metrics.{node}/unit_step
+  before: null
+  after: kedro_pipeline.reporting.metrics.vintage_step
+  justification: '7. Injection des déclarations du projet : le pas MLflow d''une unité suivie dans le run de son nœud (année
+    du millésime SH) est déclaré dans le catalogue et passé au dataset générique, qui l''importait du code du commerce ; mêmes
+    métriques aux mêmes pas.'
+  prompt: R-04
+- reference: contract-*.json
+  path: /secrets/environment_keys_read
+  before:
+  - GIT_SHA
+  - IMAGE_TAG
+  - KEDRO_ENV
+  - MLFLOW_EXPERIMENT_NAME
+  - MLFLOW_TRACKING_URI
+  - NUM_CPU
+  - TRADE_TEST_ROOT
+  - WORKFLOW_ID
+  after:
+  - GIT_SHA
+  - IMAGE_TAG
+  - KEDRO_ENV
+  - MLFLOW_EXPERIMENT_NAME
+  - MLFLOW_TRACKING_URI
+  - NUM_CPU
+  - WORKFLOW_ID
+  justification: '7. Injection des déclarations du projet : `TRADE_TEST_ROOT` n''est plus une constante du code lue par `environ.get`
+    mais le nom passé au résolveur générique `trade.test_root` par les réglages du projet ; la variable reste lue, par l''environnement
+    `test` seulement, comme avant.'
+  prompt: R-04
+- reference: contract-*.json
+  path: /commands/trade invalidate-freshness
+  before: null
+  after:
+  - --dry-run
+  - --env
+  - --metrics
+  - --periods
+  - --products
+  - --reporters
+  - --reset-cursor
+  - --step
+  - --vintages
+  - -e
+  justification: '8. Commandes d''administration ajoutées au groupe `kedro trade` : `invalidate-freshness` (port du script
+    `scripts/invalidate_freshness.py`, mêmes options) et `methodology` (verrou méthodologique, auparavant `python -m kedro_pipeline.methodology`)
+    ; commandes existantes et options inchangées.'
+  prompt: R-04
+- reference: contract-*.json
+  path: /commands/trade methodology
+  before: null
+  after:
+  - arguments
+  justification: '8. Commandes d''administration ajoutées au groupe `kedro trade` : `invalidate-freshness` (port du script
+    `scripts/invalidate_freshness.py`, mêmes options) et `methodology` (verrou méthodologique, auparavant `python -m kedro_pipeline.methodology`)
+    ; commandes existantes et options inchangées.'
+  prompt: R-04

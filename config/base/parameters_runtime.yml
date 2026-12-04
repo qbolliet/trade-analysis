@@ -22,7 +22,9 @@ runtime:
       HS2017: 2017
       HS2022: 2022
   # Jour de la cadence hebdomadaire (0 = lundi … 6 = dimanche), partagé par BACI,
-  # la synthèse, la cohérence et la maintenance hebdomadaire
+  # la synthèse, la cohérence et la maintenance hebdomadaire. Le cron du point d'entrée
+  # `weekly` d'argo.yml le répète (jour cron WEEKLY_DAY + 1 modulo 7) : `kedro trade
+  # config-check` vérifie leur accord
   WEEKLY_DAY: 5
   # Parallélisme intra-pod : null → NUM_CPU (injecté par Argo) ou os.cpu_count()
   N_JOBS: null

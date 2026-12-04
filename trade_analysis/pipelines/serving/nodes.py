@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import Any, Dict, Mapping
 
 # Modules du package
-from kedro_pipeline.io.datasets import DuckLakeCatalogs
-from kedro_pipeline.pipelines._common import finish_step, node_reporting
+from armature.kedro.datasets import DuckLakeCatalogs
+from armature.kedro.nodes import finish_step, node_reporting
 from kedro_pipeline.reporting.figures import SECTIONS
 from kedro_pipeline.steps._config import serving_location
 from kedro_pipeline.steps.serving import publish_serving, source_tables

@@ -8,11 +8,11 @@
 # ─────────────────────────────────────────────────────────────────────────────
 
 _ducklake: &ducklake
-  type: kedro_pipeline.io.datasets.DuckLakeTableDataset
+  type: armature.kedro.datasets.DuckLakeTableDataset
   credentials: ducklake
 
 _registry: &registry
-  type: kedro_pipeline.io.datasets.FreshnessRegistryDataset
+  type: armature.kedro.datasets.FreshnessRegistryDataset
   bucket: null
 
 # ── Données brutes et référentiels ─────────────────────────────────────────
@@ -98,7 +98,7 @@ state.cursors:
 
 # ── Restitution : catalogue FICHIER serving ─────────────────────────────────
 serving.tables:
-  type: kedro_pipeline.io.datasets.ServingCatalogDataset
+  type: armature.kedro.datasets.ServingCatalogDataset
   credentials: ducklake
   location: {dbname: serving, catalog_alias: serving, schema: dashboard,
              bucket: null, data_path: trade/datasets/serving/}
@@ -112,17 +112,17 @@ serving.tables:
 
 # ── Clients d'API factices (aucun appel réseau) ─────────────────────────────
 clients.eurostat:
-  type: kedro_pipeline.io.datasets.ClientFactoryDataset
+  type: armature.kedro.datasets.ClientFactoryDataset
   factory: tests.pipeline.fakes.FakeEurostatClient
   options: {root: "${trade.test_root:}"}
 
 clients.comtrade:
-  type: kedro_pipeline.io.datasets.ClientFactoryDataset
+  type: armature.kedro.datasets.ClientFactoryDataset
   factory: tests.pipeline.fakes.FakeComtradeClient
   options: {root: "${trade.test_root:}"}
 
 clients.unsd:
-  type: kedro_pipeline.io.datasets.ClientFactoryDataset
+  type: armature.kedro.datasets.ClientFactoryDataset
   factory: tests.pipeline.fakes.FakeUNSDClient
   options: {root: "${trade.test_root:}"}
 

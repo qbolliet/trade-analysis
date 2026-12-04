@@ -66,7 +66,7 @@ def workflow(tmp_path_factory: pytest.TempPathFactory):
     from kedro.framework.project import pipelines
     from kedro.framework.startup import bootstrap_project
 
-    from kedro_pipeline import config
+    from armature.kedro import config
 
     base = tmp_path_factory.mktemp("k13")
     (base / "trade").mkdir()
@@ -151,7 +151,7 @@ def test_metrics_are_grouped_by_section(workflow) -> None:
 
 
 def test_every_configured_check_targets_a_metric_of_its_run(workflow) -> None:
-    from kedro_pipeline.config import load_parameters
+    from armature.kedro.config import load_parameters
     from armature.tracking.report import checks_for_node
 
     tracking = load_parameters("test")["tracking"]

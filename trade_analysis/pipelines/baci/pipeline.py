@@ -10,13 +10,8 @@ from kedro.pipeline import Pipeline
 
 # Modules du package
 from kedro_pipeline.config import active_targets
-from kedro_pipeline.pipelines._common import (
-    BACI_LARGE,
-    CADENCE_WEEKLY,
-    COMPUTE_MEDIUM,
-    EXPERIMENT_BACI,
-    reporting_outputs,
-)
+from kedro_pipeline.pipelines.tags import BACI_LARGE, CADENCE_WEEKLY, COMPUTE_MEDIUM, EXPERIMENT_BACI
+from armature.kedro.nodes import reporting_outputs
 from kedro_pipeline.pipelines.baci.nodes import prepare_baci_node, vintage_node
 from kedro_pipeline.steps._config import HS_REFERENCE_TABLES
 
@@ -58,7 +53,7 @@ def create_pipeline(parameters: Optional[Mapping[str, Any]] = None, **kwargs: An
     Returns:
         The pipeline.
     """
-    from kedro_pipeline.config import load_parameters
+    from armature.kedro.config import load_parameters
 
     parameters = parameters if parameters is not None else load_parameters()
     references = {name: f"reference.comtrade.{name}" for name in HS_REFERENCE_TABLES}

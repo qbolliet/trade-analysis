@@ -43,6 +43,9 @@ default_machine_type: io-small
 
 # Rendu des données du DAG (bloc propre au projet, ignoré par argo-kedro)
 workflow:
+  # Chart Helm qui lit les données du DAG : dossier de sortie par défaut
+  # (helm/<chart>/files) et nom cité dans l'en-tête des fichiers rendus
+  chart: trade-pipeline
   # Environnements Kedro rendus pour le chart (un fichier dag-<env>.yaml chacun) : le
   # nombre de tâches BACI suit les millésimes cibles de l'environnement, le chart choisit
   # le fichier par sa valeur `kedroEnv`
@@ -59,17 +62,16 @@ workflow:
   # registres de fraîcheur, de ce qui est à recalculer
   strict_dependencies:
     "process_baci_*": [prepare_baci]
-  # Points d'entrée : tag de cadence des nœuds et planification par défaut (heure locale
-  # du fuseau du chart ; surchargeable par la valeur `schedules.<point d'entrée>.cron`).
-  # `weekly: true` → jour de la semaine lu dans runtime.WEEKLY_DAY (0 = lundi)
+  # Points d'entrée : tag de cadence des nœuds et planification cron par défaut
+  # (« minute heure jour mois jour-semaine », heure locale du fuseau du chart ;
+  # surchargeable par la valeur `schedules.<point d'entrée>.cron`).
+  # Le jour du cron hebdomadaire répète runtime.WEEKLY_DAY dans la convention cron
+  # (0 = dimanche … 6 = samedi, soit WEEKLY_DAY + 1 modulo 7) : `kedro trade
+  # config-check` refuse toute divergence
   entry_points:
     daily:
       tag: cadence.daily
-      minute: 0
-      hour: 1
-      weekly: false
+      schedule: "0 1 * * *"
     weekly:
       tag: cadence.weekly
-      minute: 0
-      hour: 2
-      weekly: true
+      schedule: "0 2 * * 6"

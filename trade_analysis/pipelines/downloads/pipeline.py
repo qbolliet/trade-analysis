@@ -14,12 +14,8 @@ from argo_kedro.pipeline import FusedPipeline, Node
 from kedro.pipeline import Pipeline
 
 # Modules du package
-from kedro_pipeline.pipelines._common import (
-    CADENCE_DAILY,
-    EXPERIMENT_DOWNLOADS,
-    DOWNLOAD,
-    reporting_outputs,
-)
+from kedro_pipeline.pipelines.tags import CADENCE_DAILY, EXPERIMENT_DOWNLOADS, DOWNLOAD
+from armature.kedro.nodes import reporting_outputs
 from kedro_pipeline.pipelines.downloads.nodes import (
     audit_source_coverage,
     fetch_node,
@@ -104,7 +100,7 @@ def create_pipeline(parameters: Optional[Mapping[str, Any]] = None, **kwargs: An
     Returns:
         The pipeline, whose nodes are the two fused tasks.
     """
-    from kedro_pipeline.config import load_parameters
+    from armature.kedro.config import load_parameters
 
     parameters = parameters if parameters is not None else load_parameters()
     return Pipeline([source_task(source, table, parameters[source]) for source, table in SOURCES.items()])
