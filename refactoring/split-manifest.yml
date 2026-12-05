@@ -313,6 +313,10 @@ files:
   destination: armature
   target: armature/steps/result.py
   prompt: null
+- path: armature/steps/serving.py
+  destination: armature
+  target: armature/steps/serving.py
+  prompt: null
 - path: armature/tracking/__init__.py
   destination: armature
   target: armature/tracking/__init__.py
@@ -960,38 +964,12 @@ files:
   target: trade_analysis/steps/coverage.py
   prompt: R-10
 - path: kedro_pipeline/steps/downloads.py
-  destination: split
-  target: null
-  prompt: R-05
-  note: 'Exécution générique d''un téléchargement statflows (plan, durée maximale, publication de la référence,
-    audit, métriques de requêtes, rapport) : armature/steps/downloads.py, avec un registre de planificateurs injecté.
-    Planificateurs Comtrade et Comext (codelists, requêtes, clés de partition) : projet.'
-  parts:
-  - destination: project
-    target: trade_analysis/steps/downloads.py
-    symbols:
-    - T
-    - _PERIODS_KEY
-    - _PERIODS_ORDERS
-    - _PLANNERS
-    - _PRODUCT_DIM
-    - _SOURCE_LABELS
-    - _comtrade_dimension_values
-    - _ordered_codes
-    - _plan_comtrade
-    - _plan_eurostat
-    - build_comtrade_queries
-    - build_eurostat_queries
-    - cap_queries
-    - comtrade_shard_key
-    - eurostat_shard_key
-    - fetch_comtrade_codelist
-    - fetch_eurostat_codelist
-    - plan_comtrade_queries
-    - resolve_periods
-  - destination: armature
-    target: armature/steps/downloads.py
-    rest: true
+  destination: project
+  target: trade_analysis/steps/downloads.py
+  prompt: R-10
+  note: 'Planificateurs Comtrade (année-majeur) et Comext (produit-majeur), codelists, clés de fragment du registre,
+    publication des référentiels et audit de couverture ; exécution générique d''un téléchargement statflows
+    (protocole QueryPlanner, plafond, métriques, politique d''échec) : armature/steps/downloads.py depuis R-05.'
 - path: kedro_pipeline/steps/network.py
   destination: project
   target: trade_analysis/steps/network.py
@@ -1005,29 +983,12 @@ files:
   target: trade_analysis/steps/reference.py
   prompt: R-10
 - path: kedro_pipeline/steps/serving.py
-  destination: split
-  target: null
-  prompt: R-05
-  note: 'Rendu des requêtes, contexte, spécifications de tables, métriques de qualité et publication : armature/steps/serving.py.
-    Sources du projet et fragments SQL (pivot de synthèse, incertitude des rangs, libellés, prédicats partenaires)
-    : projet.'
-  parts:
-  - destination: project
-    target: trade_analysis/steps/serving.py
-    symbols:
-    - _LEVELS
-    - _REFERENCE_OF
-    - flow_label_sql
-    - individual_partner_sql
-    - norm_columns_sql
-    - product_level_label_sql
-    - rank_uncertainty_sql
-    - source_tables
-    - synthesis_pivot_sql
-    - total_partner_sql
-  - destination: armature
-    target: armature/steps/serving.py
-    rest: true
+  destination: project
+  target: trade_analysis/steps/serving.py
+  prompt: R-10
+  note: 'Tables sources du projet, fragments SQL (pivot de synthèse, incertitude des rangs, libellés, prédicats
+    partenaires), macros de nomenclature et mode de publication du tableau de bord ; rendu des gabarits et publication
+    transactionnelle : armature/steps/serving.py depuis R-05.'
 - path: kedro_pipeline/steps/synthesis.py
   destination: project
   target: trade_analysis/steps/synthesis.py
@@ -1372,6 +1333,15 @@ files:
   destination: armature
   target: tests/test_download_report.py
   prompt: R-07
+- path: tests/armature/test_download_helpers.py
+  destination: armature
+  target: tests/test_download_helpers.py
+  prompt: R-07
+  note: Teste les fonctions d'aide de statflows.core.download, exécuté par l'étape générique de téléchargement.
+- path: tests/armature/test_download_step.py
+  destination: armature
+  target: tests/test_download_step.py
+  prompt: R-07
 - path: tests/armature/test_ducklake_cursors.py
   destination: armature
   target: tests/test_ducklake_cursors.py
@@ -1424,6 +1394,11 @@ files:
   destination: armature
   target: tests/test_parallel.py
   prompt: R-07
+- path: tests/armature/test_project_settings.py
+  destination: armature
+  target: tests/test_project_settings.py
+  prompt: R-07
+  note: Ajouté en R-04 (réglages Kedro d'un projet fictif) ; entrée ajoutée en R-05.
 - path: tests/armature/test_publish_run_report.py
   destination: armature
   target: tests/test_publish_run_report.py
@@ -1435,6 +1410,10 @@ files:
 - path: tests/armature/test_serving_catalog.py
   destination: armature
   target: tests/test_serving_catalog.py
+  prompt: R-07
+- path: tests/armature/test_serving_step.py
+  destination: armature
+  target: tests/test_serving_step.py
   prompt: R-07
 - path: tests/armature/test_step_result.py
   destination: armature
@@ -1450,6 +1429,11 @@ files:
   target: tests/test_storage_loader_saver.py
   prompt: R-07
   note: Teste les registres JSON de statflows tels qu'armature les consomme.
+- path: tests/armature/test_toy_project.py
+  destination: armature
+  target: tests/test_toy_project.py
+  prompt: R-07
+  note: Ajouté en R-04 (projet fictif de bout en bout sur le socle) ; entrée ajoutée en R-05.
 - path: tests/armature/test_write_options.py
   destination: armature
   target: tests/test_write_options.py
@@ -1701,15 +1685,15 @@ files:
   destination: split
   target: null
   prompt: R-07
-  note: 'Scindé test par test selon le code testé : armature (3 test(s)); project (4 test(s)). Les fonctions d''aide
+  note: 'Scindé test par test selon le code testé : armature (2 test(s)); project (4 test(s)). Les fonctions d''aide
     et fixtures locales sont copiées dans chaque dépôt qui en a besoin. Les tests du rapport générique d''un nœud
-    sont dans tests/armature/test_node_report.py ; le pas d''un millésime (vintage_step) est propre au commerce.'
+    sont dans tests/armature/test_node_report.py ; le pas d''un millésime (vintage_step) est propre au commerce ;
+    les métriques d''une requête de téléchargement sont testées dans tests/armature/test_download_step.py.'
   parts:
   - destination: armature
     target: tests/pipeline/test_node_reporting.py
     symbols:
     - test_mlflow_configuration_reads_only_tracking_variables
-    - test_query_metrics_split_http_and_rate_limiter_sections
     - test_the_report_is_published_after_the_registries_and_before_the_failure
     prompt: R-07
   - destination: project
@@ -1785,15 +1769,15 @@ files:
   target: tests/test_docs_config.py
   prompt: R-10
   note: 'Commande kedro trade docs-config sur la configuration du dépôt ; mécanique de la page : tests/armature/test_kedro_docs_config.py.'
-- path: tests/test_download_helpers.py
-  destination: armature
-  target: tests/test_download_helpers.py
-  prompt: R-05
-  note: Teste run_download (statflows), exécuté par l'étape générique de téléchargement.
 - path: tests/test_download_ordering.py
   destination: project
   target: tests/test_download_ordering.py
   prompt: R-10
+- path: tests/test_download_plans.py
+  destination: project
+  target: tests/test_download_plans.py
+  prompt: R-10
+  note: Égalité des listes planifiées Comtrade et Comext sur la configuration de test.
 - path: tests/test_download_registry_view.py
   destination: project
   target: tests/test_download_registry_view.py

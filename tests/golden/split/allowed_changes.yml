@@ -35,11 +35,15 @@
 #      run (chiffres clés et sections de chaque étape), les sources du verrou de
 #      méthodologie (déclarées par nom de module), le chemin de ce verrou, les
 #      filtres de périmètre du forçage ponctuel (reporters, produits, périodes,
-#      millésimes) et le pas MLflow d'une unité suivie dans le run de son nœud. Sa
-#      signature gagne ou perd les paramètres correspondants, et une fonction peut
-#      être remplacée par la déclaration qu'elle encapsulait. Le projet passe les
-#      mêmes déclarations qu'avant : aucune valeur calculée, aucun rapport, aucune
-#      empreinte de fraîcheur ne change.
+#      millésimes), le pas MLflow d'une unité suivie dans le run de son nœud, le
+#      planificateur des requêtes d'un téléchargement (avec ses rappels de
+#      publication des référentiels et d'audit) et, pour la publication de service,
+#      les fragments SQL, les tables de remplacement des sources facultatives et le
+#      prélude de macros. Sa signature gagne ou perd les paramètres correspondants,
+#      et une fonction peut être remplacée par la déclaration qu'elle encapsulait
+#      (le projet garde alors, sous un autre nom, la fonction qui assemble ses
+#      déclarations). Le projet passe les mêmes déclarations qu'avant : aucune
+#      valeur calculée, aucun rapport, aucune empreinte de fraîcheur ne change.
 #   8. Commandes d'administration ajoutées au groupe `kedro <ns>` du projet :
 #      `invalidate-freshness` (invalidation des empreintes de fraîcheur, auparavant
 #      script `scripts/invalidate_freshness.py`, conservé comme simple appel de la
@@ -4372,3 +4376,327 @@ changes:
     `scripts/invalidate_freshness.py`, mêmes options) et `methodology` (verrou méthodologique, auparavant `python -m kedro_pipeline.methodology`)
     ; commandes existantes et options inchangées.'
   prompt: R-04
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.downloads/DownloadPlan
+  before:
+    kind: class
+    methods: {}
+    qualified_name: kedro_pipeline.steps.downloads.DownloadPlan
+    signature: '(source: ''str'', dataflow: ''str'', planned: ''List[Any]'', queries: ''List[Any]'', reference_codes: ''Dict[str,
+      pd.DataFrame]'', shard_key: ''Callable[[Any], str]'', report: ''Any'' = None, result: ''Optional[StepResult]'' = None)
+      -> None'
+  after: null
+  justification: '2. Chemins d''import : symbole déplacé de `kedro_pipeline.steps.downloads` vers `armature.steps.downloads`
+    (mécanique générique d''un téléchargement statflows) ; signature et comportement identiques.'
+  prompt: R-05
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.downloads/PLANNERS
+  before: null
+  after:
+    kind: constant
+    qualified_name: kedro_pipeline.steps.downloads.PLANNERS
+    value: '{''comtrade'': <function plan_comtrade at 0x…>, ''eurostat'': <function plan_eurostat at 0x…>}'
+  justification: '7. Injection des déclarations du projet : le planificateur des requêtes d''une source est passé en argument
+    (protocole `QueryPlanner`) au lieu d''être cherché dans le registre des sources du commerce. `plan_download` et `run_download`
+    passent dans `armature.steps.downloads` avec un premier paramètre `planner` (même plafond) ; le projet déclare `PLANNERS`,
+    `plan_comtrade`, `plan_eurostat` (anciens `_plan_*`, mêmes listes de requêtes) et `download_source`, qui reprend la signature
+    de l''ancien `run_download` et lui passe planificateur, publication des référentiels et audit de couverture. Mêmes requêtes,
+    métriques, registres et rapport.'
+  prompt: R-05
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.downloads/QUERY_SECTION
+  before:
+    kind: constant
+    qualified_name: kedro_pipeline.steps.downloads.QUERY_SECTION
+    value: '''download/query'''
+  after: null
+  justification: '2. Chemins d''import : symbole déplacé de `kedro_pipeline.steps.downloads` vers `armature.steps.downloads`
+    (mécanique générique d''un téléchargement statflows) ; signature et comportement identiques.'
+  prompt: R-05
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.downloads/QUERY_SECTIONS
+  before:
+    kind: constant
+    qualified_name: kedro_pipeline.steps.downloads.QUERY_SECTIONS
+    value: '{''http'': ''http'', ''rate_limit'': ''rate_limit'', ''fetch'': ''download/fetch''}'
+  after: null
+  justification: '2. Chemins d''import : symbole déplacé de `kedro_pipeline.steps.downloads` vers `armature.steps.downloads`
+    (mécanique générique d''un téléchargement statflows) ; signature et comportement identiques.'
+  prompt: R-05
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.downloads/STREAM_BATCH_SIZE
+  before:
+    kind: constant
+    qualified_name: kedro_pipeline.steps.downloads.STREAM_BATCH_SIZE
+    value: '50'
+  after: null
+  justification: '2. Chemins d''import : symbole déplacé de `kedro_pipeline.steps.downloads` vers `armature.steps.downloads`
+    (mécanique générique d''un téléchargement statflows) ; signature et comportement identiques.'
+  prompt: R-05
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.downloads/T
+  before:
+    kind: constant
+    qualified_name: kedro_pipeline.steps.downloads.T
+    value: ~T
+  after: null
+  justification: '2. Chemins d''import : symbole déplacé de `kedro_pipeline.steps.downloads` vers `armature.steps.downloads`
+    (mécanique générique d''un téléchargement statflows) ; signature et comportement identiques.'
+  prompt: R-05
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.downloads/cap_queries
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.steps.downloads.cap_queries
+    signature: '(queries: ''Sequence[T]'', max_queries: ''Optional[int]'') -> ''List[T]'''
+  after: null
+  justification: '2. Chemins d''import : symbole déplacé de `kedro_pipeline.steps.downloads` vers `armature.steps.downloads`
+    (mécanique générique d''un téléchargement statflows) ; signature et comportement identiques.'
+  prompt: R-05
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.downloads/download_planned
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.steps.downloads.download_planned
+    signature: '(client: ''Any'', plan: ''DownloadPlan'', table: ''Any'', *, params: ''Mapping[str, Any]'', tracker: ''Optional[RunTracker]''
+      = None, progress: ''Optional[StepProgress]'' = None) -> ''Any'''
+  after: null
+  justification: '2. Chemins d''import : symbole déplacé de `kedro_pipeline.steps.downloads` vers `armature.steps.downloads`
+    (mécanique générique d''un téléchargement statflows) ; signature et comportement identiques.'
+  prompt: R-05
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.downloads/download_result
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.steps.downloads.download_result
+    signature: '(plan: ''DownloadPlan'', *, params: ''Mapping[str, Any]'', tracker: ''Optional[RunTracker]'' = None, progress:
+      ''Optional[StepProgress]'' = None, reference: ''Optional[StepResult]'' = None, coverage: ''Optional[StepResult]'' =
+      None) -> ''StepResult'''
+  after: null
+  justification: '2. Chemins d''import : symbole déplacé de `kedro_pipeline.steps.downloads` vers `armature.steps.downloads`
+    (mécanique générique d''un téléchargement statflows) ; signature et comportement identiques.'
+  prompt: R-05
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.downloads/download_source
+  before: null
+  after:
+    kind: function
+    qualified_name: kedro_pipeline.steps.downloads.download_source
+    signature: '(client_factory: ''Callable[[], Any]'', table: ''Any'', *, source: ''str'', params: ''Mapping[str, Any]'',
+      runtime: ''Mapping[str, Any]'', tracker: ''Optional[RunTracker]'' = None, progress: ''Optional[StepProgress]'' = None,
+      registry: ''Optional[DownloadRegistryView]'' = None, year: ''Optional[int]'' = None) -> ''StepResult'''
+  justification: '7. Injection des déclarations du projet : le planificateur des requêtes d''une source est passé en argument
+    (protocole `QueryPlanner`) au lieu d''être cherché dans le registre des sources du commerce. `plan_download` et `run_download`
+    passent dans `armature.steps.downloads` avec un premier paramètre `planner` (même plafond) ; le projet déclare `PLANNERS`,
+    `plan_comtrade`, `plan_eurostat` (anciens `_plan_*`, mêmes listes de requêtes) et `download_source`, qui reprend la signature
+    de l''ancien `run_download` et lui passe planificateur, publication des référentiels et audit de couverture. Mêmes requêtes,
+    métriques, registres et rapport.'
+  prompt: R-05
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.downloads/max_runtime
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.steps.downloads.max_runtime
+    signature: '(downloads: ''Mapping[str, Any]'') -> ''timedelta'''
+  after: null
+  justification: '2. Chemins d''import : symbole déplacé de `kedro_pipeline.steps.downloads` vers `armature.steps.downloads`
+    (mécanique générique d''un téléchargement statflows) ; signature et comportement identiques.'
+  prompt: R-05
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.downloads/plan_comtrade
+  before: null
+  after:
+    kind: function
+    qualified_name: kedro_pipeline.steps.downloads.plan_comtrade
+    signature: '(client: ''Any'', params: ''Mapping[str, Any]'', runtime: ''Mapping[str, Any]'') -> ''PlannedQueries'''
+  justification: '7. Injection des déclarations du projet : le planificateur des requêtes d''une source est passé en argument
+    (protocole `QueryPlanner`) au lieu d''être cherché dans le registre des sources du commerce. `plan_download` et `run_download`
+    passent dans `armature.steps.downloads` avec un premier paramètre `planner` (même plafond) ; le projet déclare `PLANNERS`,
+    `plan_comtrade`, `plan_eurostat` (anciens `_plan_*`, mêmes listes de requêtes) et `download_source`, qui reprend la signature
+    de l''ancien `run_download` et lui passe planificateur, publication des référentiels et audit de couverture. Mêmes requêtes,
+    métriques, registres et rapport.'
+  prompt: R-05
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.downloads/plan_download
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.steps.downloads.plan_download
+    signature: '(client: ''Any'', *, source: ''str'', params: ''Mapping[str, Any]'', runtime: ''Mapping[str, Any]'') -> ''DownloadPlan'''
+  after: null
+  justification: '7. Injection des déclarations du projet : le planificateur des requêtes d''une source est passé en argument
+    (protocole `QueryPlanner`) au lieu d''être cherché dans le registre des sources du commerce. `plan_download` et `run_download`
+    passent dans `armature.steps.downloads` avec un premier paramètre `planner` (même plafond) ; le projet déclare `PLANNERS`,
+    `plan_comtrade`, `plan_eurostat` (anciens `_plan_*`, mêmes listes de requêtes) et `download_source`, qui reprend la signature
+    de l''ancien `run_download` et lui passe planificateur, publication des référentiels et audit de couverture. Mêmes requêtes,
+    métriques, registres et rapport.'
+  prompt: R-05
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.downloads/plan_eurostat
+  before: null
+  after:
+    kind: function
+    qualified_name: kedro_pipeline.steps.downloads.plan_eurostat
+    signature: '(client: ''Any'', params: ''Mapping[str, Any]'', runtime: ''Mapping[str, Any]'') -> ''PlannedQueries'''
+  justification: '7. Injection des déclarations du projet : le planificateur des requêtes d''une source est passé en argument
+    (protocole `QueryPlanner`) au lieu d''être cherché dans le registre des sources du commerce. `plan_download` et `run_download`
+    passent dans `armature.steps.downloads` avec un premier paramètre `planner` (même plafond) ; le projet déclare `PLANNERS`,
+    `plan_comtrade`, `plan_eurostat` (anciens `_plan_*`, mêmes listes de requêtes) et `download_source`, qui reprend la signature
+    de l''ancien `run_download` et lui passe planificateur, publication des référentiels et audit de couverture. Mêmes requêtes,
+    métriques, registres et rapport.'
+  prompt: R-05
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.downloads/query_metrics
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.steps.downloads.query_metrics
+    signature: '(query_report: ''Any'') -> ''Dict[str, float]'''
+  after: null
+  justification: '2. Chemins d''import : symbole déplacé de `kedro_pipeline.steps.downloads` vers `armature.steps.downloads`
+    (mécanique générique d''un téléchargement statflows) ; signature et comportement identiques.'
+  prompt: R-05
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.downloads/run_download
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.steps.downloads.run_download
+    signature: '(client_factory: ''Callable[[], Any]'', table: ''Any'', *, source: ''str'', params: ''Mapping[str, Any]'',
+      runtime: ''Mapping[str, Any]'', tracker: ''Optional[RunTracker]'' = None, progress: ''Optional[StepProgress]'' = None,
+      registry: ''Optional[DownloadRegistryView]'' = None, year: ''Optional[int]'' = None) -> ''StepResult'''
+  after: null
+  justification: '7. Injection des déclarations du projet : le planificateur des requêtes d''une source est passé en argument
+    (protocole `QueryPlanner`) au lieu d''être cherché dans le registre des sources du commerce. `plan_download` et `run_download`
+    passent dans `armature.steps.downloads` avec un premier paramètre `planner` (callbacks `publish_codelists` et `audit`
+    pour `run_download`) ; le projet déclare `PLANNERS`, `plan_comtrade`, `plan_eurostat` (anciens `_plan_*`, mêmes listes
+    de requêtes) et `download_source`, qui reprend la signature de l''ancien `run_download` et lui passe planificateur, publication
+    des référentiels et audit de couverture. Mêmes requêtes, métriques, registres et rapport.'
+  prompt: R-05
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.serving/SourceTable
+  before:
+    kind: class
+    methods:
+      key:
+        kind: property
+        signature: null
+      qualified_name:
+        kind: property
+        signature: null
+    qualified_name: kedro_pipeline.steps.serving.SourceTable
+    signature: '(catalog_alias: str, schema: str, table: str = ''fact_table'') -> None'
+  after: null
+  justification: '2. Chemins d''import : symbole déplacé de `kedro_pipeline.steps.serving` vers `armature.steps.serving` (rendu
+    et publication génériques de la couche de service) ; signature et comportement identiques.'
+  prompt: R-05
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.serving/build_context
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.steps.serving.build_context
+    signature: '(tables: Mapping[str, kedro_pipeline.steps.serving.SourceTable], existing: Set[str], params: Mapping[str,
+      Any]) -> Tuple[Dict[str, str], List[str]]'
+  after: null
+  justification: '7. Injection des déclarations du projet : les fragments SQL (pivot de synthèse, incertitude du rang, libellés,
+    prédicats partenaires), les tables de remplacement des sources facultatives et le prélude (macros de nomenclature) sont
+    passés à `armature.steps.serving.publish_serving` dans un `ServingContext` au lieu d''être calculés par l''étape. `build_context`
+    est remplacé par `serving_context` (projet) et `render_context` (armature), `build_table_specs` reçoit la déclaration
+    des tables au lieu du bloc `serving`, et `publish_dashboard` reprend la signature de l''ancien `publish_serving` du projet.
+    SQL rendu (références `serving-*.sql`), métriques et rapport identiques.'
+  prompt: R-05
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.serving/build_table_specs
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.steps.serving.build_table_specs
+    signature: '(params: Mapping[str, Any], context: Mapping[str, str]) -> List[armature.serving.catalog.ServingTableSpec]'
+  after: null
+  justification: '7. Injection des déclarations du projet : les fragments SQL (pivot de synthèse, incertitude du rang, libellés,
+    prédicats partenaires), les tables de remplacement des sources facultatives et le prélude (macros de nomenclature) sont
+    passés à `armature.steps.serving.publish_serving` dans un `ServingContext` au lieu d''être calculés par l''étape. `build_context`
+    est remplacé par `serving_context` (projet) et `render_context` (armature), `build_table_specs` reçoit la déclaration
+    des tables au lieu du bloc `serving`, et `publish_dashboard` reprend la signature de l''ancien `publish_serving` du projet.
+    SQL rendu (références `serving-*.sql`), métriques et rapport identiques.'
+  prompt: R-05
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.serving/empty_table_sql
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.steps.serving.empty_table_sql
+    signature: '(columns: Mapping[str, str]) -> str'
+  after: null
+  justification: '2. Chemins d''import : symbole déplacé de `kedro_pipeline.steps.serving` vers `armature.steps.serving` (rendu
+    et publication génériques de la couche de service) ; signature et comportement identiques.'
+  prompt: R-05
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.serving/publish_dashboard
+  before: null
+  after:
+    kind: function
+    qualified_name: kedro_pipeline.steps.serving.publish_dashboard
+    signature: '(sources: Mapping[str, armature.steps.serving.SourceTable], serving: armature.serving.catalog.ServingCatalog,
+      *, params: Mapping[str, Any], runtime: Mapping[str, Any], tracker: Any = None) -> armature.steps.result.StepResult'
+  justification: '7. Injection des déclarations du projet : les fragments SQL (pivot de synthèse, incertitude du rang, libellés,
+    prédicats partenaires), les tables de remplacement des sources facultatives et le prélude (macros de nomenclature) sont
+    passés à `armature.steps.serving.publish_serving` dans un `ServingContext` au lieu d''être calculés par l''étape. `build_context`
+    est remplacé par `serving_context` (projet) et `render_context` (armature), `build_table_specs` reçoit la déclaration
+    des tables au lieu du bloc `serving`, et `publish_dashboard` reprend la signature de l''ancien `publish_serving` du projet.
+    SQL rendu (références `serving-*.sql`), métriques et rapport identiques.'
+  prompt: R-05
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.serving/publish_serving
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.steps.serving.publish_serving
+    signature: '(sources: Mapping[str, kedro_pipeline.steps.serving.SourceTable], serving: armature.serving.catalog.ServingCatalog,
+      *, params: Mapping[str, Any], runtime: Mapping[str, Any], tracker: Any = None) -> armature.steps.result.StepResult'
+  after: null
+  justification: '7. Injection des déclarations du projet : les fragments SQL (pivot de synthèse, incertitude du rang, libellés,
+    prédicats partenaires), les tables de remplacement des sources facultatives et le prélude (macros de nomenclature) sont
+    passés à `armature.steps.serving.publish_serving` dans un `ServingContext` au lieu d''être calculés par l''étape. `build_context`
+    est remplacé par `serving_context` (projet) et `render_context` (armature), `build_table_specs` reçoit la déclaration
+    des tables au lieu du bloc `serving`, et `publish_dashboard` reprend la signature de l''ancien `publish_serving` du projet.
+    SQL rendu (références `serving-*.sql`), métriques et rapport identiques.'
+  prompt: R-05
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.serving/quality_metrics
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.steps.serving.quality_metrics
+    signature: '(conn: Any, queries: Mapping[str, str], serving_schema: str) -> Dict[str, float]'
+  after: null
+  justification: '2. Chemins d''import : symbole déplacé de `kedro_pipeline.steps.serving` vers `armature.steps.serving` (rendu
+    et publication génériques de la couche de service) ; signature et comportement identiques.'
+  prompt: R-05
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.serving/render_sql
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.steps.serving.render_sql
+    signature: '(template: str, context: Mapping[str, str]) -> str'
+  after: null
+  justification: '2. Chemins d''import : symbole déplacé de `kedro_pipeline.steps.serving` vers `armature.steps.serving` (rendu
+    et publication génériques de la couche de service) ; signature et comportement identiques.'
+  prompt: R-05
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.serving/serving_context
+  before: null
+  after:
+    kind: function
+    qualified_name: kedro_pipeline.steps.serving.serving_context
+    signature: '(sources: Mapping[str, armature.steps.serving.SourceTable], *, params: Mapping[str, Any], runtime: Mapping[str,
+      Any]) -> armature.steps.serving.ServingContext'
+  justification: '7. Injection des déclarations du projet : les fragments SQL (pivot de synthèse, incertitude du rang, libellés,
+    prédicats partenaires), les tables de remplacement des sources facultatives et le prélude (macros de nomenclature) sont
+    passés à `armature.steps.serving.publish_serving` dans un `ServingContext` au lieu d''être calculés par l''étape. `build_context`
+    est remplacé par `serving_context` (projet) et `render_context` (armature), `build_table_specs` reçoit la déclaration
+    des tables au lieu du bloc `serving`, et `publish_dashboard` reprend la signature de l''ancien `publish_serving` du projet.
+    SQL rendu (références `serving-*.sql`), métriques et rapport identiques.'
+  prompt: R-05
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.steps.serving/source_tables/signature
+  before: '(*, eurostat: Mapping[str, Any], comtrade: Mapping[str, Any], vulnerabilities: Mapping[str, Any], synthesis: Mapping[str,
+    Any]) -> Tuple[Dict[str, armature.ducklake.location.DuckLakeLocation], Dict[str, kedro_pipeline.steps.serving.SourceTable]]'
+  after: '(*, eurostat: Mapping[str, Any], comtrade: Mapping[str, Any], vulnerabilities: Mapping[str, Any], synthesis: Mapping[str,
+    Any]) -> Tuple[Dict[str, armature.ducklake.location.DuckLakeLocation], Dict[str, armature.steps.serving.SourceTable]]'
+  justification: '2. Chemins d''import : l''annotation désigne `SourceTable` à son nouveau module `armature.steps.serving`
+    ; signature identique.'
+  prompt: R-05

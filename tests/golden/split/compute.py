@@ -61,7 +61,7 @@ from armature.kedro import config as project_config
 from armature.kedro.config import load_config_section, load_parameters
 from armature.kedro.hooks import run_tags
 from kedro_pipeline.cli import cli as project_cli
-from kedro_pipeline.config import nomenclature_macros_sql, requested_vintages
+from kedro_pipeline.config import requested_vintages
 from kedro_pipeline.config_check import expected_datasets
 from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
 from armature.freshness import fingerprint
@@ -93,7 +93,8 @@ from kedro_pipeline.steps.baci import (
 from kedro_pipeline.steps.coherence import coherence_requested
 from kedro_pipeline.steps.network import network_requested
 from kedro_pipeline.steps.partners import historical_requested, partner_requested
-from kedro_pipeline.steps.serving import build_context, build_table_specs, source_tables
+from armature.steps.serving import build_table_specs, render_context
+from kedro_pipeline.steps.serving import serving_context, source_tables
 from kedro_pipeline.steps.synthesis import source_cursors, synthesis_context_requested
 from armature.tracking import CapturingTracker
 from armature.tracking.report import RunReport, Units
@@ -951,14 +952,15 @@ def compute_serving_sql(env: str) -> str:
         eurostat=params["eurostat"], comtrade=params["comtrade"],
         vulnerabilities=params["vulnerabilities"], synthesis=params["synthesis"],
     )
-    context, _ = build_context(tables, {table.key for table in tables.values()}, serving)
-    specs = build_table_specs(serving, context)
-    stub_context, missing = build_context(tables, set(), serving)
+    context = serving_context(tables, params=serving, runtime=params["runtime"])
+    variables, _ = render_context(context, {table.key for table in tables.values()})
+    specs = build_table_specs(serving["TABLES"], variables)
+    stub_variables, missing = render_context(context, set())
 
     blocks = [
         f"-- Serving SQL rendered for the environment '{env}' (no connection).",
         "-- prelude: nomenclature macros",
-        *(statement.strip() for statement in nomenclature_macros_sql(params["runtime"]["NOMENCLATURES"]["HS"])),
+        *(statement.strip() for statement in context.prelude),
     ]
     for spec in specs:
         blocks.append(
@@ -970,7 +972,7 @@ def compute_serving_sql(env: str) -> str:
         blocks.append(Template(str(query)).safe_substitute({}).strip())
     for name in sorted(missing):
         blocks.append(f"-- stand-in for the missing optional source: {name}")
-        blocks.append(stub_context[name].strip())
+        blocks.append(stub_variables[name].strip())
     return normalize("\n".join(blocks) + "\n")
 
 

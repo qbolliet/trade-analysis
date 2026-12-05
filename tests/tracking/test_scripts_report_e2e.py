@@ -92,7 +92,7 @@ def test_an_uncaught_exception_publishes_the_reduced_description_and_fails_the_r
     def boom(*args, **kwargs):
         raise RuntimeError("panne inattendue")
 
-    monkeypatch.setattr(script, "publish_serving", boom)
+    monkeypatch.setattr(script, "publish_dashboard", boom)
     with pytest.raises(RuntimeError, match="panne inattendue"):
         script.main([])
 

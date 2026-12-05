@@ -14,7 +14,7 @@ import pandas as pd
 import pytest
 import yaml
 
-from kedro_pipeline.steps.serving import publish_serving
+from kedro_pipeline.steps.serving import publish_dashboard
 
 from tests.conftest import REPO_ROOT
 
@@ -216,7 +216,7 @@ def _run_virtual(conn, name: str, filters: dict, top_n: int = 5, **params) -> pd
 @pytest.fixture
 def served(serving_world):
     """Connexion DuckDB exposant la table cell_scores fictive sous serving.dashboard."""
-    result = publish_serving(
+    result = publish_dashboard(
         serving_world.tables, serving_world.catalog,
         params=serving_world.params, runtime=serving_world.runtime,
     )

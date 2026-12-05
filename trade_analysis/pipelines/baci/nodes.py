@@ -33,7 +33,8 @@ from kedro_pipeline.steps._config import (
     schema_name,
 )
 from kedro_pipeline.steps.baci import BaciScope, prepare_baci, run_baci_vintage
-from kedro_pipeline.steps.downloads import plan_download
+from kedro_pipeline.steps.downloads import PLANNERS
+from armature.steps.downloads import plan_download
 from armature.steps.result import StepResult, failure_message
 
 # Initialisation du logger
@@ -111,7 +112,9 @@ def prepare_baci_node(
     reporting = node_reporting("prepare_baci", tracking, sections=SECTIONS)
     client = comtrade_client()
     try:
-        plan = plan_download(client, source="comtrade", params=comtrade_params, runtime=runtime)
+        plan = plan_download(
+            PLANNERS["comtrade"], client, source="comtrade", params=comtrade_params, runtime=runtime
+        )
     finally:
         client.close()
     dataflow = comtrade_params["DATAFLOW"]

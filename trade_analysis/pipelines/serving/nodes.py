@@ -9,7 +9,7 @@ from armature.kedro.datasets import DuckLakeCatalogs
 from armature.kedro.nodes import finish_step, node_reporting
 from kedro_pipeline.reporting.figures import SECTIONS
 from kedro_pipeline.steps._config import serving_location
-from kedro_pipeline.steps.serving import publish_serving, source_tables
+from kedro_pipeline.steps.serving import publish_dashboard, source_tables
 
 
 # Nœud : publication de la couche de service
@@ -54,5 +54,5 @@ def publish_serving_node(
         eurostat=eurostat, comtrade=comtrade, vulnerabilities=vulnerabilities, synthesis=synthesis
     )
     catalog = catalogs.serving(serving_location(serving), locations)
-    result = publish_serving(tables, catalog, params=serving, runtime=runtime, tracker=reporting.step_tracker)
+    result = publish_dashboard(tables, catalog, params=serving, runtime=runtime, tracker=reporting.step_tracker)
     return finish_step(result, outputs={"catalog": catalog}, reporting=reporting)

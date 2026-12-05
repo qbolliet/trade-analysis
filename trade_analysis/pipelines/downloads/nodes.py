@@ -29,14 +29,12 @@ from armature.kedro.nodes import finish_step, node_reporting
 from kedro_pipeline.reporting.figures import SECTIONS
 from kedro_pipeline.steps._config import download_location, reference_location, reference_tables
 from kedro_pipeline.steps.downloads import (
-    DownloadPlan,
+    PLANNERS,
     audit_download,
-    download_planned,
     download_report_result,
-    download_result,
-    plan_download,
     publish_download_reference,
 )
+from armature.steps.downloads import DownloadPlan, download_planned, download_result, plan_download
 from armature.steps.result import StepResult
 
 
@@ -71,7 +69,7 @@ def fetch_source(
     table = catalogs.table(download_location(params))
     client = client_factory()
     try:
-        plan = plan_download(client, source=source, params=params, runtime=runtime)
+        plan = plan_download(PLANNERS[source], client, source=source, params=params, runtime=runtime)
         download_planned(
             client, plan, table, params=params, tracker=reporting.step_tracker, progress=reporting
         )

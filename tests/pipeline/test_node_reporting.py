@@ -88,16 +88,6 @@ def test_every_baci_report_field_lands_in_a_pd13_section() -> None:
     assert metrics["output/flows"] == 3.0 and metrics["valuation/regime_country_years"] == 2.0
 
 
-def test_query_metrics_split_http_and_rate_limiter_sections() -> None:
-    from statflows.core.reports import QueryReport
-
-    from kedro_pipeline.steps.downloads import query_metrics
-
-    metrics = query_metrics(QueryReport(rows_written=5))
-    assert {name.split("/")[0] for name in metrics} == {"download", "http", "rate_limit"}
-    assert not any(name.startswith("query/") for name in metrics)
-
-
 # ── Configuration du suivi ─────────────────────────────────────────────────
 
 

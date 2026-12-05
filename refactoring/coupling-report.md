@@ -9,7 +9,7 @@ projet, à `tradestat` ou non migré ; un fichier destiné à `tradestat` n'impo
 destiné ailleurs qu'à `tradestat`. Chaque couplage est attribué à la première étape, à
 partir de R-02, qui déplace ou scinde le fichier importateur ou le fichier importé.
 
-Total : 8 couplage(s) à supprimer, 159 couplage(s) informatif(s).
+Total : 3 couplage(s) à supprimer, 159 couplage(s) informatif(s).
 
 ## R-02 — frontière de la méthodologie (suivi d'exécution, verrou méthodologique)
 
@@ -25,15 +25,7 @@ Total : 8 couplage(s) à supprimer, 159 couplage(s) informatif(s).
 
 ## R-05 — socle 3/3 (étapes génériques de téléchargement et de publication)
 
-5 couplage(s).
-
-| Fichier:ligne | Import | Cible | Règle |
-|---|---|---|---|
-| `kedro_pipeline/steps/downloads.py:57` (armature) | `kedro_pipeline.io.registry_views:DownloadRegistryView` | `kedro_pipeline/io/registry_views.py` (project) | armature must not import project code |
-| `kedro_pipeline/steps/downloads.py:58` (armature) | `kedro_pipeline.steps.coverage:audit_coverage` | `kedro_pipeline/steps/coverage.py` (project) | armature must not import project code |
-| `kedro_pipeline/steps/downloads.py:59` (armature) | `kedro_pipeline.steps.reference:publish_reference` | `kedro_pipeline/steps/reference.py` (project) | armature must not import project code |
-| `kedro_pipeline/steps/serving.py:41` (armature) | `kedro_pipeline.config:nomenclature_macros_sql` | `kedro_pipeline/config.py` (project) | armature must not import project code |
-| `kedro_pipeline/steps/serving.py:44` (armature) | `kedro_pipeline.steps.reference:REFERENCE_COLUMNS` | `kedro_pipeline/steps/reference.py` (project) | armature must not import project code |
+0 couplage(s).
 
 ## Autres (création des dépôts, nettoyage final)
 

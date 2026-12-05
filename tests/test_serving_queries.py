@@ -1,6 +1,6 @@
 """Tests des requêtes de service des paramètres ``serving`` (tables et dérivation des millésimes).
 
-Les requêtes RÉELLES de la configuration sont exécutées par ``publish_serving`` sur des
+Les requêtes RÉELLES de la configuration sont exécutées par ``publish_dashboard`` sur des
 catalogues DuckLake fichiers alimentés de données fictives (``build_serving_world``).
 """
 
@@ -12,14 +12,14 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from armature.steps.serving import render_context, render_sql
 from kedro_pipeline.steps.serving import (
-    build_context,
     flow_label_sql,
     individual_partner_sql,
     product_level_label_sql,
-    publish_serving,
+    publish_dashboard,
     rank_uncertainty_sql,
-    render_sql,
+    serving_context,
     source_tables,
     synthesis_pivot_sql,
     total_partner_sql,
@@ -58,7 +58,7 @@ def _read(world, table: str) -> pd.DataFrame:
 def published(serving_world):
     """Catalogue de service publié une fois (mode full), avec son résultat."""
     tracker = RecordingTracker()
-    result = publish_serving(
+    result = publish_dashboard(
         serving_world.tables,
         serving_world.catalog,
         params=serving_world.params,
@@ -245,7 +245,7 @@ def test_reference_copies(published) -> None:
 
 def test_missing_optional_sources_are_stubbed(tmp_path: Path) -> None:
     world = build_serving_world(tmp_path, with_reference=False, omit=("network",))
-    result = publish_serving(world.tables, world.catalog, params=world.params, runtime=world.runtime)
+    result = publish_dashboard(world.tables, world.catalog, params=world.params, runtime=world.runtime)
     assert result["failures"] == {}
     assert "ref_eurostat_products" in result["missing_sources"]
     assert "network" in result["missing_sources"]
@@ -258,7 +258,7 @@ def test_missing_optional_sources_are_stubbed(tmp_path: Path) -> None:
 
 def test_missing_required_source_fails_without_writing(tmp_path: Path) -> None:
     world = build_serving_world(tmp_path, omit=("comext",))
-    result = publish_serving(world.tables, world.catalog, params=world.params, runtime=world.runtime)
+    result = publish_dashboard(world.tables, world.catalog, params=world.params, runtime=world.runtime)
     assert result["tables"] == []
     # cell_scores, première table publiée, lit Comext (échanges totaux) : elle échoue la première
     assert "cell_scores" in result["failures"]
@@ -287,9 +287,10 @@ def test_source_tables_follow_profile_schemas(profile: str) -> None:
     assert tables["comext"].qualified_name == 'eurostat."DS_045409"."fact_table"'
     assert tables["hs_vintages"].catalog_alias == "comtrade"
     # Tous les gabarits se rendent avec les variables disponibles
-    context, _ = build_context(tables, {t.key for t in tables.values()}, configs["serving"])
+    context = serving_context(tables, params=configs["serving"], runtime=configs["runtime"])
+    variables, _ = render_context(context, {t.key for t in tables.values()})
     for spec in configs["serving"]["TABLES"].values():
-        render_sql(spec["SQL"], context)
+        render_sql(spec["SQL"], variables)
     assert configs["serving"]["SCHEMA"] == f"{prefix}dashboard"
 
 
@@ -328,7 +329,7 @@ def test_cell_scores_read_real_nomenclature_columns(tmp_path: Path) -> None:
     finally:
         conn.close()
 
-    result = publish_serving(world.tables, world.catalog, params=world.params, runtime=world.runtime)
+    result = publish_dashboard(world.tables, world.catalog, params=world.params, runtime=world.runtime)
     assert result["failures"] == {}
 
     df = _read(world, "cell_scores")

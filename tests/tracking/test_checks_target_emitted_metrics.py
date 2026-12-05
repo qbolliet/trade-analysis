@@ -358,10 +358,10 @@ def test_synthesis_and_coherence_checks_target_emitted_metrics(synthesis_source_
 
 @slow
 def test_serving_checks_target_emitted_metrics(serving_world) -> None:
-    from kedro_pipeline.steps.serving import publish_serving
+    from kedro_pipeline.steps.serving import publish_dashboard
 
     tracker = CapturingTracker()
-    result = publish_serving(
+    result = publish_dashboard(
         serving_world.tables, serving_world.catalog, params=serving_world.params,
         runtime=serving_world.runtime, tracker=tracker,
     )

@@ -173,7 +173,7 @@ def test_a_failed_step_publishes_a_failed_report(workflow, monkeypatch: pytest.M
 
     monkeypatch.setenv("WORKFLOW_ID", "wf-failed")
     monkeypatch.setattr(
-        "kedro_pipeline.pipelines.serving.nodes.publish_serving",
+        "kedro_pipeline.pipelines.serving.nodes.publish_dashboard",
         lambda *args, **kwargs: StepResult("serving", 1, 0, failures={"publication": "boom"}),
     )
     with pytest.raises(Exception):
