@@ -1,8 +1,9 @@
-# Site de documentation statique (GitHub Pages) : pages mkdocs-material + rendu statique de
-# kedro-viz copié dans `site/pipeline/` par `tools/build_docs.sh`.
+# Site de documentation statique (GitHub Pages) : pages mkdocs-material du projet (docs/)
+# et pages générées par le plugin `armature` à la construction, jamais écrites dans docs/ :
+# référence des paramètres (configuration.md) et rendu statique de kedro-viz copié dans
+# `site/pipeline/`.
 #
-# Construction complète : `uv run --extra docs bash tools/build_docs.sh`
-# (mkdocs seul : `kedro trade docs-config` puis `mkdocs build`).
+# Construction complète : `uv run --extra docs armature docs build`.
 site_name: trade-analysis
 site_description: Pipeline de calcul de scores de vulnérabilité du commerce international
 site_url: https://qbolliet.github.io/trade-analysis/
@@ -45,6 +46,13 @@ theme:
 plugins:
   - search:
       lang: fr
+  # Pages générées : référence des paramètres de config/base (page `configuration.md`,
+  # citée dans `nav`) et rendu kedro-viz dans `site/pipeline/`
+  - armature:
+      namespace: trade
+      configuration_page: configuration.md
+      kedro_viz: true
+      kedro_viz_dir: pipeline
 
 markdown_extensions:
   - admonition
@@ -76,6 +84,6 @@ nav:
   - Supervision: supervision.md
   - Tableaux de bord: dashboards.md
   - Configuration: configuration.md
-  # Page de présentation du rendu kedro-viz (copié dans site/pipeline/ après `mkdocs build`,
-  # d'où un lien HTML brut que mkdocs ne cherche pas dans docs/)
+  # Page de présentation du rendu kedro-viz (copié dans site/pipeline/ par le plugin après
+  # la construction, d'où un lien HTML brut que mkdocs ne cherche pas dans docs/)
   - Pipeline interactif: pipeline.md

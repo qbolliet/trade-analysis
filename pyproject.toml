@@ -61,7 +61,8 @@ viz = [
 docs = [
     "mkdocs-material>=9.5",
     "kedro-viz==12.4.0",
-    # Lecture des commentaires YAML des paramètres (`kedro trade docs-config`)
+    # Lecture des commentaires YAML des paramètres (page de référence générée par le
+    # plugin mkdocs `armature` et par `kedro trade docs-config`)
     "ruamel.yaml>=0.18",
 ]
 
@@ -80,6 +81,13 @@ serving-script = "scripts.publish_serving:main"
 # Données fictives (démonstration) : remplace Comtrade / complète Comext
 synthetic-comtrade-script = "scripts.seed_synthetic_comtrade:main"
 complete-synthetic-comext-script = "scripts.complete_synthetic_comext:main"
+
+# Console du socle : copie des fichiers livrés aux charts, construction du site
+armature = "armature.cli:main"
+
+# Plugin mkdocs du site de documentation (pages générées injectées à la construction)
+[project.entry-points."mkdocs.plugins"]
+armature = "armature.docs_site.plugin:ArmaturePlugin"
 
 [build-system]
 requires = ["hatchling"]
