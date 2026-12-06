@@ -27,56 +27,49 @@ files:
   destination: split
   target: null
   prompt: R-07
-  note: 'Tests et lint des imports : workflow réutilisable dans armature, appelants dans chaque dépôt.'
+  note: 'Appelant de reusable-tests.yml : un appelant par dépôt de code.'
   parts:
   - destination: tradestat
     target: .github/workflows/ci.yml
     content: 'appelant : tests de méthodologie et lint-imports'
-  - destination: armature
-    target: .github/workflows/reusable-tests.yml
-    content: 'workflow réutilisable (on: workflow_call)'
   - destination: project
     target: .github/workflows/ci.yml
-    content: 'appelant : tests du projet'
+    content: 'appelant : tests du projet, render-argo --check, armature chart sync --check'
 - path: .github/workflows/docs.yml
-  destination: split
-  target: null
-  prompt: R-07
-  note: 'Construction du site : réutilisable dans armature, appelant dans le projet.'
-  parts:
-  - destination: armature
-    target: .github/workflows/reusable-docs.yml
-    content: workflow réutilisable
-  - destination: project
-    target: .github/workflows/docs.yml
-    content: appelant du site du projet
-    prompt: R-11
+  destination: project
+  target: .github/workflows/docs.yml
+  prompt: R-11
+  note: 'Appelant de reusable-docs.yml.'
 - path: .github/workflows/helm.yml
-  destination: split
-  target: null
-  prompt: R-06
-  note: 'Rendu et validation des charts : réutilisable dans armature, appelant dans le projet.'
-  parts:
-  - destination: armature
-    target: .github/workflows/reusable-helm.yml
-    content: workflow réutilisable
-  - destination: project
-    target: .github/workflows/helm.yml
-    content: 'appelant : charts du projet'
-    prompt: R-11
+  destination: project
+  target: .github/workflows/helm.yml
+  prompt: R-11
+  note: 'Appelant de reusable-helm.yml.'
 - path: .github/workflows/image.yml
-  destination: split
-  target: null
+  destination: project
+  target: .github/workflows/image.yml
+  prompt: R-11
+  note: 'Appelant de reusable-image.yml.'
+- path: .github/workflows/reusable-docs.yml
+  destination: armature
+  target: .github/workflows/reusable-docs.yml
   prompt: R-07
-  note: 'Construction de l''image : réutilisable dans armature, appelant dans le projet.'
-  parts:
-  - destination: armature
-    target: .github/workflows/reusable-image.yml
-    content: workflow réutilisable
-  - destination: project
-    target: .github/workflows/image.yml
-    content: 'appelant : image du projet'
-    prompt: R-11
+  note: 'Workflow réutilisable (on: workflow_call).'
+- path: .github/workflows/reusable-helm.yml
+  destination: armature
+  target: .github/workflows/reusable-helm.yml
+  prompt: R-07
+  note: 'Workflow réutilisable (on: workflow_call).'
+- path: .github/workflows/reusable-image.yml
+  destination: armature
+  target: .github/workflows/reusable-image.yml
+  prompt: R-07
+  note: 'Workflow réutilisable (on: workflow_call).'
+- path: .github/workflows/reusable-tests.yml
+  destination: armature
+  target: .github/workflows/reusable-tests.yml
+  prompt: R-07
+  note: 'Workflow réutilisable (on: workflow_call).'
 - path: .gitignore
   destination: split
   target: null
@@ -152,9 +145,27 @@ files:
   destination: armature
   target: armature/__init__.py
   prompt: null
+- path: armature/chart_files/preflight.py
+  destination: armature
+  target: armature/chart_files/preflight.py
+  prompt: null
+  note: 'Script de pré-vol recopié dans files/armature/ du chart backend par `armature chart sync`.'
+- path: armature/chart_files/values.schema.json
+  destination: armature
+  target: armature/chart_files/values.schema.json
+  prompt: null
+  note: 'Schéma de valeurs du chart backend, recopié par `armature chart sync`.'
+- path: armature/cli.py
+  destination: armature
+  target: armature/cli.py
+  prompt: null
 - path: armature/deploy/__init__.py
   destination: armature
   target: armature/deploy/__init__.py
+  prompt: null
+- path: armature/deploy/chart.py
+  destination: armature
+  target: armature/deploy/chart.py
   prompt: null
 - path: armature/deploy/config.py
   destination: armature
@@ -166,6 +177,18 @@ files:
   target: armature/deploy/render.py
   prompt: null
   note: 'Données du DAG pour le chart : dossier de sortie, nom du chart et commande d''en-tête paramétrés par le projet.'
+- path: armature/docs_site/__init__.py
+  destination: armature
+  target: armature/docs_site/__init__.py
+  prompt: null
+- path: armature/docs_site/build.py
+  destination: armature
+  target: armature/docs_site/build.py
+  prompt: null
+- path: armature/docs_site/plugin.py
+  destination: armature
+  target: armature/docs_site/plugin.py
+  prompt: null
 - path: armature/ducklake/__init__.py
   destination: armature
   target: armature/ducklake/__init__.py
@@ -542,248 +565,263 @@ files:
   destination: project
   target: helm/README.md
   prompt: R-06
-- path: helm/trade-analysis/.helmignore
-  destination: not-migrated
-  target: null
-  prompt: R-06
-  note: Chart parapluie remplacé par les Applications de platform ; préréglages répartis entre les deux charts du
-    projet.
-- path: helm/trade-analysis/Chart.lock
-  destination: not-migrated
-  target: null
-  prompt: R-06
-  note: Chart parapluie remplacé par les Applications de platform ; préréglages répartis entre les deux charts du
-    projet.
-- path: helm/trade-analysis/Chart.yaml
-  destination: not-migrated
-  target: null
-  prompt: R-06
-  note: Chart parapluie remplacé par les Applications de platform ; préréglages répartis entre les deux charts du
-    projet.
-- path: helm/trade-analysis/templates/NOTES.txt
-  destination: not-migrated
-  target: null
-  prompt: R-06
-  note: Chart parapluie remplacé par les Applications de platform ; préréglages répartis entre les deux charts du
-    projet.
-- path: helm/trade-analysis/values-demo.yaml
-  destination: not-migrated
-  target: null
-  prompt: R-06
-  note: Chart parapluie remplacé par les Applications de platform ; préréglages répartis entre les deux charts du
-    projet.
-- path: helm/trade-analysis/values-generic.yaml
-  destination: not-migrated
-  target: null
-  prompt: R-06
-  note: Chart parapluie remplacé par les Applications de platform ; préréglages répartis entre les deux charts du
-    projet.
-- path: helm/trade-analysis/values-onyxia.yaml
-  destination: not-migrated
-  target: null
-  prompt: R-06
-  note: Chart parapluie remplacé par les Applications de platform ; préréglages répartis entre les deux charts du
-    projet.
-- path: helm/trade-analysis/values.yaml
-  destination: not-migrated
-  target: null
-  prompt: R-06
-  note: Chart parapluie remplacé par les Applications de platform ; préréglages répartis entre les deux charts du
-    projet.
-- path: helm/trade-dashboard/.helmignore
-  destination: project
-  target: helm/trade-analysis-dashboard/.helmignore
-  prompt: R-06
-- path: helm/trade-dashboard/Chart.lock
-  destination: project
-  target: helm/trade-analysis-dashboard/Chart.lock
-  prompt: R-06
-- path: helm/trade-dashboard/Chart.yaml
-  destination: project
-  target: helm/trade-analysis-dashboard/Chart.yaml
-  prompt: R-06
-- path: helm/trade-dashboard/files/dashboard/charts/Echanges_avec_le_monde.yaml
-  destination: project
-  target: helm/trade-analysis-dashboard/files/dashboard/charts/Echanges_avec_le_monde.yaml
-  prompt: R-06
-- path: helm/trade-dashboard/files/dashboard/charts/Echanges_avec_le_monde_des_pays.yaml
-  destination: project
-  target: helm/trade-analysis-dashboard/files/dashboard/charts/Echanges_avec_le_monde_des_pays.yaml
-  prompt: R-06
-- path: helm/trade-dashboard/files/dashboard/charts/Evolution_dun_indicateur_de_vulnerabilite_des_pays.yaml
-  destination: project
-  target: helm/trade-analysis-dashboard/files/dashboard/charts/Evolution_dun_indicateur_de_vulnerabilite_des_pays.yaml
-  prompt: R-06
-- path: helm/trade-dashboard/files/dashboard/charts/Evolution_dun_indicateur_de_vulnerabilite_des_produits.yaml
-  destination: project
-  target: helm/trade-analysis-dashboard/files/dashboard/charts/Evolution_dun_indicateur_de_vulnerabilite_des_produits.yaml
-  prompt: R-06
-- path: helm/trade-dashboard/files/dashboard/charts/Par_pays_principaux_partenaires.yaml
-  destination: project
-  target: helm/trade-analysis-dashboard/files/dashboard/charts/Par_pays_principaux_partenaires.yaml
-  prompt: R-06
-- path: helm/trade-dashboard/files/dashboard/charts/Par_pays_produits_classes.yaml
-  destination: project
-  target: helm/trade-analysis-dashboard/files/dashboard/charts/Par_pays_produits_classes.yaml
-  prompt: R-06
-- path: helm/trade-dashboard/files/dashboard/charts/Par_produit_flux_entre_pays_de_lUE_et_partenaires.yaml
-  destination: project
-  target: helm/trade-analysis-dashboard/files/dashboard/charts/Par_produit_flux_entre_pays_de_lUE_et_partenaires.yaml
-  prompt: R-06
-- path: helm/trade-dashboard/files/dashboard/charts/Par_produit_pays_classes.yaml
-  destination: project
-  target: helm/trade-analysis-dashboard/files/dashboard/charts/Par_produit_pays_classes.yaml
-  prompt: R-06
-- path: helm/trade-dashboard/files/dashboard/dashboards/Vulnerabilites.yaml
-  destination: project
-  target: helm/trade-analysis-dashboard/files/dashboard/dashboards/Vulnerabilites.yaml
-  prompt: R-06
-- path: helm/trade-dashboard/files/dashboard/databases/serving.yaml
-  destination: project
-  target: helm/trade-analysis-dashboard/files/dashboard/databases/serving.yaml
-  prompt: R-06
-- path: helm/trade-dashboard/files/dashboard/datasets/serving/cell_scores.yaml
-  destination: project
-  target: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/cell_scores.yaml
-  prompt: R-06
-- path: helm/trade-dashboard/files/dashboard/datasets/serving/metric_series_by_product.yaml
-  destination: project
-  target: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/metric_series_by_product.yaml
-  prompt: R-06
-- path: helm/trade-dashboard/files/dashboard/datasets/serving/metric_series_by_reporter.yaml
-  destination: project
-  target: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/metric_series_by_reporter.yaml
-  prompt: R-06
-- path: helm/trade-dashboard/files/dashboard/datasets/serving/partner_flows_by_product.yaml
-  destination: project
-  target: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/partner_flows_by_product.yaml
-  prompt: R-06
-- path: helm/trade-dashboard/files/dashboard/datasets/serving/partners_by_reporter.yaml
-  destination: project
-  target: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/partners_by_reporter.yaml
-  prompt: R-06
-- path: helm/trade-dashboard/files/dashboard/datasets/serving/series_options.yaml
-  destination: project
-  target: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/series_options.yaml
-  prompt: R-06
-- path: helm/trade-dashboard/files/dashboard/datasets/serving/trade_series_by_product.yaml
-  destination: project
-  target: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/trade_series_by_product.yaml
-  prompt: R-06
-- path: helm/trade-dashboard/files/dashboard/datasets/serving/trade_series_by_reporter.yaml
-  destination: project
-  target: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/trade_series_by_reporter.yaml
-  prompt: R-06
-- path: helm/trade-dashboard/files/dashboard/metadata.yaml
-  destination: project
-  target: helm/trade-analysis-dashboard/files/dashboard/metadata.yaml
-  prompt: R-06
-- path: helm/trade-dashboard/files/import_dashboard.py
-  destination: project
-  target: helm/trade-analysis-dashboard/files/import_dashboard.py
-  prompt: R-06
-- path: helm/trade-dashboard/files/superset_bundle.py
-  destination: project
-  target: helm/trade-analysis-dashboard/files/superset_bundle.py
-  prompt: R-06
-- path: helm/trade-dashboard/files/superset_serving.py
-  destination: project
-  target: helm/trade-analysis-dashboard/files/superset_serving.py
-  prompt: R-06
-- path: helm/trade-dashboard/templates/NOTES.txt
-  destination: project
-  target: helm/trade-analysis-dashboard/templates/NOTES.txt
-  prompt: R-06
-- path: helm/trade-dashboard/templates/_helpers.tpl
-  destination: project
-  target: helm/trade-analysis-dashboard/templates/_helpers.tpl
-  prompt: R-06
-- path: helm/trade-dashboard/templates/configmap-dashboard.yaml
-  destination: project
-  target: helm/trade-analysis-dashboard/templates/configmap-dashboard.yaml
-  prompt: R-06
-- path: helm/trade-dashboard/templates/configmap-serving.yaml
-  destination: project
-  target: helm/trade-analysis-dashboard/templates/configmap-serving.yaml
-  prompt: R-06
-- path: helm/trade-dashboard/templates/job-import.yaml
-  destination: project
-  target: helm/trade-analysis-dashboard/templates/job-import.yaml
-  prompt: R-06
-- path: helm/trade-dashboard/templates/secret-credentials.yaml
-  destination: project
-  target: helm/trade-analysis-dashboard/templates/secret-credentials.yaml
-  prompt: R-06
-- path: helm/trade-dashboard/templates/tests/health.yaml
-  destination: project
-  target: helm/trade-analysis-dashboard/templates/tests/health.yaml
-  prompt: R-06
-- path: helm/trade-dashboard/values.schema.json
-  destination: project
-  target: helm/trade-analysis-dashboard/values.schema.json
-  prompt: R-06
-- path: helm/trade-dashboard/values.yaml
-  destination: project
-  target: helm/trade-analysis-dashboard/values.yaml
-  prompt: R-06
-- path: helm/trade-pipeline/.helmignore
-  destination: project
-  target: helm/trade-analysis-pipeline/.helmignore
-  prompt: R-06
-- path: helm/trade-pipeline/Chart.yaml
-  destination: project
-  target: helm/trade-analysis-pipeline/Chart.yaml
-  prompt: R-06
-  note: Chart backend mince du projet, appelant le chart bibliothèque.
-- path: helm/trade-pipeline/files/dag-cloud.yaml
-  destination: project
-  target: helm/trade-analysis-pipeline/files/dag-cloud.yaml
-  prompt: R-06
-- path: helm/trade-pipeline/files/dag-demo.yaml
-  destination: project
-  target: helm/trade-analysis-pipeline/files/dag-demo.yaml
-  prompt: R-06
-- path: helm/trade-pipeline/files/preflight.py
+- path: helm/armature-pipeline/.helmignore
   destination: armature
-  target: charts/armature-pipeline/files/preflight.py
-  prompt: R-06
-- path: helm/trade-pipeline/templates/NOTES.txt
+  target: charts/armature-pipeline/.helmignore
+  prompt: R-07
+- path: helm/armature-pipeline/Chart.yaml
   destination: armature
-  target: charts/armature-pipeline/templates/NOTES.txt
-  prompt: R-06
-- path: helm/trade-pipeline/templates/_helpers.tpl
+  target: charts/armature-pipeline/Chart.yaml
+  prompt: R-07
+  note: 'Chart bibliothèque backend ; extrait vers charts/armature-pipeline du dépôt armature.'
+- path: helm/armature-pipeline/schema/values.schema.json
+  destination: armature
+  target: charts/armature-pipeline/schema/values.schema.json
+  prompt: R-07
+  note: 'Copie livrée du schéma de valeurs (armature/chart_files), hors racine : Helm validerait sinon les valeurs propres à la dépendance.'
+- path: helm/armature-pipeline/templates/_cronworkflows.tpl
+  destination: armature
+  target: charts/armature-pipeline/templates/_cronworkflows.tpl
+  prompt: R-07
+- path: helm/armature-pipeline/templates/_helpers.tpl
   destination: armature
   target: charts/armature-pipeline/templates/_helpers.tpl
-  prompt: R-06
-- path: helm/trade-pipeline/templates/cronworkflows.yaml
+  prompt: R-07
+- path: helm/armature-pipeline/templates/_notes.tpl
   destination: armature
-  target: charts/armature-pipeline/templates/cronworkflows.yaml
-  prompt: R-06
-- path: helm/trade-pipeline/templates/secrets.yaml
+  target: charts/armature-pipeline/templates/_notes.tpl
+  prompt: R-07
+- path: helm/armature-pipeline/templates/_preflight.tpl
   destination: armature
-  target: charts/armature-pipeline/templates/secrets.yaml
-  prompt: R-06
-- path: helm/trade-pipeline/templates/serviceaccount.yaml
+  target: charts/armature-pipeline/templates/_preflight.tpl
+  prompt: R-07
+- path: helm/armature-pipeline/templates/_secrets.tpl
   destination: armature
-  target: charts/armature-pipeline/templates/serviceaccount.yaml
-  prompt: R-06
-- path: helm/trade-pipeline/templates/tests/preflight.yaml
+  target: charts/armature-pipeline/templates/_secrets.tpl
+  prompt: R-07
+- path: helm/armature-pipeline/templates/_serviceaccount.tpl
   destination: armature
-  target: charts/armature-pipeline/templates/tests/preflight.yaml
-  prompt: R-06
-- path: helm/trade-pipeline/templates/workflowtemplate.yaml
+  target: charts/armature-pipeline/templates/_serviceaccount.tpl
+  prompt: R-07
+- path: helm/armature-pipeline/templates/_workflowtemplate.tpl
   destination: armature
-  target: charts/armature-pipeline/templates/workflowtemplate.yaml
-  prompt: R-06
-  note: Chart bibliothèque backend.
-- path: helm/trade-pipeline/values.schema.json
-  destination: armature
-  target: charts/armature-pipeline/values.schema.json
-  prompt: R-06
-- path: helm/trade-pipeline/values.yaml
+  target: charts/armature-pipeline/templates/_workflowtemplate.tpl
+  prompt: R-07
+- path: helm/trade-analysis-dashboard/.helmignore
+  destination: project
+  target: helm/trade-analysis-dashboard/.helmignore
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/Chart.lock
+  destination: project
+  target: helm/trade-analysis-dashboard/Chart.lock
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/Chart.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/Chart.yaml
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/files/dashboard/charts/Echanges_avec_le_monde.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/charts/Echanges_avec_le_monde.yaml
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/files/dashboard/charts/Echanges_avec_le_monde_des_pays.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/charts/Echanges_avec_le_monde_des_pays.yaml
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/files/dashboard/charts/Evolution_dun_indicateur_de_vulnerabilite_des_pays.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/charts/Evolution_dun_indicateur_de_vulnerabilite_des_pays.yaml
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/files/dashboard/charts/Evolution_dun_indicateur_de_vulnerabilite_des_produits.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/charts/Evolution_dun_indicateur_de_vulnerabilite_des_produits.yaml
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/files/dashboard/charts/Par_pays_principaux_partenaires.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/charts/Par_pays_principaux_partenaires.yaml
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/files/dashboard/charts/Par_pays_produits_classes.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/charts/Par_pays_produits_classes.yaml
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/files/dashboard/charts/Par_produit_flux_entre_pays_de_lUE_et_partenaires.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/charts/Par_produit_flux_entre_pays_de_lUE_et_partenaires.yaml
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/files/dashboard/charts/Par_produit_pays_classes.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/charts/Par_produit_pays_classes.yaml
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/files/dashboard/dashboards/Vulnerabilites.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/dashboards/Vulnerabilites.yaml
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/files/dashboard/databases/serving.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/databases/serving.yaml
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/cell_scores.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/cell_scores.yaml
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/metric_series_by_product.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/metric_series_by_product.yaml
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/metric_series_by_reporter.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/metric_series_by_reporter.yaml
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/partner_flows_by_product.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/partner_flows_by_product.yaml
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/partners_by_reporter.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/partners_by_reporter.yaml
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/series_options.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/series_options.yaml
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/trade_series_by_product.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/trade_series_by_product.yaml
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/trade_series_by_reporter.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/datasets/serving/trade_series_by_reporter.yaml
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/files/dashboard/metadata.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/files/dashboard/metadata.yaml
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/files/import_dashboard.py
+  destination: project
+  target: helm/trade-analysis-dashboard/files/import_dashboard.py
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/files/superset_bundle.py
+  destination: project
+  target: helm/trade-analysis-dashboard/files/superset_bundle.py
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/files/superset_serving.py
+  destination: project
+  target: helm/trade-analysis-dashboard/files/superset_serving.py
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/templates/NOTES.txt
+  destination: project
+  target: helm/trade-analysis-dashboard/templates/NOTES.txt
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/templates/_helpers.tpl
+  destination: project
+  target: helm/trade-analysis-dashboard/templates/_helpers.tpl
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/templates/configmap-dashboard.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/templates/configmap-dashboard.yaml
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/templates/configmap-serving.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/templates/configmap-serving.yaml
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/templates/job-import.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/templates/job-import.yaml
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/templates/tests/health.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/templates/tests/health.yaml
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/values-demo.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/values-demo.yaml
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/values-generic.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/values-generic.yaml
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/values-onyxia.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/values-onyxia.yaml
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/values.schema.json
+  destination: project
+  target: helm/trade-analysis-dashboard/values.schema.json
+  prompt: R-10
+- path: helm/trade-analysis-dashboard/values.yaml
+  destination: project
+  target: helm/trade-analysis-dashboard/values.yaml
+  prompt: R-10
+- path: helm/trade-analysis-pipeline/.helmignore
+  destination: project
+  target: helm/trade-analysis-pipeline/.helmignore
+  prompt: R-10
+- path: helm/trade-analysis-pipeline/Chart.lock
+  destination: project
+  target: helm/trade-analysis-pipeline/Chart.lock
+  prompt: R-10
+- path: helm/trade-analysis-pipeline/Chart.yaml
+  destination: project
+  target: helm/trade-analysis-pipeline/Chart.yaml
+  prompt: R-10
+  note: 'Chart backend mince du projet ; dépendance file://../armature-pipeline, remplacée par la version OCI épinglée à l''extraction d''armature.'
+- path: helm/trade-analysis-pipeline/files/armature/preflight.py
+  destination: project
+  target: helm/trade-analysis-pipeline/files/armature/preflight.py
+  prompt: R-10
+  note: 'Copie de armature/chart_files/preflight.py (`armature chart sync`).'
+- path: helm/trade-analysis-pipeline/files/dag-cloud.yaml
+  destination: project
+  target: helm/trade-analysis-pipeline/files/dag-cloud.yaml
+  prompt: R-10
+- path: helm/trade-analysis-pipeline/files/dag-demo.yaml
+  destination: project
+  target: helm/trade-analysis-pipeline/files/dag-demo.yaml
+  prompt: R-10
+- path: helm/trade-analysis-pipeline/templates/NOTES.txt
+  destination: project
+  target: helm/trade-analysis-pipeline/templates/NOTES.txt
+  prompt: R-10
+- path: helm/trade-analysis-pipeline/templates/cronworkflows.yaml
+  destination: project
+  target: helm/trade-analysis-pipeline/templates/cronworkflows.yaml
+  prompt: R-10
+- path: helm/trade-analysis-pipeline/templates/secrets.yaml
+  destination: project
+  target: helm/trade-analysis-pipeline/templates/secrets.yaml
+  prompt: R-10
+- path: helm/trade-analysis-pipeline/templates/serviceaccount.yaml
+  destination: project
+  target: helm/trade-analysis-pipeline/templates/serviceaccount.yaml
+  prompt: R-10
+- path: helm/trade-analysis-pipeline/templates/tests/preflight.yaml
+  destination: project
+  target: helm/trade-analysis-pipeline/templates/tests/preflight.yaml
+  prompt: R-10
+- path: helm/trade-analysis-pipeline/templates/workflowtemplate.yaml
+  destination: project
+  target: helm/trade-analysis-pipeline/templates/workflowtemplate.yaml
+  prompt: R-10
+- path: helm/trade-analysis-pipeline/values-demo.yaml
+  destination: project
+  target: helm/trade-analysis-pipeline/values-demo.yaml
+  prompt: R-10
+- path: helm/trade-analysis-pipeline/values-generic.yaml
+  destination: project
+  target: helm/trade-analysis-pipeline/values-generic.yaml
+  prompt: R-10
+- path: helm/trade-analysis-pipeline/values-onyxia.yaml
+  destination: project
+  target: helm/trade-analysis-pipeline/values-onyxia.yaml
+  prompt: R-10
+- path: helm/trade-analysis-pipeline/values.schema.json
+  destination: project
+  target: helm/trade-analysis-pipeline/values.schema.json
+  prompt: R-10
+  note: 'Copie de armature/chart_files/values.schema.json (`armature chart sync`).'
+- path: helm/trade-analysis-pipeline/values.yaml
   destination: project
   target: helm/trade-analysis-pipeline/values.yaml
-  prompt: R-06
+  prompt: R-10
 - path: kedro_pipeline/__init__.py
   destination: project
   target: trade_analysis/__init__.py
@@ -1329,6 +1367,14 @@ files:
   destination: armature
   target: tests/deploy/toy_dag.py
   prompt: R-07
+- path: tests/armature/test_chart_sync.py
+  destination: armature
+  target: tests/test_chart_sync.py
+  prompt: R-07
+- path: tests/armature/test_docs_plugin.py
+  destination: armature
+  target: tests/test_docs_plugin.py
+  prompt: R-07
 - path: tests/armature/test_download_report.py
   destination: armature
   target: tests/test_download_report.py
@@ -1377,6 +1423,10 @@ files:
 - path: tests/armature/test_kedro_nodes.py
   destination: armature
   target: tests/test_kedro_nodes.py
+  prompt: R-07
+- path: tests/armature/test_library_chart.py
+  destination: armature
+  target: tests/test_library_chart.py
   prompt: R-07
 - path: tests/armature/test_maintenance_step.py
   destination: armature
@@ -1523,10 +1573,10 @@ files:
   prompt: R-10
   note: Paquet des tests de rendu du projet ; les tests génériques du rendu sont dans tests/armature/deploy/.
 - path: tests/deploy/test_manifest_schema.py
-  destination: armature
+  destination: project
   target: tests/deploy/test_manifest_schema.py
-  prompt: R-06
-  note: Rendu du chart bibliothèque sur le DAG jouet.
+  prompt: R-10
+  note: 'Manifestes du chart backend du projet (DAG et valeurs du commerce) ; la bibliothèque est testée sur un chart jouet par tests/armature/test_library_chart.py.'
 - path: tests/deploy/test_render_real.py
   destination: project
   target: tests/deploy/test_render_real.py
@@ -2187,11 +2237,6 @@ files:
   target: tools/api_snapshot.py
   prompt: R-09
   note: Garde-fou de l'API publique ; les références du découpage l'appellent aussi.
-- path: tools/build_docs.sh
-  destination: armature
-  target: armature/docs_site/build.py
-  prompt: R-07
-  note: Devient la commande `armature docs build`.
 - path: tools/superset_bundle.py
   destination: project
   target: tools/superset_bundle.py

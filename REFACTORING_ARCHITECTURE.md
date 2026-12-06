@@ -29,6 +29,7 @@
 | 2026-12-04 | Après R-03. Le septième changement admis couvre aussi les filtres de périmètre du forçage (`ScopeFilter` déclarés par le projet dans `kedro_pipeline/freshness_scope.py`, passés à `ForceSpec`) et le pas MLflow d'une unité (`node_unit_runs(…, unit_step=…)`, `vintage_step` fourni par le projet) : mêmes clés `FORCE_SCOPE.*`, variables `FORCE_*`, tag `forced` et pas. RS-02 corrigé : `summarize_upstream` n'existe pas (noms réels : `UpstreamMark`, `upstream_mark_is_newer`, `mark_pending`, `plan_metrics`…). RS-01 corrigé : la façade `kedro_pipeline/io/__init__.py` reste au projet sans réexport ; `test_serving_catalog` va dans armature (entrepôt fictif neutre) ; règle de placement des tests du code déplacé (`tests/armature/`, conftest autonome, `from tests.conftest import …` côté projet) | §2.3, RS-01, RS-02, RS-03 |
 | 2026-12-04 | Après R-04. Intégration Kedro, MLflow et Argo déplacée dans `armature/kedro/` et `armature/deploy/`, paramétrée par l'identité du projet ; `kedro_pipeline` ne garde que la configuration du commerce. Huitième changement admis : commandes `invalidate-freshness` et `methodology` ajoutées au groupe `kedro <ns>`. **Aucune notion de fréquence dans `armature`** (décision du 2026-12-04) : points d'entrée `{tag, schedule}` à tag et cron libres, cadences du commerce déclarées par le projet ; le cron hebdomadaire est écrit dans `argo.yml` et `kedro trade config-check` refuse tout écart à `runtime.WEEKLY_DAY`. RS-03 et RS-04 corrigés : `project_settings` ne porte ni `label_prefix` (le label `trade-analysis/kedro-env` n'existe que dans les gabarits Helm et arrive avec la bibliothèque en R-06 ; les tags MLflow n'ont aucun préfixe), ni `report_sections` (registre passé à la fabrique du pipeline de maintenance, seul lecteur générique) ; il reçoit `scope_filters` et `conf_source`. `experiment_name`, `active_targets` et `read_config_file` restent au projet (section `experiments`, cibles BACI, scripts transitoires). `ExpectedRegistry` / `ExpectedServing` vont à `armature`, et les datasets du projet exposent `designation()`. Pas MLflow d'une unité déclaré dans le catalogue (`unit_step:`). RQ-22 ouverte (logique hebdomadaire de la maintenance DuckLake). ARCH n'est pas rétabli : les modifications à y reporter sont listées en RS-04 | §2.3, RC-04, RD-04, RD-05, RS-01, RS-03, RS-04, RS-12, RQ-22 |
 | 2026-12-05 | Après R-05. Étapes génériques de téléchargement (`QueryPlanner`, `run_download`) et de publication de service (`ServingContext`, `publish_serving`) dans `armature/steps/`, sans exception `import-linter`. RS-03 corrigé : le rendu reste `string.Template` (comme déjà relevé après R-01), pas Jinja ; fragments passés comme variables, macros de nomenclature comme prélude. Le septième changement admis couvre le planificateur et ses rappels, les fragments, les tables de remplacement et le prélude ; le projet renomme ses fonctions d'assemblage (`download_source`, `publish_dashboard`). Écarts au manifeste de R-01 : `cap_queries` et `T` vont à `armature` (utilisés par `plan_download`) ; `resolve_mode` reste au projet (repli sur le filtre `PERIODS` déclaré par le projet) ; `_identifier` / `_literal` deviennent `checked_identifier` / `escaped_literal` d'`armature` ; `test_download_helpers` déplacé dans `tests/armature/` ; entrées manquantes de R-04 ajoutées (`tests/armature/test_project_settings.py`, `test_toy_project.py`). Restent 3 couplages hors socle (`test_kedro_parameters` → R-07, `test_partner_vintages` → R-10). RQ-08 : candidats relevés dans les étapes du projet, aucun déplacé. ARCH (PD-06/07, PS-12/13/28/29) absent du dépôt : comportement pris du code, des tests et des références | §2.3, RS-01, RS-02, RS-03, RQ-08 |
+| 2026-12-05 | Après R-06. Bibliothèque `helm/armature-pipeline`, charts `helm/trade-analysis-pipeline` et `helm/trade-analysis-dashboard`, parapluie supprimé (dépendances amont Argo Workflows et MLflow abandonnées au profit de `platform`). Rendu backend identique aux références aux changements admis près (label `helm.sh/chart` ; annotations ArgoCD du pré-vol, dont `sync-wave: "-1"` sur le ConfigMap) ; frontend identique sur le contenu. RS-05 corrigé : le schéma de valeurs n'est pas à la racine de la bibliothèque (Helm valide le schéma d'une dépendance contre ses propres valeurs, vides) mais dans `schema/`, et à la racine du chart du projet par `armature chart sync` ; dépendance `file://../armature-pipeline` jusqu'à l'extraction ; le DAG est passé en texte et lu par la bibliothèque ; `argo.version` requis sans découverte ; `labelPrefix` (préfixe des labels du projet) et `nameOverride: pipeline` ; `credentials.create` supprimé (secret existant). RS-06 : entrées effectives. RS-15 : le plugin injecte la page de référence des paramètres et kedro-viz ; le marqueur `armature:` de `nav` et les autres pages générées sont reportés à R-08. Écart au manifeste de R-01 : `tests/deploy/test_manifest_schema.py` reste au projet (DAG et valeurs du commerce) ; la bibliothèque est testée sur un chart jouet (`tests/armature/test_library_chart.py`). ARCH (PD-28, PS-21, PS-22, PS-23) absent du dépôt : modifications à reporter listées en RS-05 | §2.3, RS-05, RS-06, RS-15 |
 
 ## Sommaire
 
@@ -964,6 +965,65 @@ pas rétabli pendant le découpage) :
   - frontend : seuls le **contenu** de l'export du tableau de bord et la configuration de
     lecture du catalogue sont comparés, puisque les noms changent.
 
+*Réalisé en R-06*, avec ces précisions :
+- **Bibliothèque.** Appel `(dict "root" $ "values" .Values "dag" <texte>)` : le chart du
+  projet passe le **texte** de `files/dag-<kedroEnv>.yaml` (`.Files.Get`), la bibliothèque le
+  lit et échoue explicitement s'il est absent ou si `formatVersion` ≠ 1. Les défauts neutres
+  (fuseau UTC, aucun secret, aucune variable, pré-vol sans préfixe S3) sont fusionnés aux
+  valeurs par un template récursif, où une valeur explicite l'emporte même vide ou fausse.
+  Sont **requis**, avec un message explicite : `workflow.name`, `workflow.command`,
+  `image.repository`, `serviceAccount.name`, `kedroEnv`, `labelPrefix` (préfixe des labels et
+  annotations du projet : `trade-analysis/kedro-env`, `trade-analysis/entry-point`), et
+  `argo.version` faute de découverte. Le pré-vol lit `files/armature/preflight.py` du chart du
+  projet et invite, s'il manque, à lancer `armature chart sync`. Le ConfigMap du pré-vol porte
+  aussi `argocd.argoproj.io/sync-wave: "-1"` (ordre que donnait `hook-weight` sous Helm) ; les
+  deux ressources portent `argocd.argoproj.io/hook-delete-policy:
+  BeforeHookCreation,HookSucceeded`.
+- **Schéma de valeurs.** Source unique `armature/chart_files/values.schema.json`, recopiée à
+  la racine du chart du projet par `armature chart sync` (avec `files/armature/preflight.py`).
+  La copie livrée avec la bibliothèque est rangée dans `schema/` et non à la racine : Helm
+  valide le schéma d'une dépendance contre les valeurs propres à cette dépendance, vides, et
+  échouerait sur les champs requis.
+- **Dépendance** `file://../armature-pipeline` (avec `Chart.lock`) tant que la bibliothèque
+  est dans ce dépôt ; la version OCI épinglée la remplace à l'extraction (R-07).
+- **Chart backend.** `nameOverride: pipeline` conserve `app.kubernetes.io/name` (alias du
+  sous-chart du parapluie) ; seul `helm.sh/chart` change (`pipeline-0.1.0` →
+  `trade-analysis-pipeline-0.1.0`).
+- **Chart frontend.** `credentials.create` (secret tiré au hasard par `lookup` et
+  `randAlphaNum`) est supprimé : `global.dashboard.credentialsSecret` est l'existingSecret de
+  `SUPERSET_SECRET_KEY`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` et `DB_PASS`. Il reste sous
+  `global`, que lisent les gabarits `tpl` du sous-chart Superset. `global.dashboard.readerSecret`
+  désigne le secret de lecture du catalogue : identifiants du pipeline par défaut, en
+  attendant le rôle `trade_reader` déclaré par `platform`. Le frontend garde son choix de
+  plateforme (`platform`, `global.platform`) : il n'a pas de découverte par `lookup`.
+- **Releases sans ArgoCD** (`helm/README.md`) : backend en release `trade` (labels
+  `app.kubernetes.io/instance` inchangés), frontend en release `trade-dashboard` (ses noms
+  dérivent de la release).
+- **Contrôle.** `tests/golden/split/compute.py` rend les deux charts (release et namespace
+  `trade`), la bibliothèque placée en dossier sous `charts/` ; `tests/armature/test_library_chart.py`
+  rend un chart jouet sans nom de domaine.
+
+**Modifications à reporter dans ARCH s'il est rétabli** :
+- **PD-28** : deux charts applicatifs (`trade-analysis-pipeline` sur la bibliothèque
+  `armature-pipeline`, `trade-analysis-dashboard` autonome) au lieu de trois ; plus de
+  parapluie ni de commande unique, ni de dépendances amont Argo Workflows / MLflow (dépôt
+  `platform`) ; `global.platform` du backend remplacé par `discovery.enabled` (faux par
+  défaut) ; données du DAG dans `helm/trade-analysis-pipeline/files/dag-<env>.yaml` ; pré-vol
+  en double hook (`helm test` et `PreSync`) ; secret de Superset jamais généré par le chart.
+- **PS-20** : `workflow.chart: trade-analysis-pipeline` dans `config/base/argo.yml` ; l'en-tête
+  des fichiers rendus cite ce chart.
+- **PS-21.3** : `render-argo` écrit `helm/trade-analysis-pipeline/files/dag-{cloud,demo}.yaml` ;
+  installation hors ArgoCD par deux `helm upgrade --install` (`trade` et `trade-dashboard`)
+  sans préfixe de valeurs ; `armature chart sync [--check] helm/trade-analysis-pipeline`.
+- **PS-22** : code copié par `ARG PROJECT_PATHS` (défaut `tradestat armature scripts
+  kedro_pipeline config`) monté depuis le contexte, extras par `ARG UV_EXTRAS` ; même contenu
+  de `/app` par défaut.
+- **PS-23** : `ci.yml`, `image.yml`, `helm.yml` et `docs.yml` appellent
+  `reusable-{tests,image,helm,docs}.yml` (mêmes déclencheurs) ; `ci.yml` ajoute
+  `armature chart sync --check` ; `docs.yml` construit par `armature docs build` (plugin
+  mkdocs `armature`, plus de `tools/build_docs.sh`) et ne publie que depuis `main` ;
+  `helm.yml` rend six préréglages (trois par chart) et publie les deux charts applicatifs.
+
 ### RS-06 — Workflows réutilisables
 
 | Workflow | Entrées principales | Étapes |
@@ -972,6 +1032,19 @@ pas rétabli pendant le découpage) :
 | `reusable-image.yml` | `image-name`, `dockerfile`, `build-args` | build multi-plateforme, tags `sha-<court>` et branche, push GHCR, `GIT_SHA` |
 | `reusable-helm.yml` | `chart-paths` (liste : backend, frontend éventuel), `presets`, `oci-repository`, `publish` (bool) | `helm dependency build`, lint, rendu des préréglages **sans cluster**, kubeconform, push OCI sur tag |
 | `reusable-docs.yml` | `kedro-namespace`, `docs-extra` | `armature docs build` (mkdocs + plugin `armature` : kedro-viz, configuration, catalogue, cadences, valeurs du chart), déploiement Pages |
+
+*Réalisé en R-06* (en place, appelés par `./.github/workflows/…`), entrées effectives :
+
+| Workflow | Entrées |
+|---|---|
+| `reusable-tests.yml` | `python-version`, `uv-args` (défaut `--group dev`), `lint-imports` (bool), `pytest-args`, `kedro-namespace` (vide = sans `render-argo --check`), `config-check` (bool, faux par défaut : la CI actuelle ne le lance pas), `chart-sync` (charts contrôlés par `armature chart sync --check`) |
+| `reusable-image.yml` | `image-name`, `dockerfile`, `context`, `platforms`, `tags` (règles de `docker/metadata-action`, défaut : `sha-<court>`, branche, `latest` sur la branche par défaut, semver), `build-args` (`GIT_SHA` toujours ajouté), `push` (bool) |
+| `reusable-helm.yml` | `charts` (charts applicatifs : dépendances, lint, empaquetage), `lint-charts` (bibliothèques : lint seul), `presets` (JSON `[{name, chart, values, set}]`, chacun contrôlé par lint et rendu dans `rendered/<name>.yaml`), `release`, `namespace`, `publish` (bool), `oci-repository`, `helm-version`, `kubeconform-version` |
+| `reusable-docs.yml` | `uv-args` (défaut `--extra docs`), `config-file`, `deploy` (bool) |
+
+`kedro-namespace` n'est pas une entrée de `reusable-docs.yml` : il est une option du plugin
+dans `mkdocs.yml`. La bibliothèque n'est pas publiée par le projet (elle le sera par
+`armature`).
 
 ### RS-07 — Template copier
 
@@ -1163,6 +1236,15 @@ Les noms actuels (`trade-postgres-credentials`, `trade-s3-credentials`,
 
 Règle : une page générée n'est jamais écrite dans `docs/` du projet. Le plugin l'injecte à la
 construction, à un emplacement de navigation choisi par le projet (`armature:` dans `nav`).
+
+*Réalisé en partie en R-06* : `armature docs build` (remplace `tools/build_docs.sh`) et
+plugin mkdocs `armature` (options `namespace`, `package`, `configuration_page`,
+`source_dir`, `max_value_length`, `kedro_viz`, `kedro_viz_dir`). Il injecte la page de
+référence des paramètres (`File.generated`, qui remplace un éventuel `docs/configuration.md`
+écrit par `kedro trade docs-config`) et copie le rendu de `kedro viz build` dans
+`site/<kedro_viz_dir>/`. Les pages générées sont citées par leur chemin dans `nav` ; le
+marqueur `armature:` et les autres pages générées (catalogue, cadences et DAG, valeurs du
+chart, liens MLflow et frontend) sont reportés au template (R-08).
 
 ---
 
