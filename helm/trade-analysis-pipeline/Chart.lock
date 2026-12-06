@@ -1,0 +1,6 @@
+dependencies:
+- name: armature-pipeline
+  repository: file://../armature-pipeline
+  version: 0.1.0
+digest: sha256:263601cf2fbf8c90d78737d6abddb40855313ba96b53780fb36a61cb0adcffb1
+generated: "2026-12-05T23:32:06.278726409+01:00"

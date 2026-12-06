@@ -183,7 +183,7 @@ FEATURE_FLAGS = {**globals().get("FEATURE_FLAGS", {}), "ENABLE_TEMPLATE_PROCESSI
 ```
 
 Cette ligne est portée par le chart Helm `trade-dashboard`
-(`helm/trade-dashboard/files/superset_serving.py`, réglage `catalog.templateProcessing`).
+(`helm/trade-analysis-dashboard/files/superset_serving.py`, réglage `catalog.templateProcessing`).
 
 ## Produit détaillé et diagrammes des partenaires
 
@@ -243,7 +243,7 @@ en entier les secrets `global.dashboard.readerSecret` (`PGHOST`, `PGPORT`, `PGUS
 `PGPASSWORD` ; défaut `trade-postgres-credentials`, un rôle en lecture seule
 `superset_reader` est préférable) et `global.dashboard.s3Secret` (`S3_ACCESS_KEY`,
 `S3_SECRET_KEY` ; défaut `trade-s3-credentials`). L'écouteur est le fichier
-`helm/trade-dashboard/files/superset_serving.py`, monté dans les pods et exécuté à la fin
+`helm/trade-analysis-dashboard/files/superset_serving.py`, monté dans les pods et exécuté à la fin
 de `superset_config.py`.
 
 Pourquoi pas un secret DuckDB persistant sur disque : le pod web et le worker Celery, qui

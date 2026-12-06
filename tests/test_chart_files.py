@@ -1,4 +1,4 @@
-"""Fichiers embarqués par le chart Helm ``trade-dashboard`` et import du tableau de bord.
+"""Fichiers embarqués par le chart Helm ``trade-analysis-dashboard`` et import du tableau de bord.
 
 Le chart contient une copie de l'export versionné et de l'outil d'empaquetage
 (``tools/sync_chart_files.py``) ; le Job d'import reconstruit l'export depuis les clés
@@ -16,7 +16,7 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-FILES = ROOT / "helm" / "trade-dashboard" / "files"
+FILES = ROOT / "helm" / "trade-analysis-dashboard" / "files"
 
 
 def _load(name: str, path: Path):

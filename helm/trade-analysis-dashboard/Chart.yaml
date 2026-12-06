@@ -1,9 +1,10 @@
 apiVersion: v2
-name: trade-dashboard
+name: trade-analysis-dashboard
 description: >-
-  Restitution Superset d'un catalogue DuckLake : configuration de Superset (lecture seule du
-  catalogue depuis DuckDB, gabarits Jinja), Superset facultatif (chart Superset d'Onyxia) et
-  Job d'import d'un tableau de bord versionné par l'API REST.
+  Frontend de l'analyse du commerce international, déployé indépendamment du backend :
+  restitution Superset du catalogue DuckLake de service (lecture seule depuis DuckDB,
+  gabarits Jinja), Superset facultatif (chart Superset d'Onyxia) et Job d'import du tableau
+  de bord versionné par l'API REST.
 type: application
 # Version du chart (semver), indépendante de celle de Superset
 version: 0.1.0

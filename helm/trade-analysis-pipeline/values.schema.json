@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft-07/schema#",
-  "title": "Valeurs du chart trade-pipeline",
+  "title": "Valeurs du chart backend d'un projet (bibliothèque armature-pipeline)",
   "type": "object",
   "definitions": {
     "dnsName": {"type": "string", "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", "maxLength": 63},
@@ -22,11 +22,15 @@
       "additionalProperties": false
     }
   },
-  "required": ["platform", "kedroEnv", "image", "workflow", "schedules", "serviceAccount"],
+  "required": ["kedroEnv", "labelPrefix", "image", "workflow", "serviceAccount"],
   "properties": {
-    "global": {"type": "object", "properties": {"platform": {"enum": ["", "onyxia", "generic"]}}},
-    "platform": {"enum": ["onyxia", "generic"]},
     "nameOverride": {"type": "string"},
+    "labelPrefix": {"type": "string", "pattern": "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$", "maxLength": 253},
+    "discovery": {
+      "type": "object",
+      "properties": {"enabled": {"type": "boolean"}},
+      "additionalProperties": false
+    },
     "kedroEnv": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
     "image": {
       "type": "object",

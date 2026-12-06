@@ -12,7 +12,7 @@ metadata:
   name: {{ .Release.Name }}-dashboard-export
   namespace: {{ .Release.Namespace }}
   labels:
-    {{- include "trade-dashboard.labels" . | nindent 4 }}
+    {{- include "trade-analysis-dashboard.labels" . | nindent 4 }}
 data:
   {{- range $path, $content := .Files.Glob "files/dashboard/**" }}
   {{- $size = add $size (len $content) }}
@@ -29,7 +29,7 @@ metadata:
   name: {{ .Release.Name }}-dashboard-tools
   namespace: {{ .Release.Namespace }}
   labels:
-    {{- include "trade-dashboard.labels" . | nindent 4 }}
+    {{- include "trade-analysis-dashboard.labels" . | nindent 4 }}
 data:
   superset_bundle.py: |
     {{- .Files.Get "files/superset_bundle.py" | nindent 4 }}

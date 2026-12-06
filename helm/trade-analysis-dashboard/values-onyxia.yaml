@@ -1,0 +1,24 @@
+# Préréglage Onyxia (SSP Cloud) : Superset installé par ce chart (chart Superset d'Onyxia),
+# configuré par lui, donc sans correctif perdu à un redéploiement ; exposé par l'ingress du
+# SSP Cloud.
+#
+#   helm dependency build helm/trade-analysis-dashboard
+#   helm upgrade --install trade-dashboard helm/trade-analysis-dashboard \
+#     -f helm/trade-analysis-dashboard/values-onyxia.yaml \
+#     --set superset.ingress.hostname=<namespace>-trade.user.lab.sspcloud.fr
+#
+# Recette : ajouter -f helm/trade-analysis-dashboard/values-demo.yaml (schéma demo_dashboard).
+
+platform: onyxia
+
+superset:
+  enabled: true
+  ingress:
+    enabled: true
+    ingressClassName: onyxia
+    # Nom d'hôte à fournir : --set superset.ingress.hostname=…
+    hostname: ""
+
+dashboardImport:
+  # Schéma de production ; demo_dashboard pour la recette
+  schema: ""

@@ -4700,3 +4700,45 @@ changes:
   justification: '2. Chemins d''import : l''annotation désigne `SourceTable` à son nouveau module `armature.steps.serving`
     ; signature identique.'
   prompt: R-05
+- reference: k8s-*.yaml
+  path: /backend/*/metadata/labels/helm.sh~1chart
+  before: pipeline-0.1.0
+  after: trade-analysis-pipeline-0.1.0
+  justification: '4. Label `helm.sh/chart` : les ressources du backend sont rendues par le chart du projet `trade-analysis-pipeline`
+    (templates d''une ligne incluant la bibliothèque `armature-pipeline`) et non plus par le sous-chart d''alias `pipeline`
+    du parapluie supprimé ; noms, sélecteurs, autres labels (dont `app.kubernetes.io/name: pipeline`, conservé par `nameOverride`)
+    et spécifications identiques.'
+  prompt: R-06
+- reference: k8s-*.yaml
+  path: /backend/ConfigMap~1trade-pipeline-preflight/metadata/annotations/argocd.argoproj.io~1hook
+  before: null
+  after: PreSync
+  justification: 'Déploiement : le pré-vol devient un hook PreSync d''ArgoCD (qui n''exécute jamais les hooks de test Helm)
+    tout en restant un hook `helm test` pour une installation par Helm ; annotations Helm inchangées.'
+  prompt: R-06
+- reference: k8s-*.yaml
+  path: /backend/ConfigMap~1trade-pipeline-preflight/metadata/annotations/argocd.argoproj.io~1hook-delete-policy
+  before: null
+  after: BeforeHookCreation,HookSucceeded
+  justification: 'Déploiement : politique de suppression du hook PreSync du pré-vol, équivalente à la politique Helm `before-hook-creation,hook-succeeded`.'
+  prompt: R-06
+- reference: k8s-*.yaml
+  path: /backend/ConfigMap~1trade-pipeline-preflight/metadata/annotations/argocd.argoproj.io~1sync-wave
+  before: null
+  after: '-1'
+  justification: 'Déploiement : sous ArgoCD, le ConfigMap du script de pré-vol est créé avant le pod (vague -1), comme le
+    garantit `helm.sh/hook-weight: "-1"` sous Helm.'
+  prompt: R-06
+- reference: k8s-*.yaml
+  path: /backend/Pod~1trade-pipeline-preflight/metadata/annotations/argocd.argoproj.io~1hook
+  before: null
+  after: PreSync
+  justification: 'Déploiement : le pod de pré-vol devient un hook PreSync d''ArgoCD tout en restant un hook `helm test`
+    pour une installation par Helm ; annotations Helm inchangées.'
+  prompt: R-06
+- reference: k8s-*.yaml
+  path: /backend/Pod~1trade-pipeline-preflight/metadata/annotations/argocd.argoproj.io~1hook-delete-policy
+  before: null
+  after: BeforeHookCreation,HookSucceeded
+  justification: 'Déploiement : politique de suppression du hook PreSync du pré-vol, équivalente à la politique Helm `before-hook-creation,hook-succeeded`.'
+  prompt: R-06

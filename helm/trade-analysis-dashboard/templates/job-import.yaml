@@ -12,7 +12,7 @@ metadata:
   name: {{ .Release.Name }}-dashboard-import
   namespace: {{ .Release.Namespace }}
   labels:
-    {{- include "trade-dashboard.labels" . | nindent 4 }}
+    {{- include "trade-analysis-dashboard.labels" . | nindent 4 }}
   annotations:
     helm.sh/hook: post-install,post-upgrade
     # Après le Job d'initialisation de Superset (poids 0)
@@ -26,7 +26,7 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "trade-dashboard.labels" . | nindent 8 }}
+        {{- include "trade-analysis-dashboard.labels" . | nindent 8 }}
       annotations:
         # Nouvel import quand l'export change
         checksum/dashboard: {{ (.Files.Glob "files/dashboard/**").AsConfig | sha256sum }}
@@ -40,7 +40,7 @@ spec:
             requests: {cpu: {{ .Values.dashboardImport.resources.cpu | quote }}, memory: {{ .Values.dashboardImport.resources.memory | quote }}}
             limits: {cpu: {{ .Values.dashboardImport.resources.cpu | quote }}, memory: {{ .Values.dashboardImport.resources.memory | quote }}}
           env:
-            - {name: SUPERSET_URL, value: {{ include "trade-dashboard.supersetUrl" . | quote }}}
+            - {name: SUPERSET_URL, value: {{ include "trade-analysis-dashboard.supersetUrl" . | quote }}}
             - {name: SUPERSET_ADMIN_USERNAME, valueFrom: {secretKeyRef: {name: {{ .Values.global.dashboard.credentialsSecret }}, key: ADMIN_USERNAME}}}
             - {name: SUPERSET_ADMIN_PASSWORD, valueFrom: {secretKeyRef: {name: {{ .Values.global.dashboard.credentialsSecret }}, key: ADMIN_PASSWORD}}}
             - {name: DASHBOARD_SOURCE, value: /dashboard}

@@ -1,4 +1,7 @@
-# Valeurs du chart trade-dashboard : restitution Superset d'un catalogue DuckLake.
+# Valeurs du chart trade-analysis-dashboard : restitution Superset d'un catalogue DuckLake.
+#
+# Préréglages : values-onyxia.yaml (SSP Cloud, Superset installé), values-generic.yaml
+# (Superset existant), surcouche values-demo.yaml (recette).
 #
 # Trois éléments :
 # - configuration de Superset (fragment Python files/superset_serving.py, monté dans les
@@ -8,8 +11,9 @@
 # - Job d'import du tableau de bord versionné (files/dashboard/) après chaque installation
 #   ou mise à jour.
 
-# Valeurs partagées avec le chart parapluie et lisibles par les sous-charts Superset
-# (leurs gabarits `tpl` voient `.Values.global`)
+# Valeurs lisibles par les sous-charts Superset (leurs gabarits `tpl` voient
+# `.Values.global`) : les noms des secrets sont donc placés ici. Aucun secret n'est créé
+# par ce chart : tous existent avant l'installation.
 global:
   # Plateforme cible, prioritaire sur `platform` quand elle est renseignée.
   # Défaut : "" (la valeur `platform` s'applique). Exemple : onyxia
@@ -17,16 +21,20 @@ global:
   # Secrets existants lus par les pods Superset et par le Job d'import
   dashboard:
     # Identifiants PostgreSQL de lecture du catalogue : clés PGHOST, PGPORT, PGUSER,
-    # PGPASSWORD (secret exposé en entier dans les pods Superset). Un secret dédié à un
-    # rôle en lecture seule (superset_reader) est préférable à celui du pipeline.
-    # Défaut : trade-postgres-credentials. Exemple : trade-superset-reader
+    # PGPASSWORD (secret exposé en entier dans les pods Superset). Le rôle de lecture
+    # seule du projet (`trade_reader`, déclaré par la plateforme) le remplacera ; d'ici
+    # là, ce sont les identifiants du pipeline.
+    # Défaut : trade-postgres-credentials. Exemple : trade-reader-credentials
     readerSecret: trade-postgres-credentials
     # Clés S3 des fichiers Parquet : S3_ACCESS_KEY, S3_SECRET_KEY.
     # Défaut : trade-s3-credentials. Exemple : dashboard-s3-credentials
     s3Secret: trade-s3-credentials
-    # Compte et clés de Superset : SUPERSET_SECRET_KEY (chiffrement des sessions et des
-    # mots de passe enregistrés), ADMIN_USERNAME, ADMIN_PASSWORD (compte administrateur,
-    # utilisé par le Job d'import), DB_PASS (base de métadonnées embarquée).
+    # Secret existant (existingSecret) du compte et des clés de Superset :
+    # SUPERSET_SECRET_KEY (chiffrement des sessions et des mots de passe enregistrés),
+    # ADMIN_USERNAME, ADMIN_PASSWORD (compte administrateur, utilisé par le Job d'import),
+    # DB_PASS (base de métadonnées embarquée). Jamais généré par le chart : une valeur
+    # tirée au hasard serait régénérée à chaque rendu (ArgoCD) et invaliderait sessions et
+    # mots de passe enregistrés.
     # Défaut : trade-superset-credentials. Exemple : superset-credentials
     credentialsSecret: trade-superset-credentials
 
@@ -54,13 +62,6 @@ catalog:
   # virtuels dont le SQL lit les filtres natifs.
   # Défaut : true. Exemple : false
   templateProcessing: true
-
-# Création du secret `global.dashboard.credentialsSecret` par le chart : valeurs tirées au
-# hasard à la première installation, puis conservées (relues sur le cluster) ; jamais
-# écrites dans un fichier. Le nom du compte administrateur est `admin`.
-credentials:
-  # Défaut : false (secret créé par l'utilisateur). Exemple : true
-  create: false
 
 # Import du tableau de bord versionné (files/dashboard/) par l'API REST
 dashboardImport:

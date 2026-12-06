@@ -40,7 +40,8 @@ from typing import List, Optional, Sequence
 REPO_ROOT = Path(__file__).resolve().parents[1]
 COMPUTE_PATH = REPO_ROOT / "tests" / "golden" / "split" / "compute.py"
 # Charts dont les dépendances amont (dépôts Helm distants) sont téléchargées
-HELM_DEPENDENCY_CHARTS = ("helm/trade-dashboard", "helm/trade-analysis")
+# (frontend seul : la bibliothèque du backend est locale)
+HELM_DEPENDENCY_CHARTS = ("helm/trade-analysis-dashboard",)
 
 
 # Fonction de chargement du module de calcul
@@ -64,8 +65,8 @@ def build_helm_dependencies(compute: ModuleType) -> int:
     Each archive is fetched with ``helm pull <name> --repo <url> --version
     <locked version>`` into the ignored ``helm/<chart>/charts/`` folder. Unlike
     ``helm dependency build``, this needs no ``helm repo add`` and never touches
-    ``Chart.lock``; the local sub-charts are not packaged (the references render
-    them from source).
+    ``Chart.lock``; the local library chart is not packaged (the references render
+    it from source).
 
     Args:
         compute: The computation module (Helm command, chart locks).

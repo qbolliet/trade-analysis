@@ -1,7 +1,7 @@
-"""Copie, dans le chart Helm ``trade-dashboard``, des sources du tableau de bord.
+"""Copie, dans le chart Helm ``trade-analysis-dashboard``, des sources du tableau de bord.
 
 Le chart embarque l'export versionné du tableau de bord (``superset/vulnerabilites/``) et
-l'outil d'empaquetage (``tools/superset_bundle.py``) dans ``helm/trade-dashboard/files/`` :
+l'outil d'empaquetage (``tools/superset_bundle.py``) dans ``helm/trade-analysis-dashboard/files/`` :
 un chart ne lit que ses propres fichiers. Ce script remplace ces copies par les sources ;
 ``tests/test_chart_files.py`` échoue tant qu'elles diffèrent.
 
@@ -9,8 +9,8 @@ Examples:
     Mise à jour après modification du tableau de bord ou de l'outil::
 
         $ python tools/sync_chart_files.py
-        helm/trade-dashboard/files/dashboard ← superset/vulnerabilites (15 fichiers)
-        helm/trade-dashboard/files/superset_bundle.py ← tools/superset_bundle.py
+        helm/trade-analysis-dashboard/files/dashboard ← superset/vulnerabilites (15 fichiers)
+        helm/trade-analysis-dashboard/files/superset_bundle.py ← tools/superset_bundle.py
 """
 
 from __future__ import annotations
@@ -24,8 +24,8 @@ from typing import Dict, Tuple
 ROOT = Path(__file__).resolve().parents[1]
 # Copies du chart : destination → source (relatives à la racine du dépôt)
 CHART_COPIES: Dict[str, str] = {
-    "helm/trade-dashboard/files/dashboard": "superset/vulnerabilites",
-    "helm/trade-dashboard/files/superset_bundle.py": "tools/superset_bundle.py",
+    "helm/trade-analysis-dashboard/files/dashboard": "superset/vulnerabilites",
+    "helm/trade-analysis-dashboard/files/superset_bundle.py": "tools/superset_bundle.py",
 }
 
 

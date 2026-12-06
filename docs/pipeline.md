@@ -1,6 +1,7 @@
 # Pipeline interactif
 
-<!-- Lien HTML brut : le rendu kedro-viz est copié dans site/pipeline/ après mkdocs build -->
+<!-- Lien HTML brut : le rendu kedro-viz est copié dans site/pipeline/ par le plugin armature,
+après la construction des pages -->
 <a class="md-button md-button--primary" href="pipeline/index.html">Ouvrir le pipeline interactif</a>
 
 Cette page renvoie vers la visualisation **kedro-viz** du pipeline, générée à chaque

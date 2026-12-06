@@ -10,10 +10,10 @@ ce ConfigMap est à monter de la même façon (voir NOTES).
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: {{ include "trade-dashboard.servingConfigMap" . }}
+  name: {{ include "trade-analysis-dashboard.servingConfigMap" . }}
   namespace: {{ .Release.Namespace }}
   labels:
-    {{- include "trade-dashboard.labels" . | nindent 4 }}
+    {{- include "trade-analysis-dashboard.labels" . | nindent 4 }}
 data:
   superset_serving.py: |
     {{- .Files.Get "files/superset_serving.py" | nindent 4 }}

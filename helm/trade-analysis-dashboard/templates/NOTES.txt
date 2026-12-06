@@ -1,4 +1,4 @@
-Tableau de bord déployé (plateforme {{ include "trade-dashboard.platform" . }}).
+Tableau de bord déployé (plateforme {{ include "trade-analysis-dashboard.platform" . }}).
 {{- if .Values.superset.enabled }}
 
 Superset : service {{ .Release.Name }}-superset:8088
@@ -8,7 +8,7 @@ Compte administrateur : clés ADMIN_USERNAME / ADMIN_PASSWORD du secret {{ .Valu
 {{- else }}
 
 Superset existant ({{ .Values.dashboardImport.supersetUrl }}) : configuration à reporter à la main
-  - monter le ConfigMap {{ include "trade-dashboard.servingConfigMap" . }} sur /app/trade ;
+  - monter le ConfigMap {{ include "trade-analysis-dashboard.servingConfigMap" . }} sur /app/trade ;
   - ajouter à superset_config.py :
       exec(open("/app/trade/superset_serving.py", encoding="utf-8").read(), globals())
   - exposer dans les pods les secrets {{ .Values.global.dashboard.readerSecret }} et {{ .Values.global.dashboard.s3Secret }}.

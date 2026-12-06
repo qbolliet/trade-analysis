@@ -124,22 +124,38 @@ API_PACKAGES: Tuple[str, ...] = ("tradestat", "kedro_pipeline")
 
 # Dossiers de code parcourus pour relever les variables d'environnement lues ; les
 # paquets futurs du découpage sont pris en compte dès qu'ils existent, le code de
-# démonstration est exclu (il ne tourne pas en production)
+# démonstration est exclu (il ne tourne pas en production), de même que les fichiers que
+# le paquet `armature` livre aux charts (script de pré-vol embarqué dans un ConfigMap : il
+# lit l'environnement du pod de contrôle, pas celui du pipeline)
 ENV_SCAN_ROOTS: Tuple[str, ...] = ("armature", "kedro_pipeline", "trade_analysis", "tradestat")
-ENV_SCAN_EXCLUDED: Tuple[str, ...] = ("kedro_pipeline/synthetic",)
+ENV_SCAN_EXCLUDED: Tuple[str, ...] = ("kedro_pipeline/synthetic", "armature/chart_files")
 
-# Rendu Helm : nom de release et namespace de la production, préréglages et valeurs
-# imposées au rendu, identiques à celles de l'intégration continue des charts
+# Rendu Helm : nom de release et namespace de la production, charts du projet (backend
+# et frontend, déployés séparément), bibliothèque incluse par le backend, préréglages et
+# valeurs imposées au rendu, identiques à celles de l'intégration continue des charts.
+# Chaque préréglage rend les deux charts avec la même release : les noms du backend sont
+# ceux de la production, et l'URL de Superset lue par le Job d'import du frontend (qui
+# dépend du nom de release) reste comparable.
 HELM_RELEASE = "trade"
 HELM_NAMESPACE = "trade"
-HELM_UMBRELLA = "trade-analysis"
-HELM_LOCAL_SUBCHARTS: Tuple[str, ...] = ("trade-pipeline", "trade-dashboard")
-_ONYXIA_SET = "dashboard.superset.ingress.hostname=trade.example.org"
-_GENERIC_SET = "dashboard.dashboardImport.supersetUrl=http://superset:8088"
-HELM_PRESETS: Dict[str, Dict[str, Any]] = {
-    "onyxia-cloud": {"values": ["values-onyxia.yaml"], "set": [_ONYXIA_SET]},
-    "onyxia-demo": {"values": ["values-onyxia.yaml", "values-demo.yaml"], "set": [_ONYXIA_SET]},
-    "generic-cloud": {"values": ["values-generic.yaml"], "set": [_GENERIC_SET]},
+HELM_BACKEND = "trade-analysis-pipeline"
+HELM_FRONTEND = "trade-analysis-dashboard"
+HELM_LIBRARY = "armature-pipeline"
+_ONYXIA_SET = "superset.ingress.hostname=trade.example.org"
+_GENERIC_SET = "dashboardImport.supersetUrl=http://superset:8088"
+HELM_PRESETS: Dict[str, Dict[str, Dict[str, Any]]] = {
+    "onyxia-cloud": {
+        HELM_BACKEND: {"values": ["values-onyxia.yaml"], "set": []},
+        HELM_FRONTEND: {"values": ["values-onyxia.yaml"], "set": [_ONYXIA_SET]},
+    },
+    "onyxia-demo": {
+        HELM_BACKEND: {"values": ["values-onyxia.yaml", "values-demo.yaml"], "set": []},
+        HELM_FRONTEND: {"values": ["values-onyxia.yaml", "values-demo.yaml"], "set": [_ONYXIA_SET]},
+    },
+    "generic-cloud": {
+        HELM_BACKEND: {"values": ["values-generic.yaml"], "set": []},
+        HELM_FRONTEND: {"values": ["values-generic.yaml"], "set": [_GENERIC_SET]},
+    },
 }
 # Variable d'environnement désignant la commande helm (ex. `wsl -e helm`)
 HELM_BIN_VARIABLE = "HELM_BIN"
@@ -412,8 +428,8 @@ def chart_values(env: str) -> Dict[str, Dict[str, Any]]:
     """Merge the chart values deployed for an environment.
 
     Production is the Onyxia preset (``values-onyxia.yaml``), the demonstration
-    adds ``values-demo.yaml``. The values of the sub-charts are their defaults
-    overridden by the umbrella values under their alias.
+    adds ``values-demo.yaml``. Each chart of the project (backend ``pipeline``,
+    frontend ``dashboard``) merges its defaults with its own presets.
 
     Args:
         env: Kedro environment (``cloud`` or ``demo``).
@@ -421,18 +437,16 @@ def chart_values(env: str) -> Dict[str, Dict[str, Any]]:
     Returns:
         ``{"global": …, "pipeline": …, "dashboard": …}`` merged values.
     """
-    layers = [
-        _read_yaml("helm/trade-analysis/values.yaml"),
-        _read_yaml("helm/trade-analysis/values-onyxia.yaml"),
-    ]
-    if env == "demo":
-        layers.append(_read_yaml("helm/trade-analysis/values-demo.yaml"))
-    umbrella: Dict[str, Any] = {}
-    for layer in layers:
-        umbrella = deep_merge(umbrella, layer)
-    pipeline = deep_merge(_read_yaml("helm/trade-pipeline/values.yaml"), umbrella.get("pipeline") or {})
-    dashboard = deep_merge(_read_yaml("helm/trade-dashboard/values.yaml"), umbrella.get("dashboard") or {})
-    return {"global": umbrella.get("global") or {}, "pipeline": pipeline, "dashboard": dashboard}
+    presets = ["values.yaml", "values-onyxia.yaml"] + (["values-demo.yaml"] if env == "demo" else [])
+    merged: Dict[str, Dict[str, Any]] = {}
+    for key, chart in (("pipeline", HELM_BACKEND), ("dashboard", HELM_FRONTEND)):
+        values: Dict[str, Any] = {}
+        for name in presets:
+            values = deep_merge(values, _read_yaml(f"helm/{chart}/{name}"))
+        merged[key] = values
+    # Valeurs globales : celles du frontend, seul chart qui en déclare (noms des secrets lus
+    # par les sous-charts Superset)
+    return {"global": merged["dashboard"].get("global") or {}, **merged}
 
 
 # ──────────────────────────────────────────────────────────────────────
@@ -1116,9 +1130,8 @@ def helm_command() -> Tuple[str, ...]:
 def upstream_archives() -> Dict[str, Path]:
     """Locate the upstream chart archives listed by the ``Chart.lock`` files.
 
-    They are downloaded once by ``helm dependency build`` into the ignored
-    ``helm/<chart>/charts/`` folders; the local sub-charts are not needed there
-    (their sources are used directly).
+    They are downloaded once into the ignored ``helm/<chart>/charts/`` folders;
+    the local library is not needed there (its sources are used directly).
 
     Returns:
         Archive file name -> path.
@@ -1128,7 +1141,7 @@ def upstream_archives() -> Dict[str, Path]:
     """
     archives: Dict[str, Path] = {}
     missing: List[str] = []
-    for chart in (HELM_UMBRELLA, "trade-dashboard"):
+    for chart in (HELM_BACKEND, HELM_FRONTEND):
         lock = _read_yaml(f"helm/{chart}/Chart.lock")
         for dependency in lock.get("dependencies") or []:
             if str(dependency.get("repository", "")).startswith("file://"):
@@ -1165,23 +1178,20 @@ def helm_status() -> Optional[str]:
 
 # Fonction de construction de l'arborescence de rendu
 def _render_tree(folder: Path) -> None:
-    """Assemble in ``folder`` the umbrella chart with its sub-charts from source.
+    """Assemble in ``folder`` the two charts of the project with their dependencies.
 
-    The local sub-charts are placed as directories (never as packaged
-    archives, which could be stale); the upstream archives are copied.
+    The local library of the backend is placed as a directory (never as a
+    packaged archive, which could be stale); the upstream archives are copied.
     """
     archives = upstream_archives()
     ignore = shutil.ignore_patterns("charts")
-    umbrella = folder / HELM_UMBRELLA
-    shutil.copytree(REPO_ROOT / "helm" / HELM_UMBRELLA, umbrella, ignore=ignore)
-    (umbrella / "charts").mkdir()
-    for chart in HELM_LOCAL_SUBCHARTS:
-        shutil.copytree(REPO_ROOT / "helm" / chart, umbrella / "charts" / chart, ignore=ignore)
+    for chart in (HELM_BACKEND, HELM_FRONTEND):
+        shutil.copytree(REPO_ROOT / "helm" / chart, folder / chart, ignore=ignore)
+        (folder / chart / "charts").mkdir()
+    shutil.copytree(REPO_ROOT / "helm" / HELM_LIBRARY, folder / HELM_BACKEND / "charts" / HELM_LIBRARY, ignore=ignore)
     for key, path in archives.items():
         chart, name = key.split("/", 1)
-        target = umbrella / "charts" if chart == HELM_UMBRELLA else umbrella / "charts" / chart / "charts"
-        target.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(path, target / name)
+        shutil.copy2(path, folder / chart / "charts" / name)
 
 
 # Fonction de découpage du rendu Helm en documents sourcés
@@ -1223,8 +1233,8 @@ def _env_entry(entry: Mapping[str, Any]) -> Any:
 def normalize_rendered(text: str) -> Dict[str, Any]:
     """Index the rendered resources by kind and name, split into backend and frontend.
 
-    * backend (``pipeline`` sub-chart): every resource, whole;
-    * frontend (``dashboard`` sub-chart, Superset included): only the content
+    * backend (backend chart of the project): every resource, whole;
+    * frontend (frontend chart of the project, Superset included): only the content
       that survives the recreation of the frontend, without resource names —
       the dashboard export and the configuration that reads the serving
       catalog (serving fragment and the variables of the import job);
@@ -1242,11 +1252,12 @@ def normalize_rendered(text: str) -> Dict[str, Any]:
     catalog_read: Dict[str, Any] = {}
     for source, resource in split_rendered(text):
         key = f"{resource.get('kind')}/{(resource.get('metadata') or {}).get('name')}"
-        match = re.match(r"^[^/]+/charts/([^/]+)/(.*)$", source)
+        # Chart d'origine : premier segment du chemin du gabarit (« <chart>/templates/… »)
+        match = re.match(r"^([^/]+)/(.*)$", source)
         origin, template = (match.group(1), match.group(2)) if match else ("", source)
-        if origin == "pipeline":
+        if origin == HELM_BACKEND:
             backend[key] = resource
-        elif origin == "dashboard":
+        elif origin == HELM_FRONTEND:
             if template == "templates/configmap-dashboard.yaml":
                 dashboard_export.update(resource.get("data") or {})
                 dashboard_export.update(resource.get("binaryData") or {})
@@ -1268,7 +1279,7 @@ def normalize_rendered(text: str) -> Dict[str, Any]:
 
 # Fonction de rendu Helm d'un préréglage
 def compute_k8s(preset: str) -> Dict[str, Any]:
-    """Render the umbrella chart for a preset and normalise the resources.
+    """Render the backend and frontend charts for a preset and normalise the resources.
 
     Args:
         preset: Key of :data:`HELM_PRESETS` (``onyxia-cloud``, ``onyxia-demo``,
@@ -1282,21 +1293,23 @@ def compute_k8s(preset: str) -> Dict[str, Any]:
         RuntimeError: If ``helm template`` fails.
     """
     command = helm_command()
-    spec = HELM_PRESETS[preset]
+    rendered: List[str] = []
     with tempfile.TemporaryDirectory() as folder:
         _render_tree(Path(folder))
-        arguments = [*command, "template", HELM_RELEASE, HELM_UMBRELLA, "-n", HELM_NAMESPACE]
-        for values in spec["values"]:
-            arguments += ["-f", f"{HELM_UMBRELLA}/{values}"]
-        for assignment in spec["set"]:
-            arguments += ["--set", assignment]
-        completed = subprocess.run(
-            arguments, cwd=folder, capture_output=True, text=True, encoding="utf-8", errors="replace",
-            timeout=300, check=False,
-        )
-    if completed.returncode != 0:
-        raise RuntimeError(f"helm template failed for {preset}:\n{completed.stderr[-4000:]}")
-    return normalize(normalize_rendered(completed.stdout))
+        for chart, spec in HELM_PRESETS[preset].items():
+            arguments = [*command, "template", HELM_RELEASE, chart, "-n", HELM_NAMESPACE]
+            for values in spec["values"]:
+                arguments += ["-f", f"{chart}/{values}"]
+            for assignment in spec["set"]:
+                arguments += ["--set", assignment]
+            completed = subprocess.run(
+                arguments, cwd=folder, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                timeout=300, check=False,
+            )
+            if completed.returncode != 0:
+                raise RuntimeError(f"helm template failed for {preset} ({chart}):\n{completed.stderr[-4000:]}")
+            rendered.append(completed.stdout)
+    return normalize(normalize_rendered("\n---\n".join(rendered)))
 
 
 # ──────────────────────────────────────────────────────────────────────

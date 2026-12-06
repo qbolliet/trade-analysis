@@ -1,24 +1,31 @@
-# Valeurs du chart trade-pipeline : ordonnancement Argo Workflows d'un pipeline Kedro.
+# Valeurs du chart trade-analysis-pipeline : ordonnancement Argo Workflows du pipeline
+# Kedro du commerce, par les templates de la bibliothèque armature-pipeline.
 #
 # Le DAG (tâches, dépendances, ressources, reprises, mutex, gestionnaire de sortie) n'est
 # pas une valeur : il est calculé depuis les pipelines Kedro par `kedro trade render-argo`
-# et lu dans files/dag-<kedroEnv>.yaml. Tout le reste (déploiement) est ici.
+# et lu dans files/dag-<kedroEnv>.yaml. Tout le reste (déploiement) est ici. Les valeurs
+# absentes prennent les défauts neutres de la bibliothèque ; les noms y sont requis.
+#
+# Préréglages : values-onyxia.yaml (SSP Cloud), values-generic.yaml (cluster quelconque),
+# surcouche values-demo.yaml (recette).
 
-# Valeurs partagées avec le chart parapluie
-global:
-  # Plateforme cible, prioritaire sur `platform` quand elle est renseignée.
-  # Défaut : "" (la valeur `platform` s'applique). Exemple : onyxia
-  platform: ""
+# Surcharge du nom de base des ressources (label `app.kubernetes.io/name`). `pipeline`
+# conserve le label posé jusqu'ici par l'alias du sous-chart du parapluie : les ressources
+# déjà installées gardent des labels identiques.
+# Défaut : pipeline. Exemple : "" (nom du chart)
+nameOverride: pipeline
 
-# Plateforme cible : `onyxia` active la découverte des services du namespace (version du
-# contrôleur Argo, secrets annotés `onyxia/discovery`) ; `generic` n'utilise que les
-# valeurs explicites.
-# Défaut : generic. Exemple : onyxia
-platform: generic
+# Préfixe des labels et annotations propres au projet (`<préfixe>/kedro-env` sur les
+# ressources Argo, `<préfixe>/entry-point` sur les workflows lancés par un CronWorkflow).
+# Défaut : trade-analysis. Exemple : forecast
+labelPrefix: trade-analysis
 
-# Surcharge du nom de base des ressources (labels `app.kubernetes.io/name`).
-# Défaut : "" (nom du chart). Exemple : forecast-pipeline
-nameOverride: ""
+# Découverte des services du namespace par `lookup` (version du contrôleur Argo, secrets
+# annotés `onyxia/discovery`) : repli réservé à `helm install/upgrade` avec accès au
+# cluster. Désactivée, le rendu ne dépend que des valeurs (ArgoCD, `helm template`).
+discovery:
+  # Défaut : false. Exemple : true (installation Helm sur Onyxia, secrets non nommés)
+  enabled: false
 
 # Environnement Kedro des pods (`--env`, `KEDRO_ENV`) ; choisit aussi le fichier
 # files/dag-<kedroEnv>.yaml, dont le nombre de tâches suit les cibles de l'environnement.
@@ -121,11 +128,11 @@ schedules:
 # Contrôleur Argo Workflows
 argo:
   # Version du contrôleur : `schedules` (liste, Argo ≥ 3.6) ou `schedule` (Argo < 3.6) dans
-  # les CronWorkflow. Vide = découverte par l'image du Deployment `workflow-controller` du
-  # namespace `controllerNamespace`, sinon 3.6.
-  # Défaut : "". Exemple : "3.5.8"
-  version: ""
-  # Namespace du contrôleur, lu pour la découverte de sa version. Vide = namespace de la release.
+  # les CronWorkflow. Requise sans découverte ; vide avec `discovery.enabled` = image du
+  # Deployment `workflow-controller` du namespace `controllerNamespace`.
+  # Défaut : "3.6". Exemple : "3.5.8"
+  version: "3.6"
+  # Namespace du contrôleur, lu par la découverte de sa version. Vide = namespace de la release.
   # Défaut : "". Exemple : argo
   controllerNamespace: ""
 
@@ -167,8 +174,9 @@ extraSecretEnvFrom: []
 # PostgreSQL des catalogues DuckLake (variables PGHOST, PGPORT, PGUSER, PGPASSWORD,
 # PGDATABASE, PGADMINUSER)
 postgres:
-  # Secret existant exposé en entier. Vide = découverte (Onyxia) du secret annoté
-  # `onyxia/discovery: postgres`, dont les clés sont projetées sur les variables PG*.
+  # Secret existant exposé en entier. Vide = découverte (`discovery.enabled`, accès au
+  # cluster) du secret annoté `onyxia/discovery: postgres`, dont les clés sont projetées
+  # sur les variables PG* ; sans découverte, valeur requise.
   # Défaut : trade-postgres-credentials. Exemple : ""
   existingSecret: trade-postgres-credentials
   # Port utilisé avec un secret découvert (le secret de découverte n'a pas de port fiable).
@@ -178,8 +186,9 @@ postgres:
 # Serveur de suivi MLflow (MLFLOW_TRACKING_URI et, si l'authentification est active,
 # MLFLOW_TRACKING_USERNAME / MLFLOW_TRACKING_PASSWORD)
 mlflow:
-  # Secret existant exposé en entier. Vide = découverte (Onyxia) du secret annoté
-  # `onyxia/discovery: mlflow` ; sans secret, les tâches s'exécutent sans suivi.
+  # Secret existant exposé en entier. Vide = découverte (`discovery.enabled`, accès au
+  # cluster) du secret annoté `onyxia/discovery: mlflow` ; sans secret, les tâches
+  # s'exécutent sans suivi.
   # Défaut : trade-mlflow-credentials. Exemple : ""
   existingSecret: trade-mlflow-credentials
   # URL explicite du serveur, prioritaire sur celle du secret (URL interne au cluster de
@@ -197,8 +206,8 @@ secrets:
   # Défaut : {}. Exemple : {trade-s3-credentials: {S3_ACCESS_KEY: "…", S3_SECRET_KEY: "…"}}
   data: {}
 
-# Contrôle de pré-vol (`helm test <release>`) : présence des clés de secrets, MLflow,
-# PostgreSQL et S3 joignables ; n'affiche aucune valeur
+# Contrôle de pré-vol (hook PreSync sous ArgoCD, `helm test <release>` sinon) : présence
+# des clés de secrets, MLflow, PostgreSQL et S3 joignables ; n'affiche aucune valeur
 preflight:
   # Création du pod de test.
   # Défaut : true. Exemple : false

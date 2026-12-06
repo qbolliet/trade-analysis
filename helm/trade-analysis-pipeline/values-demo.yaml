@@ -1,0 +1,13 @@
+# Surcouche de recette (environnement Kedro demo), à combiner avec un préréglage :
+#
+#   helm upgrade --install trade helm/trade-analysis-pipeline \
+#     -f helm/trade-analysis-pipeline/values-onyxia.yaml \
+#     -f helm/trade-analysis-pipeline/values-demo.yaml
+#
+# demo et production ne diffèrent que par ces valeurs : environnement Kedro (DAG à un
+# millésime BACI, catalogues demo_*). Planifications suspendues : exécutions lancées à la
+# main pendant la recette.
+
+kedroEnv: demo
+schedules:
+  suspend: true

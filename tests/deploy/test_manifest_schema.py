@@ -1,7 +1,9 @@
-"""Manifestes Argo du chart Helm ``trade-pipeline`` : structure et contenu.
+"""Manifestes Argo du chart Helm ``trade-analysis-pipeline`` : structure et contenu.
 
-Les manifestes sont produits par ``helm template`` (tests ignorés sans binaire ``helm``)
-à partir des fichiers de données du DAG. ``argo lint`` n'est pas disponible partout : ils
+Les manifestes sont produits par ``helm template`` (tests ignorés sans Helm : ``helm`` sur
+le PATH, variable ``HELM_BIN`` ou ``wsl -e helm``) à partir des fichiers de données du DAG,
+le chart étant assemblé dans un dossier temporaire avec la bibliothèque ``armature-pipeline``
+en sous-dossier (jamais une archive empaquetée, qui pourrait être périmée). ``argo lint`` n'est pas disponible partout : ils
 sont validés par un schéma JSON minimal (champs requis, types, noms Kubernetes) et par des
 contrôles croisés (templates référencés, dépendances, gestionnaire de fin). Si la CLI
 ``argo`` est présente, ``argo lint --offline`` s'y ajoute. La validation complète contre les
@@ -10,11 +12,13 @@ CRD (kubeconform) est faite par la CI des charts.
 
 from __future__ import annotations
 
+import os
 import re
+import shlex
 import shutil
 import subprocess
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, List, Optional
 
 import pytest
 import yaml
@@ -22,10 +26,44 @@ import yaml
 jsonschema = pytest.importorskip("jsonschema")
 
 ROOT = Path(__file__).resolve().parents[2]
-CHART = ROOT / "helm" / "trade-pipeline"
+CHART_NAME = "trade-analysis-pipeline"
+CHART = ROOT / "helm" / CHART_NAME
+LIBRARY = ROOT / "helm" / "armature-pipeline"
 SECRETS = {"trade-s3-credentials", "comtrade-api-credentials", "trade-postgres-credentials", "trade-mlflow-credentials"}
 
-pytestmark = pytest.mark.skipif(shutil.which("helm") is None, reason="binaire helm absent")
+
+# Fonction de résolution de la commande helm
+def _helm_command() -> Optional[List[str]]:
+    """Return the command running Helm (``HELM_BIN``, PATH, then WSL), ``None`` without Helm."""
+    candidates = []
+    if os.environ.get("HELM_BIN"):
+        candidates.append(shlex.split(os.environ["HELM_BIN"], posix=os.name != "nt"))
+    if shutil.which("helm"):
+        candidates.append([shutil.which("helm")])
+    if shutil.which("wsl"):
+        candidates.append(["wsl", "-e", "helm"])
+    for candidate in candidates:
+        try:
+            completed = subprocess.run([*candidate, "version", "--short"], capture_output=True, timeout=120, check=False)
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        if completed.returncode == 0:
+            return candidate
+    return None
+
+
+HELM = _helm_command()
+pytestmark = pytest.mark.skipif(HELM is None, reason="Helm absent")
+
+
+@pytest.fixture(scope="module")
+def chart_tree(tmp_path_factory) -> Path:
+    """Dossier temporaire du chart, bibliothèque placée dans ``charts/`` depuis ses sources."""
+    folder = tmp_path_factory.mktemp("helm")
+    ignore = shutil.ignore_patterns("charts")
+    shutil.copytree(CHART, folder / CHART_NAME, ignore=ignore)
+    shutil.copytree(LIBRARY, folder / CHART_NAME / "charts" / LIBRARY.name, ignore=ignore)
+    return folder
 
 # Nom DNS-1123 (ressources, templates, tâches)
 DNS_NAME = {"type": "string", "pattern": r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", "maxLength": 63}
@@ -143,15 +181,15 @@ CRON_WORKFLOW_SCHEMA = {
 DEPENDS_TASK = re.compile(r"([a-z0-9-]+)\.(?:Succeeded|Failed|Errored|Skipped|Omitted|Daemoned)")
 
 
-def helm_template(*options: str) -> Dict[str, str]:
+def helm_template(tree: Path, *options: str) -> Dict[str, str]:
     """Rend le chart (valeurs de production sauf options) : texte YAML par ressource Argo.
 
     Les clés reprennent les noms des anciens fichiers : ``workflowtemplate.yaml``,
     ``cronworkflow-<point d'entrée>.yaml``.
     """
     completed = subprocess.run(
-        ["helm", "template", "trade", str(CHART), "--namespace", "ns", *options],
-        check=True, capture_output=True, text=True, encoding="utf-8",
+        [*HELM, "template", "trade", CHART_NAME, "--namespace", "ns", *options],
+        cwd=tree, check=True, capture_output=True, text=True, encoding="utf-8",
     )
     manifests = {}
     for document in yaml.safe_load_all(completed.stdout):
@@ -195,8 +233,8 @@ def check_manifests(manifests: Dict[str, str]) -> None:
 
 
 @pytest.fixture(scope="module")
-def production() -> Dict[str, str]:
-    return helm_template()
+def production(chart_tree) -> Dict[str, str]:
+    return helm_template(chart_tree)
 
 
 @pytest.fixture(scope="module")
@@ -209,8 +247,8 @@ def _container(template: Dict[str, Any]) -> Dict[str, Any]:
 
 
 @pytest.mark.parametrize("env", ["cloud", "demo"])
-def test_manifests_are_structurally_valid(env: str) -> None:
-    check_manifests(helm_template("--set", f"kedroEnv={env}"))
+def test_manifests_are_structurally_valid(chart_tree, env: str) -> None:
+    check_manifests(helm_template(chart_tree, "--set", f"kedroEnv={env}"))
 
 
 def test_a_broken_dependency_is_detected(production) -> None:
@@ -263,9 +301,9 @@ def test_crons(production) -> None:
     assert "arguments" not in daily["workflowSpec"] and "arguments" not in weekly["workflowSpec"]
 
 
-def test_deployment_values_override_the_defaults() -> None:
+def test_deployment_values_override_the_defaults(chart_tree) -> None:
     manifests = helm_template(
-        "--set", "kedroEnv=demo", "--set", "argo.version=3.5.8", "--set", "schedules.suspend=true",
+        chart_tree, "--set", "kedroEnv=demo", "--set", "argo.version=3.5.8", "--set", "schedules.suspend=true",
         "--set", "schedules.entryPoints.daily.cron=30 0 * * *", "--set", "image.tag=sha-1a2b3c4",
     )
     daily = yaml.safe_load(manifests["cronworkflow-daily.yaml"])["spec"]
@@ -277,10 +315,10 @@ def test_deployment_values_override_the_defaults() -> None:
     assert container["imagePullPolicy"] == "IfNotPresent"
 
 
-def test_an_unrendered_environment_is_refused() -> None:
+def test_an_unrendered_environment_is_refused(chart_tree) -> None:
     completed = subprocess.run(
-        ["helm", "template", "trade", str(CHART), "--set", "kedroEnv=prod"],
-        capture_output=True, text=True, encoding="utf-8",
+        [*HELM, "template", "trade", CHART_NAME, "--set", "kedroEnv=prod"],
+        cwd=chart_tree, capture_output=True, text=True, encoding="utf-8",
     )
     assert completed.returncode != 0 and "dag-prod.yaml" in completed.stderr
 

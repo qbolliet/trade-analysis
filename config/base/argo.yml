@@ -1,11 +1,12 @@
 # Ordonnancement Argo du pipeline : configuration lue par argo-kedro (DAG, types de
 # machines, runner des tâches fusionnées) et par le rendu des données du DAG du chart Helm
-# `trade-pipeline` (`kedro trade render-argo`, bloc `workflow`).
+# `trade-analysis-pipeline` (`kedro trade render-argo`, bloc `workflow`).
 #
 # Seul ce qui façonne le DAG est ici. Tout ce qui relève du déploiement (étiquette d'image,
 # namespace, compte de service, délais, parallélisme, TTL, variables et secrets des pods,
-# suspension des planifications) est une valeur du chart (helm/trade-pipeline/values.yaml).
-# Les fichiers rendus (helm/trade-pipeline/files/dag-<env>.yaml) sont versionnés et
+# suspension des planifications) est une valeur du chart
+# (helm/trade-analysis-pipeline/values.yaml).
+# Les fichiers rendus (helm/trade-analysis-pipeline/files/dag-<env>.yaml) sont versionnés et
 # vérifiés en CI : toute modification de ce fichier se répercute par
 # `uv run kedro trade render-argo`.
 
@@ -45,7 +46,7 @@ default_machine_type: io-small
 workflow:
   # Chart Helm qui lit les données du DAG : dossier de sortie par défaut
   # (helm/<chart>/files) et nom cité dans l'en-tête des fichiers rendus
-  chart: trade-pipeline
+  chart: trade-analysis-pipeline
   # Environnements Kedro rendus pour le chart (un fichier dag-<env>.yaml chacun) : le
   # nombre de tâches BACI suit les millésimes cibles de l'environnement, le chart choisit
   # le fichier par sa valeur `kedroEnv`

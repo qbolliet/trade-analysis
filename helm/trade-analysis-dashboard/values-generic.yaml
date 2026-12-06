@@ -1,0 +1,14 @@
+# Préréglage d'un cluster Kubernetes quelconque : Superset existant, configuration à
+# reporter (NOTES du chart) ; URL à fournir.
+#
+#   helm upgrade --install trade-dashboard helm/trade-analysis-dashboard \
+#     -f helm/trade-analysis-dashboard/values-generic.yaml \
+#     --set dashboardImport.supersetUrl=http://superset:8088
+
+platform: generic
+
+superset:
+  enabled: false
+
+dashboardImport:
+  supersetUrl: ""
