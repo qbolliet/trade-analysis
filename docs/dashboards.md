@@ -178,7 +178,7 @@ FEATURE_FLAGS = {**globals().get("FEATURE_FLAGS", {}), "ENABLE_TEMPLATE_PROCESSI
 
 !!! note "Configuration portée par le chart Helm"
     L'écouteur et ce drapeau font partie du chart `trade-dashboard`
-    (`helm/trade-dashboard/files/superset_serving.py`), monté dans les pods Superset et
+    (`helm/trade-analysis-dashboard/files/superset_serving.py`), monté dans les pods Superset et
     exécuté à la fin de `superset_config.py` : ils survivent à tout redéploiement. Le
     tableau de bord est réimporté par le Job du chart après chaque installation ou mise à
     jour (voir `helm/README.md`).

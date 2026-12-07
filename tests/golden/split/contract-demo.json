@@ -1,0 +1,870 @@
+{
+  "argo": {
+    "command": [
+      "python",
+      "-m",
+      "kedro_pipeline"
+    ],
+    "cron_workflows": [
+      "trade-pipeline-daily",
+      "trade-pipeline-weekly"
+    ],
+    "entry_points": {
+      "daily": {
+        "cron": "0 1 * * *",
+        "tag": "cadence.daily",
+        "tasks": {
+          "compute-partner-vulnerabilities": {
+            "experiment": "trade-03-vulnerabilities",
+            "node": "compute_partner_vulnerabilities"
+          },
+          "download-comtrade": {
+            "experiment": "trade-01-downloads",
+            "node": "download_comtrade"
+          },
+          "download-eurostat": {
+            "experiment": "trade-01-downloads",
+            "node": "download_eurostat"
+          },
+          "publish-serving": {
+            "experiment": "trade-04-serving",
+            "mutex": "trade-serving",
+            "node": "publish_serving"
+          }
+        }
+      },
+      "weekly": {
+        "cron": "0 2 * * 6",
+        "tag": "cadence.weekly",
+        "tasks": {
+          "compute-network-vulnerabilities": {
+            "experiment": "trade-03-vulnerabilities",
+            "node": "compute_network_vulnerabilities"
+          },
+          "compute-synthesis-coherence": {
+            "experiment": "trade-03-vulnerabilities",
+            "node": "compute_synthesis_coherence"
+          },
+          "compute-synthetic-scores": {
+            "experiment": "trade-03-vulnerabilities",
+            "node": "compute_synthetic_scores"
+          },
+          "prepare-baci": {
+            "experiment": "trade-02-baci",
+            "node": "prepare_baci"
+          },
+          "process-baci-hs2017": {
+            "experiment": "trade-02-baci",
+            "node": "process_baci_hs2017"
+          },
+          "publish-serving": {
+            "experiment": "trade-04-serving",
+            "mutex": "trade-serving",
+            "node": "publish_serving"
+          }
+        }
+      }
+    },
+    "exit_handler": {
+      "cpu": 1,
+      "experiment": "trade-00-maintenance",
+      "mem": 2,
+      "mutex": "trade-maintenance",
+      "name": "maintain-ducklake",
+      "node": "maintain_ducklake",
+      "retries": 1
+    },
+    "image_repository": "ghcr.io/qbolliet/trade-analysis",
+    "kedro_params": "runtime.FORCE_STEPS={{workflow.parameters.force-steps}},runtime.FORCE_METRICS={{workflow.parameters.force-metrics}},runtime.FORCE_METHODS={{workflow.parameters.force-methods}},{{workflow.parameters.extra-params}}",
+    "labels": {
+      "app": "trade-analysis"
+    },
+    "mutexes": [
+      "trade-pipeline-run",
+      "trade-serving"
+    ],
+    "parameters": [
+      "image-tag",
+      "force-steps",
+      "force-metrics",
+      "force-methods",
+      "extra-params"
+    ],
+    "schedules": {
+      "concurrencyPolicy": "Forbid",
+      "defaults": {
+        "activeDeadlineSeconds": 86400,
+        "historyLimit": 5,
+        "startingDeadlineSeconds": 3600
+      },
+      "suspend": true,
+      "timezone": "Europe/Paris"
+    },
+    "service_account": {
+      "create": false,
+      "name": "workflow"
+    },
+    "workflow_template": "trade-pipeline"
+  },
+  "commands": {
+    "trade config-check": [
+      "--env",
+      "-e"
+    ],
+    "trade docs-config": [
+      "--max-value-length",
+      "--output",
+      "--source-dir"
+    ],
+    "trade render-argo": [
+      "--check",
+      "--env",
+      "--output-dir",
+      "-e"
+    ],
+    "trade run": [
+      "--env",
+      "--nodes",
+      "--params",
+      "--pipeline",
+      "-e",
+      "-n",
+      "-p"
+    ]
+  },
+  "ducklake": {
+    "catalog": {
+      "baci.concordances": {
+        "bucket": "qbollietdgddi",
+        "cache_path": "trade/datasets/unsd/concordances",
+        "type": "kedro_pipeline.io.datasets.ConcordanceCacheDataset"
+      },
+      "baci.scope": {
+        "credentials": "s3fs",
+        "filepath": "s3://qbollietdgddi/trade/demo/state/baci/scope.pkl",
+        "type": "kedro_datasets.pickle.PickleDataset"
+      },
+      "baci.{vintage}": {
+        "credentials": "ducklake",
+        "location": {
+          "bucket": "qbollietdgddi",
+          "catalog_alias": "comtrade",
+          "data_path": "trade/demo/datasets/comtrade",
+          "dbname": "demo_comtrade",
+          "schema": "demo_baci_{vintage}"
+        },
+        "type": "kedro_pipeline.io.datasets.DuckLakeTableDataset"
+      },
+      "clients.comtrade": {
+        "credentials": "comtrade_api",
+        "factory": "statflows.ComtradeClient",
+        "type": "kedro_pipeline.io.datasets.ClientFactoryDataset"
+      },
+      "clients.eurostat": {
+        "factory": "statflows.EurostatClient",
+        "type": "kedro_pipeline.io.datasets.ClientFactoryDataset"
+      },
+      "clients.unsd": {
+        "factory": "statflows.UNSDClient",
+        "type": "kedro_pipeline.io.datasets.ClientFactoryDataset"
+      },
+      "comtrade.download_plan": {
+        "copy_mode": "assign",
+        "type": "MemoryDataset"
+      },
+      "comtrade.tariffline": {
+        "credentials": "ducklake",
+        "location": {
+          "bucket": "qbollietdgddi",
+          "catalog_alias": "comtrade",
+          "data_path": "trade/demo/datasets/comtrade",
+          "dbname": "demo_comtrade",
+          "schema": "C_A_HS"
+        },
+        "type": "kedro_pipeline.io.datasets.DuckLakeTableDataset"
+      },
+      "ducklake.catalogs": {
+        "credentials": "ducklake",
+        "type": "kedro_pipeline.io.datasets.DuckLakeCatalogsDataset"
+      },
+      "eurostat.comext": {
+        "credentials": "ducklake",
+        "location": {
+          "bucket": "qbollietdgddi",
+          "catalog_alias": "eurostat",
+          "data_path": "trade/demo/datasets/comext",
+          "dbname": "demo_eurostat",
+          "schema": "DS_045409"
+        },
+        "type": "kedro_pipeline.io.datasets.DuckLakeTableDataset"
+      },
+      "eurostat.download_plan": {
+        "copy_mode": "assign",
+        "type": "MemoryDataset"
+      },
+      "mlflow.artifacts.{node}": {
+        "type": "kedro_pipeline.io.mlflow_datasets.MlflowTablesDataset"
+      },
+      "mlflow.metrics.{node}": {
+        "prefix": "",
+        "type": "kedro_pipeline.io.mlflow_datasets.MlflowRunMetricsDataset"
+      },
+      "reference.comtrade.{table}": {
+        "credentials": "ducklake",
+        "location": {
+          "bucket": "qbollietdgddi",
+          "catalog_alias": "comtrade",
+          "data_path": "trade/demo/datasets/comtrade",
+          "dbname": "demo_comtrade",
+          "schema": "reference_{table}"
+        },
+        "type": "kedro_pipeline.io.datasets.DuckLakeTableDataset"
+      },
+      "reference.eurostat.{table}": {
+        "credentials": "ducklake",
+        "location": {
+          "bucket": "qbollietdgddi",
+          "catalog_alias": "eurostat",
+          "data_path": "trade/demo/datasets/comext",
+          "dbname": "demo_eurostat",
+          "schema": "reference_{table}"
+        },
+        "type": "kedro_pipeline.io.datasets.DuckLakeTableDataset"
+      },
+      "serving.tables": {
+        "credentials": "ducklake",
+        "location": {
+          "bucket": "qbollietdgddi",
+          "catalog_alias": "serving",
+          "data_path": "trade/datasets/serving/",
+          "dbname": "serving",
+          "schema": "demo_dashboard"
+        },
+        "sources": {
+          "comtrade": {
+            "bucket": "qbollietdgddi",
+            "catalog_alias": "comtrade",
+            "data_path": "trade/demo/datasets/comtrade",
+            "dbname": "demo_comtrade",
+            "schema": "C_A_HS"
+          },
+          "eurostat": {
+            "bucket": "qbollietdgddi",
+            "catalog_alias": "eurostat",
+            "data_path": "trade/demo/datasets/comext",
+            "dbname": "demo_eurostat",
+            "schema": "DS_045409"
+          },
+          "vulnerabilities": {
+            "bucket": "qbollietdgddi",
+            "catalog_alias": "vulnerabilities",
+            "data_path": "trade/demo/datasets/vulnerabilities/",
+            "dbname": "demo_vulnerabilities",
+            "schema": "demo_indicators"
+          }
+        },
+        "type": "kedro_pipeline.io.datasets.ServingCatalogDataset"
+      },
+      "state.baci": {
+        "bucket": "qbollietdgddi",
+        "credentials": "s3",
+        "path_template": "trade/demo/state/baci/{vintage}.json",
+        "step": "baci",
+        "type": "kedro_pipeline.io.datasets.FreshnessRegistryDataset"
+      },
+      "state.coherence": {
+        "bucket": "qbollietdgddi",
+        "credentials": "s3",
+        "path_template": "trade/demo/state/coherence/{TIME_PERIOD}.json",
+        "step": "coherence",
+        "type": "kedro_pipeline.io.datasets.FreshnessRegistryDataset"
+      },
+      "state.cursors": {
+        "bucket": "qbollietdgddi",
+        "credentials": "s3",
+        "path_template": "trade/demo/state/cursors/{step}.json",
+        "step": "cursors",
+        "type": "kedro_pipeline.io.datasets.FreshnessRegistryDataset"
+      },
+      "state.network": {
+        "bucket": "qbollietdgddi",
+        "credentials": "s3",
+        "path_template": "trade/demo/state/vulnerabilities/network/{vintage}.json",
+        "step": "network",
+        "type": "kedro_pipeline.io.datasets.FreshnessRegistryDataset"
+      },
+      "state.partners": {
+        "bucket": "qbollietdgddi",
+        "credentials": "s3",
+        "path_template": "trade/demo/state/vulnerabilities/partners/{classification}/{reporter}.json",
+        "step": "partners",
+        "type": "kedro_pipeline.io.datasets.FreshnessRegistryDataset"
+      },
+      "state.synthesis": {
+        "bucket": "qbollietdgddi",
+        "credentials": "s3",
+        "path_template": "trade/demo/state/synthesis/{TIME_PERIOD}.json",
+        "step": "synthesis",
+        "type": "kedro_pipeline.io.datasets.FreshnessRegistryDataset"
+      },
+      "synthesis.diagnostics": {
+        "credentials": "ducklake",
+        "location": {
+          "bucket": "qbollietdgddi",
+          "catalog_alias": "vulnerabilities",
+          "data_path": "trade/demo/datasets/vulnerabilities/",
+          "dbname": "demo_vulnerabilities",
+          "schema": "demo_synthesis_diagnostics"
+        },
+        "type": "kedro_pipeline.io.datasets.DuckLakeTableDataset"
+      },
+      "synthesis.scores": {
+        "credentials": "ducklake",
+        "location": {
+          "bucket": "qbollietdgddi",
+          "catalog_alias": "vulnerabilities",
+          "data_path": "trade/demo/datasets/vulnerabilities/",
+          "dbname": "demo_vulnerabilities",
+          "schema": "demo_synthesis"
+        },
+        "type": "kedro_pipeline.io.datasets.DuckLakeTableDataset"
+      },
+      "vulnerabilities.network": {
+        "credentials": "ducklake",
+        "location": {
+          "bucket": "qbollietdgddi",
+          "catalog_alias": "vulnerabilities",
+          "data_path": "trade/demo/datasets/vulnerabilities/",
+          "dbname": "demo_vulnerabilities",
+          "schema": "demo_network_indicators"
+        },
+        "type": "kedro_pipeline.io.datasets.DuckLakeTableDataset"
+      },
+      "vulnerabilities.partners": {
+        "credentials": "ducklake",
+        "location": {
+          "bucket": "qbollietdgddi",
+          "catalog_alias": "vulnerabilities",
+          "data_path": "trade/demo/datasets/vulnerabilities/",
+          "dbname": "demo_vulnerabilities",
+          "schema": "demo_indicators"
+        },
+        "type": "kedro_pipeline.io.datasets.DuckLakeTableDataset"
+      }
+    },
+    "datasets": {
+      "baci.concordances": {
+        "__type__": "ConcordanceCache",
+        "bucket": "qbollietdgddi",
+        "path": "trade/datasets/unsd/concordances"
+      },
+      "baci.hs2017": {
+        "__type__": "DuckLakeLocation",
+        "bucket": "qbollietdgddi",
+        "catalog_alias": "comtrade",
+        "data_path": "trade/demo/datasets/comtrade",
+        "dbname": "demo_comtrade",
+        "schema": "demo_baci_hs2017",
+        "table": "fact_table"
+      },
+      "comtrade.tariffline": {
+        "__type__": "DuckLakeLocation",
+        "bucket": "qbollietdgddi",
+        "catalog_alias": "comtrade",
+        "data_path": "trade/demo/datasets/comtrade",
+        "dbname": "demo_comtrade",
+        "schema": "C_A_HS",
+        "table": "fact_table"
+      },
+      "eurostat.comext": {
+        "__type__": "DuckLakeLocation",
+        "bucket": "qbollietdgddi",
+        "catalog_alias": "eurostat",
+        "data_path": "trade/demo/datasets/comext",
+        "dbname": "demo_eurostat",
+        "schema": "DS_045409",
+        "table": "fact_table"
+      },
+      "reference.comtrade.hs_concordance": {
+        "__type__": "DuckLakeLocation",
+        "bucket": "qbollietdgddi",
+        "catalog_alias": "comtrade",
+        "data_path": "trade/demo/datasets/comtrade",
+        "dbname": "demo_comtrade",
+        "schema": "reference_hs_concordance",
+        "table": "fact_table"
+      },
+      "reference.comtrade.hs_vintages": {
+        "__type__": "DuckLakeLocation",
+        "bucket": "qbollietdgddi",
+        "catalog_alias": "comtrade",
+        "data_path": "trade/demo/datasets/comtrade",
+        "dbname": "demo_comtrade",
+        "schema": "reference_hs_vintages",
+        "table": "fact_table"
+      },
+      "reference.comtrade.products": {
+        "__type__": "DuckLakeLocation",
+        "bucket": "qbollietdgddi",
+        "catalog_alias": "comtrade",
+        "data_path": "trade/demo/datasets/comtrade",
+        "dbname": "demo_comtrade",
+        "schema": "reference_products",
+        "table": "fact_table"
+      },
+      "reference.comtrade.reporters": {
+        "__type__": "DuckLakeLocation",
+        "bucket": "qbollietdgddi",
+        "catalog_alias": "comtrade",
+        "data_path": "trade/demo/datasets/comtrade",
+        "dbname": "demo_comtrade",
+        "schema": "reference_reporters",
+        "table": "fact_table"
+      },
+      "reference.eurostat.partners": {
+        "__type__": "DuckLakeLocation",
+        "bucket": "qbollietdgddi",
+        "catalog_alias": "eurostat",
+        "data_path": "trade/demo/datasets/comext",
+        "dbname": "demo_eurostat",
+        "schema": "reference_partners",
+        "table": "fact_table"
+      },
+      "reference.eurostat.products": {
+        "__type__": "DuckLakeLocation",
+        "bucket": "qbollietdgddi",
+        "catalog_alias": "eurostat",
+        "data_path": "trade/demo/datasets/comext",
+        "dbname": "demo_eurostat",
+        "schema": "reference_products",
+        "table": "fact_table"
+      },
+      "reference.eurostat.reporters": {
+        "__type__": "DuckLakeLocation",
+        "bucket": "qbollietdgddi",
+        "catalog_alias": "eurostat",
+        "data_path": "trade/demo/datasets/comext",
+        "dbname": "demo_eurostat",
+        "schema": "reference_reporters",
+        "table": "fact_table"
+      },
+      "serving.tables": {
+        "__type__": "ExpectedServing",
+        "location": {
+          "__type__": "DuckLakeLocation",
+          "bucket": "qbollietdgddi",
+          "catalog_alias": "serving",
+          "data_path": "trade/datasets/serving/",
+          "dbname": "serving",
+          "schema": "demo_dashboard",
+          "table": "fact_table"
+        },
+        "sources": {
+          "comtrade": {
+            "__type__": "DuckLakeLocation",
+            "bucket": "qbollietdgddi",
+            "catalog_alias": "comtrade",
+            "data_path": "trade/demo/datasets/comtrade",
+            "dbname": "demo_comtrade",
+            "schema": "C_A_HS",
+            "table": "fact_table"
+          },
+          "eurostat": {
+            "__type__": "DuckLakeLocation",
+            "bucket": "qbollietdgddi",
+            "catalog_alias": "eurostat",
+            "data_path": "trade/demo/datasets/comext",
+            "dbname": "demo_eurostat",
+            "schema": "DS_045409",
+            "table": "fact_table"
+          },
+          "vulnerabilities": {
+            "__type__": "DuckLakeLocation",
+            "bucket": "qbollietdgddi",
+            "catalog_alias": "vulnerabilities",
+            "data_path": "trade/demo/datasets/vulnerabilities/",
+            "dbname": "demo_vulnerabilities",
+            "schema": "demo_indicators",
+            "table": "fact_table"
+          }
+        }
+      },
+      "state.baci": {
+        "__type__": "ExpectedRegistry",
+        "bucket": "qbollietdgddi",
+        "path_template": "trade/demo/state/baci/{vintage}.json",
+        "step": "baci"
+      },
+      "state.coherence": {
+        "__type__": "ExpectedRegistry",
+        "bucket": "qbollietdgddi",
+        "path_template": "trade/demo/state/coherence/{TIME_PERIOD}.json",
+        "step": "coherence"
+      },
+      "state.network": {
+        "__type__": "ExpectedRegistry",
+        "bucket": "qbollietdgddi",
+        "path_template": "trade/demo/state/vulnerabilities/network/{vintage}.json",
+        "step": "network"
+      },
+      "state.partners": {
+        "__type__": "ExpectedRegistry",
+        "bucket": "qbollietdgddi",
+        "path_template": "trade/demo/state/vulnerabilities/partners/{classification}/{reporter}.json",
+        "step": "partners"
+      },
+      "state.synthesis": {
+        "__type__": "ExpectedRegistry",
+        "bucket": "qbollietdgddi",
+        "path_template": "trade/demo/state/synthesis/{TIME_PERIOD}.json",
+        "step": "synthesis"
+      },
+      "synthesis.diagnostics": {
+        "__type__": "DuckLakeLocation",
+        "bucket": "qbollietdgddi",
+        "catalog_alias": "vulnerabilities",
+        "data_path": "trade/demo/datasets/vulnerabilities/",
+        "dbname": "demo_vulnerabilities",
+        "schema": "demo_synthesis_diagnostics",
+        "table": "fact_table"
+      },
+      "synthesis.scores": {
+        "__type__": "DuckLakeLocation",
+        "bucket": "qbollietdgddi",
+        "catalog_alias": "vulnerabilities",
+        "data_path": "trade/demo/datasets/vulnerabilities/",
+        "dbname": "demo_vulnerabilities",
+        "schema": "demo_synthesis",
+        "table": "fact_table"
+      },
+      "vulnerabilities.network": {
+        "__type__": "DuckLakeLocation",
+        "bucket": "qbollietdgddi",
+        "catalog_alias": "vulnerabilities",
+        "data_path": "trade/demo/datasets/vulnerabilities/",
+        "dbname": "demo_vulnerabilities",
+        "schema": "demo_network_indicators",
+        "table": "fact_table"
+      },
+      "vulnerabilities.partners": {
+        "__type__": "DuckLakeLocation",
+        "bucket": "qbollietdgddi",
+        "catalog_alias": "vulnerabilities",
+        "data_path": "trade/demo/datasets/vulnerabilities/",
+        "dbname": "demo_vulnerabilities",
+        "schema": "demo_indicators",
+        "table": "fact_table"
+      }
+    }
+  },
+  "environment": "demo",
+  "mlflow": {
+    "experiments_by_node": {
+      "compute_network_vulnerabilities": [
+        "trade-03-vulnerabilities"
+      ],
+      "compute_partner_vulnerabilities": [
+        "trade-03-vulnerabilities"
+      ],
+      "compute_synthesis_coherence": [
+        "trade-03-vulnerabilities"
+      ],
+      "compute_synthetic_scores": [
+        "trade-03-vulnerabilities"
+      ],
+      "download_comtrade": [
+        "trade-01-downloads"
+      ],
+      "download_eurostat": [
+        "trade-01-downloads"
+      ],
+      "maintain_ducklake": [
+        "trade-00-maintenance"
+      ],
+      "prepare_baci": [
+        "trade-02-baci"
+      ],
+      "process_baci_hs2017": [
+        "trade-02-baci"
+      ],
+      "publish_serving": [
+        "trade-04-serving"
+      ]
+    },
+    "experiments_config": {
+      "EXPERIMENTS": {
+        "baci": "demo-trade-02-baci",
+        "downloads": "demo-trade-01-downloads",
+        "serving": "demo-trade-04-serving",
+        "vulnerabilities": "demo-trade-03-vulnerabilities"
+      }
+    },
+    "mlflow_config": {
+      "server": {
+        "mlflow_tracking_uri": null
+      },
+      "tracking": {
+        "disable_tracking": {
+          "pipelines": []
+        },
+        "experiment": {
+          "name": "trade-local",
+          "restore_if_deleted": true
+        },
+        "params": {
+          "dict_params": {
+            "flatten": true,
+            "recursive": true,
+            "sep": "."
+          },
+          "long_params_strategy": "truncate"
+        },
+        "run": {
+          "id": null,
+          "name": "local",
+          "nested": true
+        }
+      }
+    },
+    "tags": {
+      "description_tag": "mlflow.note.content",
+      "experiment_tag": {
+        "mlflow.experimentKind": "custom_model_development"
+      },
+      "failure_tags": [
+        "health",
+        "mlflow.note.content",
+        "node",
+        "workflow_id"
+      ],
+      "report": {
+        "metrics": [
+          "checks/n_failed",
+          "checks/n_passed",
+          "checks/n_skipped",
+          "checks/n_warnings"
+        ],
+        "tables": [
+          "failures.csv",
+          "report/checks.csv",
+          "tables/_table_.csv"
+        ],
+        "tags": [
+          "health",
+          "mlflow.note.content",
+          "node",
+          "workflow_id"
+        ],
+        "texts": [
+          "report/report.html",
+          "report/summary.md"
+        ]
+      },
+      "run_tags": {
+        "forced": "none",
+        "git_sha": "<git_sha>",
+        "image_tag": "<image_tag>",
+        "kedro_env": "demo",
+        "mlflow.runName": "<node>-<workflow_id>",
+        "node": "<node>",
+        "workflow_id": "<workflow_id>"
+      }
+    }
+  },
+  "registries": {
+    "baci_work": {
+      "bucket": "qbollietdgddi",
+      "example": "s3://qbollietdgddi/trade/demo/work/baci/HS2017/<fit_id>",
+      "work_path": "trade/demo/work/baci"
+    },
+    "backups": {
+      "ENABLED": true,
+      "PATH_TEMPLATE": "trade/backups/postgres/{dbname}/{date}.sql.gz",
+      "RETENTION": 4,
+      "WEEKLY_DAY": 6
+    },
+    "concordance_cache": {
+      "bucket": "qbollietdgddi",
+      "path": "trade/datasets/unsd/concordances",
+      "registry": "trade/datasets/unsd/concordances/unsd_correspondance_tables.json"
+    },
+    "cursors": {
+      "bucket": "qbollietdgddi",
+      "credentials": "s3",
+      "path_template": "trade/demo/state/cursors/{step}.json",
+      "step": "cursors",
+      "type": "kedro_pipeline.io.datasets.FreshnessRegistryDataset"
+    },
+    "downloads": {
+      "comtrade": {
+        "catalog_alias": "comtrade",
+        "dataflow": "C_A_HS",
+        "dbname": "demo_comtrade",
+        "reference": {
+          "AGGREGATE_CODES": [],
+          "DIMENSIONS": {
+            "cmd:HS": "products",
+            "reporter": "reporters"
+          },
+          "SCHEMA_PREFIX": "reference"
+        },
+        "storage": {
+          "BUCKET": "qbollietdgddi",
+          "BUFFERING": {
+            "COMPACT_AFTER_UPDATE": false,
+            "DUCKLAKE_OPTIONS": null,
+            "REGISTRY_FLUSH_EVERY": 500,
+            "REGISTRY_FLUSH_SECONDS": 300,
+            "SHARD_REGISTRY": true,
+            "WRITE_BATCH_QUERIES": 200,
+            "WRITE_BATCH_ROWS": 500000
+          },
+          "MAX_ERROR_RATIO": 0.5,
+          "MAX_RUNTIME": {
+            "DAYS": 0,
+            "HOURS": 10,
+            "MINUTES": 0,
+            "SECONDS": 0,
+            "WEEKS": 0
+          },
+          "N_LAST_OBSERVATIONS": 10,
+          "PATHS": {
+            "DATA_PATH": "trade/demo/datasets/comtrade",
+            "LAST_DOWNLOAD_PATH": "trade/demo/datasets/last_downloads/comtrade.json",
+            "STRUCTURES_PATH": "trade/demo/datasets/structures/comtrade.json"
+          },
+          "categorical_threshold": null
+        }
+      },
+      "eurostat": {
+        "catalog_alias": "eurostat",
+        "dataflow": "DS-045409",
+        "dbname": "demo_eurostat",
+        "reference": {
+          "AGGREGATE_CODES": [
+            "WORLD",
+            "QW"
+          ],
+          "DIMENSIONS": {
+            "partner": "partners",
+            "product": "products",
+            "reporter": "reporters"
+          },
+          "SCHEMA_PREFIX": "reference"
+        },
+        "storage": {
+          "BUCKET": "qbollietdgddi",
+          "BUFFERING": {
+            "COMPACT_AFTER_UPDATE": false,
+            "DUCKLAKE_OPTIONS": null,
+            "REGISTRY_FLUSH_EVERY": 500,
+            "REGISTRY_FLUSH_SECONDS": 300,
+            "SHARD_REGISTRY": true,
+            "WRITE_BATCH_QUERIES": 200,
+            "WRITE_BATCH_ROWS": 500000
+          },
+          "MAX_ERROR_RATIO": 0.5,
+          "MAX_RUNTIME": {
+            "DAYS": 0,
+            "HOURS": 10,
+            "MINUTES": 0,
+            "SECONDS": 0,
+            "WEEKS": 0
+          },
+          "N_LAST_OBSERVATIONS": 10,
+          "PATHS": {
+            "DATA_PATH": "trade/demo/datasets/comext",
+            "LAST_DOWNLOAD_PATH": "trade/demo/datasets/last_downloads/comext.json",
+            "STRUCTURES_PATH": "trade/demo/datasets/structures/comext.json"
+          }
+        }
+      }
+    },
+    "freshness": {
+      "baci": {
+        "__type__": "ExpectedRegistry",
+        "bucket": "qbollietdgddi",
+        "path_template": "trade/demo/state/baci/{vintage}.json",
+        "step": "baci"
+      },
+      "coherence": {
+        "__type__": "ExpectedRegistry",
+        "bucket": "qbollietdgddi",
+        "path_template": "trade/demo/state/coherence/{TIME_PERIOD}.json",
+        "step": "coherence"
+      },
+      "network": {
+        "__type__": "ExpectedRegistry",
+        "bucket": "qbollietdgddi",
+        "path_template": "trade/demo/state/vulnerabilities/network/{vintage}.json",
+        "step": "network"
+      },
+      "partners": {
+        "__type__": "ExpectedRegistry",
+        "bucket": "qbollietdgddi",
+        "path_template": "trade/demo/state/vulnerabilities/partners/{classification}/{reporter}.json",
+        "step": "partners"
+      },
+      "synthesis": {
+        "__type__": "ExpectedRegistry",
+        "bucket": "qbollietdgddi",
+        "path_template": "trade/demo/state/synthesis/{TIME_PERIOD}.json",
+        "step": "synthesis"
+      }
+    }
+  },
+  "secrets": {
+    "chart_secrets": {
+      "comtrade-api-credentials": [
+        "COMTRADE_FREE_SUBSCRIPTION_KEY",
+        "COMTRADE_PREMIUM_INSTITUTIONNAL_SUBSCRIPTION_KEY"
+      ],
+      "trade-mlflow-credentials": [],
+      "trade-postgres-credentials": [],
+      "trade-s3-credentials": [
+        "S3_ACCESS_KEY",
+        "S3_SECRET_KEY"
+      ],
+      "trade-superset-credentials": []
+    },
+    "credential_keys": [
+      "AWS_ACCESS_KEY_ID",
+      "AWS_S3_ENDPOINT",
+      "AWS_SECRET_ACCESS_KEY",
+      "AWS_SESSION_TOKEN",
+      "COMTRADE_PREMIUM_INSTITUTIONNAL_SUBSCRIPTION_KEY",
+      "PGADMINUSER",
+      "PGDATABASE",
+      "PGHOST",
+      "PGPASSWORD",
+      "PGPORT",
+      "PGUSER"
+    ],
+    "environment_keys_read": [
+      "GIT_SHA",
+      "IMAGE_TAG",
+      "KEDRO_ENV",
+      "MLFLOW_EXPERIMENT_NAME",
+      "MLFLOW_TRACKING_URI",
+      "NUM_CPU",
+      "TRADE_TEST_ROOT",
+      "WORKFLOW_ID"
+    ]
+  },
+  "superset": {
+    "catalog": {
+      "alias": "serving",
+      "database": "serving",
+      "s3Endpoint": "minio.lab.sspcloud.fr",
+      "s3Region": "us-east-1",
+      "templateProcessing": true
+    },
+    "dashboard_import_schema": "demo_dashboard",
+    "serving": {
+      "CATALOG_ALIAS": "serving",
+      "DATA_PATH": "trade/datasets/serving/",
+      "DBNAME": "serving",
+      "SCHEMA": "demo_dashboard"
+    }
+  }
+}

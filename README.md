@@ -43,13 +43,14 @@ preprocessing des flux bilatéraux jusqu'aux métriques de dépendance et de ré
   BACI (`baci-script` / `baci-hs-script`) → vulnérabilités partenaires et de réseau
   (`vulnerabilities-eurostat-script` / `vulnerabilities-network-script`) → synthèse
   (`vulnerabilities-synthesis-script`) → cohérence (`vulnerabilities-coherence-script`).
-- **`kedro_pipeline/`** — projet Kedro (`settings.py`, registre des pipelines, commandes
-  `kedro trade …`), datasets (poignées DuckLake, registres de fraîcheur, catalogue `serving`)
-  et logique d'étape.
+- **`kedro_pipeline/`** — projet Kedro du commerce : réglages (`settings.py`, construits par
+  `armature.kedro.settings.project_settings`), registre des pipelines, liaison des commandes
+  `kedro trade …` et logique d'étape. L'intégration Kedro générique (datasets DuckLake et
+  registres, hooks, commandes, rendu Argo) est dans `armature/`.
 - **`config/`** — configuration Kedro : `base/` (paramètres de production, un fichier
   `parameters_<domaine>.yml` par clé racine, catalogue, identifiants par variables
   d'environnement), `demo/` (surcharges du périmètre de démonstration), `cloud/`, `local/`
-  (non versionné). Les scripts la lisent par `kedro_pipeline.config.load_parameters()`,
+  (non versionné). Les scripts la lisent par `armature.kedro.config.load_parameters()`,
   environnement choisi par `KEDRO_ENV` (`local` par défaut).
 - **`helm/`** — charts Helm de déploiement : `trade-pipeline` (Argo Workflows ; DAG rendu
   depuis Kedro dans `files/` par `kedro trade render-argo`), `trade-dashboard` (Superset),
@@ -130,13 +131,17 @@ docker build -f docker/Dockerfile --build-arg GIT_SHA=$(git rev-parse HEAD) -t t
 
 ## Déploiement
 
-Pipeline (Argo Workflows) et tableau de bord (Superset) s'installent en une commande, sur
-Onyxia ou sur un cluster Kubernetes quelconque, après création des secrets :
+Pipeline (Argo Workflows) et tableau de bord (Superset) ont chacun leur chart :
+`helm/trade-analysis-pipeline` (backend, sur la bibliothèque `helm/armature-pipeline`) et
+`helm/trade-analysis-dashboard` (frontend). En production, ils sont déployés par ArgoCD
+depuis le dépôt `platform`. Sur un cluster sans ArgoCD, après création des secrets :
 
 ```bash
-helm dependency build helm/trade-dashboard && helm dependency build helm/trade-analysis
-helm upgrade --install trade helm/trade-analysis -f helm/trade-analysis/values-onyxia.yaml \
-  --set pipeline.image.tag=sha-<court> --set dashboard.superset.ingress.hostname=<hôte>
+helm dependency build helm/trade-analysis-pipeline && helm dependency build helm/trade-analysis-dashboard
+helm upgrade --install trade helm/trade-analysis-pipeline \
+  -f helm/trade-analysis-pipeline/values-onyxia.yaml --set image.tag=sha-<court>
+helm upgrade --install trade-dashboard helm/trade-analysis-dashboard \
+  -f helm/trade-analysis-dashboard/values-onyxia.yaml --set superset.ingress.hostname=<hôte>
 helm test trade --logs
 ```
 
@@ -154,14 +159,15 @@ Il est publié sur GitHub Pages par `.github/workflows/docs.yml` à chaque push 
 Construction locale (aucun secret requis) :
 
 ```bash
-uv run --extra docs bash tools/build_docs.sh
+uv run --extra docs armature docs build
 # puis, pour le consulter :
 python -m http.server --directory site 8000
 ```
 
-Le script génère `docs/configuration.md` (`kedro trade docs-config`), construit kedro-viz
-(`kedro viz build`), puis les pages (`mkdocs build --strict`) et copie le rendu kedro-viz
-dans `site/pipeline/`.
+La commande construit les pages (`mkdocs build --strict`) ; le plugin mkdocs `armature`
+y injecte la référence des paramètres (`configuration.md`, générée depuis `config/base`,
+jamais écrite dans `docs/`), puis construit kedro-viz (`kedro viz build`) et en copie le
+rendu dans `site/pipeline/`.
 
 ## Feuille de route
 

@@ -48,7 +48,8 @@ from statflows.storage.ducklake.tables import FACT_TABLE as _FACT_TABLE
 
 # Modules du package
 from kedro_pipeline.config import active_targets
-from kedro_pipeline.io.freshness import (
+from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+from armature.freshness import (
     ForceSpec,
     FreshnessRegistry,
     NewDataPredicate,
@@ -62,12 +63,12 @@ from kedro_pipeline.io.freshness import (
     UpstreamMark,
 )
 # Lectures épinglées à un snapshot du catalogue
-from kedro_pipeline.io.cursors import time_travel, try_current_snapshot
-from kedro_pipeline.io.ducklake import attached_catalog_alias
+from armature.ducklake.cursors import time_travel, try_current_snapshot
+from armature.ducklake import attached_catalog_alias
 # Révision méthodologique du verrou (recalcul après correction d'une formule)
 from kedro_pipeline.methodology import revised
 from kedro_pipeline.io.registry_views import ProductsKey
-from kedro_pipeline.steps.result import (
+from armature.steps.result import (
     StepProgress,
     StepResult,
     UnitRuns,
@@ -79,7 +80,7 @@ from kedro_pipeline.steps.result import (
 from tradestat.trade.methodology import methodology_params
 from tradestat.trade.processing import BACI_FINGERPRINT_EXCLUDED, BaciConfig
 from tradestat.trade.processing import DEFAULT_CONFIG  # noqa: F401  (exemples des docstrings)
-from tradestat.tracking import RunTracker
+from armature.tracking import RunTracker
 
 # Initialisation du logger
 logger = logging.getLogger(__name__)
@@ -753,9 +754,13 @@ def work_root(work_path: str, vintage: str, fit_id: str, bucket: Optional[str]) 
         's3://bkt/trade/work/baci/HS2017/abc'
         >>> work_root("work", "HS2017", "abc", None)
         'work/HS2017/abc'
+        >>> work_root("/data/work/", "HS2017", "abc", None)
+        '/data/work/HS2017/abc'
     """
-    relative = f"{work_path.strip('/')}/{vintage}/{fit_id}"
-    return f"s3://{bucket}/{relative}" if bucket else Path(relative).as_posix()
+    if bucket:
+        return f"s3://{bucket}/{work_path.strip('/')}/{vintage}/{fit_id}"
+    # Répertoire local : conservation de la barre initiale d'un chemin absolu
+    return Path(work_path, vintage, fit_id).as_posix()
 
 
 # Fonction de mesure du pic mémoire du processus
@@ -1073,7 +1078,7 @@ class DuckLakeYearWriter:
     from an existing table — e.g. ``fit_id`` — is added with its metadata row);
     commit message (``run_id``, ``commit_message``); ``COMMIT``. A failure rolls
     the year back entirely. The very first write of a schema creates it. Both
-    paths go through :class:`kedro_pipeline.io.ducklake.DuckLakeTable`. The
+    paths go through :class:`armature.ducklake.DuckLakeTable`. The
     rewrite of a year is idempotent, which makes the resumption of an
     interrupted pass safe.
 
@@ -1134,7 +1139,7 @@ class DuckLakeYearWriter:
     def __call__(self, year: int, blocks: Iterator[pd.DataFrame]) -> None:
         """Write the blocks of one year in a single transaction.
 
-        Delegates to :meth:`kedro_pipeline.io.ducklake.DuckLakeTable.upsert_many`:
+        Delegates to :meth:`armature.ducklake.DuckLakeTable.upsert_many`:
         the rows of the year are deleted, then every block is upserted, in one
         transaction (the schema is created by the first block on the very
         first write). The blocks are consumed one at a time, so the memory stays
@@ -1144,7 +1149,7 @@ class DuckLakeYearWriter:
             year: Year written.
             blocks: Reconciled flows of the year, block by block.
         """
-        from kedro_pipeline.io.ducklake import DuckLakeTable
+        from armature.ducklake import DuckLakeTable
 
         rows = 0
 
@@ -1353,7 +1358,7 @@ def baci_section_metrics(report: Any) -> Dict[str, float]:
     """
     from dataclasses import fields as dataclass_fields
 
-    from tradestat.tracking import flatten_metrics
+    from armature.tracking import flatten_metrics
 
     metrics: Dict[str, float] = {}
     for item in dataclass_fields(report):
@@ -1382,7 +1387,7 @@ def harmonization_metrics(report: Any) -> Dict[str, float]:
         >>> harmonization_metrics(HsHarmonizationReport(n_codes_mapped=4))["harmonization/n_codes_mapped"]
         4.0
     """
-    from tradestat.tracking import flatten_metrics
+    from armature.tracking import flatten_metrics
 
     return flatten_metrics(report, prefix=HARMONIZATION_SECTION, sep="/")
 
@@ -1420,7 +1425,7 @@ def baci_requested(config: BaciConfig, inputs: Optional[Mapping[str, str]] = Non
     fit uses the converted tonnes, the reconciliation the reporting-quality
     sigmas…), so a vintage is always re-estimated as a whole. A fix in the
     implementation of any step is signalled by invalidating the recorded
-    fingerprints (``scripts/invalidate_freshness.py --step baci``).
+    fingerprints (``kedro trade invalidate-freshness --step baci``).
 
     Args:
         config: Methodological configuration of the reconstruction.
@@ -1628,7 +1633,7 @@ def vintage_mark(
         The combined mark, or ``None`` when no batch is known.
 
     Examples:
-        >>> from kedro_pipeline.io.freshness import parse_instant
+        >>> from armature.freshness import parse_instant
         >>> mark = vintage_mark({2022: {("a",): UpstreamMark(parse_instant("2026-01-01"), 4)},
         ...                      2023: {("a",): UpstreamMark(parse_instant("2026-02-01"), 9)}}, [2022])
         >>> mark.snapshot
@@ -1717,7 +1722,7 @@ def baci_is_new_data(
       the catch-up.
 
     Never-computed, forced and fingerprint-changed vintages are handled by
-    :func:`kedro_pipeline.io.freshness.units_to_compute` itself.
+    :func:`armature.freshness.units_to_compute` itself.
 
     Args:
         scopes: Current scope of each vintage unit.
@@ -2020,7 +2025,7 @@ def prepare_baci(
     reference tables (never blocking).
 
     Args:
-        comtrade: :class:`~kedro_pipeline.io.ducklake.DuckLakeTable` of the
+        comtrade: :class:`~armature.ducklake.DuckLakeTable` of the
             Comtrade fact table (its catalog also holds the BACI schemas).
         state: BACI freshness registry (one fragment per vintage).
         registry_view: View of the Comtrade download registry
@@ -2128,7 +2133,9 @@ def prepare_baci(
     # paramètres sont estimés sur toutes ses années) ; périmètre et marque amont.
     # L'empreinte couvre la méthodologie, les tables de passage et les fichiers CEPII
     scope.requested = baci_requested(config, baci_inputs(scope.dist, scope.geo))
-    scope.force = force if force is not None else ForceSpec.from_runtime(runtime, environ={})
+    scope.force = force if force is not None else ForceSpec.from_runtime(
+        runtime, environ={}, scope_filters=FORCE_SCOPE_FILTERS
+    )
     scope.scopes = vintage_scopes(years_eligible, start_years)
     # Marques « données modifiées » des lots des années de chaque millésime
     marks_by_year = registry_view.batches_marks_by_year()
@@ -2243,7 +2250,7 @@ def run_baci_vintage(
     Args:
         vintage: Target vintage label (``"HS2017"``), planned in ``scope``.
         scope: Scope prepared by :func:`prepare_baci`.
-        comtrade: :class:`~kedro_pipeline.io.ducklake.DuckLakeTable` of the
+        comtrade: :class:`~armature.ducklake.DuckLakeTable` of the
             Comtrade fact table (the result schema lives in the same catalog).
         state: BACI freshness registry.
         params: The ``baci`` parameters (``PASSES``, ``TRACKING``, ``BUCKET``).
@@ -2433,7 +2440,7 @@ def run_baci_vintages(
 
     Args:
         scope: Scope prepared by :func:`prepare_baci` (``targets`` planned).
-        comtrade: :class:`~kedro_pipeline.io.ducklake.DuckLakeTable` of the
+        comtrade: :class:`~armature.ducklake.DuckLakeTable` of the
             Comtrade fact table.
         state: BACI freshness registry.
         params: The ``baci`` parameters.

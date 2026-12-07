@@ -13,7 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from kedro_pipeline.io.freshness import (
+from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+from armature.freshness import (
     ForceSpec,
     FreshnessRegistry,
     RegistryEntry,
@@ -137,9 +138,11 @@ def test_forcing_step_methods_and_scope(tmp_path: Path) -> None:
     plans = _plan(tmp_path, config, force=ForceSpec(methods=("mpi",)))
     assert {p.names for p in plans.values()} == {frozenset({"mpi", CONSENSUS_FINGERPRINT})}
     # Périmètre : une période, un millésime SH de contexte
-    plans = _plan(tmp_path, config, force=ForceSpec(steps=frozenset({"synthesis"}), periods=("2023",)))
+    force = ForceSpec.of(FORCE_SCOPE_FILTERS, steps=frozenset({"synthesis"}), periods=("2023",))
+    plans = _plan(tmp_path, config, force=force)
     assert {unit.get("TIME_PERIOD") for unit in plans} == {"2023"} and len(plans) == 2
-    plans = _plan(tmp_path, config, force=ForceSpec(steps=frozenset({"synthesis"}), vintages=("HS2017",)))
+    force = ForceSpec.of(FORCE_SCOPE_FILTERS, steps=frozenset({"synthesis"}), vintages=("HS2017",))
+    plans = _plan(tmp_path, config, force=force)
     assert {unit.get("hs_vintage") for unit in plans} == {"HS2017"} and len(plans) == 4
 
 

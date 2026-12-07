@@ -41,7 +41,7 @@ tracking = [
     # Métriques système (CPU, mémoire, disque, réseau) de l'onglet « System metrics »
     "psutil>=5.9",
 ]
-# Rapport HTML de run (figures Plotly, tradestat.tracking.figures) : import
+# Rapport HTML de run (figures Plotly, kedro_pipeline.reporting.figures) : import
 # paresseux, sans plotly le rapport garde ses tables mais perd ses figures.
 reports = [
     "plotly>=5.24",
@@ -61,7 +61,8 @@ viz = [
 docs = [
     "mkdocs-material>=9.5",
     "kedro-viz==12.4.0",
-    # Lecture des commentaires YAML des paramètres (`kedro trade docs-config`)
+    # Lecture des commentaires YAML des paramètres (page de référence générée par le
+    # plugin mkdocs `armature` et par `kedro trade docs-config`)
     "ruamel.yaml>=0.18",
 ]
 
@@ -81,14 +82,22 @@ serving-script = "scripts.publish_serving:main"
 synthetic-comtrade-script = "scripts.seed_synthetic_comtrade:main"
 complete-synthetic-comext-script = "scripts.complete_synthetic_comext:main"
 
+# Console du socle : copie des fichiers livrés aux charts, construction du site
+armature = "armature.cli:main"
+
+# Plugin mkdocs du site de documentation (pages générées injectées à la construction)
+[project.entry-points."mkdocs.plugins"]
+armature = "armature.docs_site.plugin:ArmaturePlugin"
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-# Paquets construits : la méthodologie, le projet Kedro et les scripts transitoires,
-# cibles des entry points ci-dessus (« scripts » retiré à leur suppression)
-packages = ["tradestat", "kedro_pipeline", "scripts"]
+# Paquets construits : la méthodologie, le socle générique, le projet Kedro et les
+# scripts transitoires, cibles des entry points ci-dessus (« scripts » retiré à leur
+# suppression)
+packages = ["tradestat", "armature", "kedro_pipeline", "scripts"]
 
 [tool.kedro]
 # Projet Kedro à la racine du dépôt : paquet `kedro_pipeline` à côté de `tradestat`
@@ -101,6 +110,7 @@ source_dir = "."
 [dependency-groups]
 dev = [
     "duckdb-engine>=0.17.0",
+    "import-linter>=2.1",
     "ipykernel>=7.1.0",
     "jsonschema>=4.23",
     "moto[s3]>=5.2.3",
@@ -125,6 +135,7 @@ testpaths = ["tests"]
 addopts = "-ra"
 markers = [
     "slow: end-to-end test on a temporary DuckLake catalog (excluded by default with `-m \"not slow\"`)",
+    "split: non-regression references of the repository split (run by default)",
 ]
 filterwarnings = [
     "ignore::DeprecationWarning",

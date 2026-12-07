@@ -8,9 +8,9 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 
-from kedro_pipeline.io.ducklake import DuckLakeTable
+from armature.ducklake import DuckLakeTable
 from kedro_pipeline.steps.coverage import audit_coverage, coverage_metrics_of, coverage_query
-from tradestat.tracking import CapturingTracker
+from armature.tracking import CapturingTracker
 
 T0 = datetime(2026, 9, 1, tzinfo=timezone.utc)
 RUNTIME = {"ANALYSIS_START_YEAR": {"eurostat": 1988, "comtrade": 1994}}

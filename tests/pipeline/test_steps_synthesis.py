@@ -17,12 +17,12 @@ import pytest
 
 pytest.importorskip("dt_ducklake_manager")
 
-from kedro_pipeline.io.ducklake import DuckLakeLocation, DuckLakeTable  # noqa: E402
-from kedro_pipeline.io.freshness import FreshnessRegistry  # noqa: E402
+from armature.ducklake import DuckLakeLocation, DuckLakeTable  # noqa: E402
+from armature.freshness import FreshnessRegistry  # noqa: E402
 from kedro_pipeline.steps import synthesis as synthesis_step  # noqa: E402
 from kedro_pipeline.steps.coherence import run_coherence_step  # noqa: E402
 from kedro_pipeline.steps.synthesis import context_registry, run_synthesis_step  # noqa: E402
-from tradestat.tracking import CapturingTracker  # noqa: E402
+from armature.tracking import CapturingTracker  # noqa: E402
 from sqlite_catalog import ALIAS, SqliteCatalogConnector, catalog_paths, open_catalog  # noqa: E402
 
 pytestmark = pytest.mark.slow

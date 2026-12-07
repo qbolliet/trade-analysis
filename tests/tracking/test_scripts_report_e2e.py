@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import build_serving_world
+from tests.conftest import build_serving_world
 
 pytestmark = pytest.mark.slow
 
@@ -28,7 +28,7 @@ def script_env(monkeypatch: pytest.MonkeyPatch, mlflow_uri: str):
 
 def _patch_catalog(monkeypatch: pytest.MonkeyPatch, world) -> None:
     import scripts.publish_serving as script
-    from kedro_pipeline.io.serving import ServingCatalog
+    from armature.serving import ServingCatalog
 
     monkeypatch.setattr(
         script, "ServingCatalog", functools.partial(ServingCatalog, connector_factory=world.factory)
@@ -92,7 +92,7 @@ def test_an_uncaught_exception_publishes_the_reduced_description_and_fails_the_r
     def boom(*args, **kwargs):
         raise RuntimeError("panne inattendue")
 
-    monkeypatch.setattr(script, "publish_serving", boom)
+    monkeypatch.setattr(script, "publish_dashboard", boom)
     with pytest.raises(RuntimeError, match="panne inattendue"):
         script.main([])
 

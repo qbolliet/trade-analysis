@@ -35,11 +35,16 @@ COPY pyproject.toml uv.lock README.md ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --no-install-project ${UV_EXTRAS}
 
-# Code source et configuration (config/local/ est exclu par .dockerignore)
-COPY tradestat/ tradestat/
-COPY scripts/ scripts/
-COPY kedro_pipeline/ kedro_pipeline/
-COPY config/ config/
+# Code source et configuration copiés dans /app, chemins relatifs au contexte de build
+# (config/local/ est exclu par .dockerignore, que le montage du contexte respecte).
+#   --build-arg PROJECT_PATHS="mon_paquet armature conf"
+# Montage plutôt que COPY : COPY n'accepte pas une liste de chemins issue d'un argument ;
+# la propriété des fichiers est fixée par le COPY --chown de l'étage final
+ARG PROJECT_PATHS="tradestat armature scripts kedro_pipeline config"
+RUN --mount=type=bind,source=.,target=/src \
+    for path in ${PROJECT_PATHS}; do \
+        mkdir -p "/app/$(dirname "$path")" && cp -a "/src/$path" "/app/$path" || exit 1; \
+    done
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev ${UV_EXTRAS}
 

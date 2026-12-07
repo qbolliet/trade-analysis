@@ -24,19 +24,18 @@ from __future__ import annotations
 from typing import Any, Callable, Dict, Mapping
 
 # Modules du package
-from kedro_pipeline.io.datasets import DuckLakeCatalogs
-from kedro_pipeline.pipelines._common import finish_step, node_reporting
+from armature.kedro.datasets import DuckLakeCatalogs
+from armature.kedro.nodes import finish_step, node_reporting
+from kedro_pipeline.reporting.figures import SECTIONS
 from kedro_pipeline.steps._config import download_location, reference_location, reference_tables
 from kedro_pipeline.steps.downloads import (
-    DownloadPlan,
+    PLANNERS,
     audit_download,
-    download_planned,
     download_report_result,
-    download_result,
-    plan_download,
     publish_download_reference,
 )
-from kedro_pipeline.steps.result import StepResult
+from armature.steps.downloads import DownloadPlan, download_planned, download_result, plan_download
+from armature.steps.result import StepResult
 
 
 # Nœud : planification et téléchargement d'une source
@@ -66,11 +65,11 @@ def fetch_source(
         codelists, report and result), ``metrics`` and ``artifacts``.
     """
     # Suivi dans le run de la tâche (le rapport est publié par l'audit, dernier nœud)
-    reporting = node_reporting(task_of(source), None, name=f"fetch_{source}")
+    reporting = node_reporting(task_of(source), None, name=f"fetch_{source}", sections=SECTIONS)
     table = catalogs.table(download_location(params))
     client = client_factory()
     try:
-        plan = plan_download(client, source=source, params=params, runtime=runtime)
+        plan = plan_download(PLANNERS[source], client, source=source, params=params, runtime=runtime)
         download_planned(
             client, plan, table, params=params, tracker=reporting.step_tracker, progress=reporting
         )
@@ -183,7 +182,7 @@ def audit_source_coverage(
             ``MAX_ERROR_RATIO``, once the audit outputs and the report of the
             task are recorded.
     """
-    reporting = node_reporting(task_of(plan.source), tracking, name=f"audit_coverage_{plan.source}")
+    reporting = node_reporting(task_of(plan.source), tracking, name=f"audit_coverage_{plan.source}", sections=SECTIONS)
     coverage = audit_download(plan, table, params=params, runtime=runtime, tracker=reporting.step_tracker)
     reported = download_report_result(plan.result, coverage)
     if coverage is None:

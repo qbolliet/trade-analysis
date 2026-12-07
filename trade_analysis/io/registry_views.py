@@ -19,7 +19,7 @@ Two readings of each unit are offered:
 - ``last_modified`` / ``last_modified_snapshot``
   (:meth:`DownloadRegistryView.pairs_last_modified`,
   :meth:`DownloadRegistryView.batches_marks_by_year`), as an
-  :class:`~kedro_pipeline.io.freshness.UpstreamMark`: moves only when the data
+  :class:`~armature.freshness.UpstreamMark`: moves only when the data
   actually changed. It decides the downstream recomputations.
 """
 # Importation des modules
@@ -33,7 +33,7 @@ from typing import Any, Callable, Dict, Iterable, Iterator, Mapping, Optional, T
 from statflows import RegistryEntry, iter_registry_entries
 
 # Marque amont « données modifiées » (last_modified, last_modified_snapshot)
-from kedro_pipeline.io.freshness import UpstreamMark
+from armature.freshness import UpstreamMark
 
 # Initialisation du logger
 logger = logging.getLogger(__name__)

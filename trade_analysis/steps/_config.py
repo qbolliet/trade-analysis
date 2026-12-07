@@ -18,8 +18,8 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 # Modules du package
 from kedro_pipeline.config import active_targets
-from kedro_pipeline.io.ducklake import DuckLakeLocation
-from kedro_pipeline.parallel import resolve_n_jobs
+from armature.ducklake import DuckLakeLocation
+from armature.parallel import resolve_n_jobs
 from tradestat.trade.aggregation import (
     CoherenceConfig,
     SynthesisConfig,
@@ -504,7 +504,7 @@ def incremental_settings(
         block: Configuration block (keys ``MAX_CONTEXTS_PER_RUN``, ``WRITE_BATCH_CONTEXTS``,
             ``CADENCE.MIN_INTERVAL_DAYS``, ``N_JOBS`` and
             ``SEQUENTIAL_METHODS``). ``N_JOBS`` null resolves to the CPU of the
-            pod (see :func:`~kedro_pipeline.parallel.resolve_n_jobs`) unless
+            pod (see :func:`~armature.parallel.resolve_n_jobs`) unless
             ``n_jobs`` is given.
         n_jobs: Number of worker processes resolved by the caller; the step
             functions always give it, so that they never read the environment.

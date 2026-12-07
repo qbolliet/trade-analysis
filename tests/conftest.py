@@ -411,7 +411,7 @@ SERVING_QUANTITY_FACTOR = 3.0
 
 def serving_configs(profile: str = "base") -> dict:
     """Configurations réelles lues par ``serving-script`` (environnement ``base`` ou ``demo``)."""
-    from kedro_pipeline.config import load_parameters
+    from armature.kedro.config import load_parameters
 
     parameters = load_parameters(profile)
     return {
@@ -622,8 +622,8 @@ def build_serving_world(
     pytest.importorskip("dt_ducklake_manager")
     from statflows.storage.ducklake.tables import write_dataframe
 
-    from kedro_pipeline.io.ducklake import DuckLakeLocation
-    from kedro_pipeline.io.serving import ServingCatalog
+    from armature.ducklake import DuckLakeLocation
+    from armature.serving import ServingCatalog
     from kedro_pipeline.steps.reference import publish_hs_reference, publish_reference
     from kedro_pipeline.steps.serving import source_tables
 

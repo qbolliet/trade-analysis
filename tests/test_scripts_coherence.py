@@ -13,7 +13,7 @@ import logging
 import numpy as np
 import pandas as pd
 import pytest
-from kedro_pipeline.config import load_parameters
+from armature.kedro.config import load_parameters
 
 # Le script importe ``dt_ducklake_manager`` (via le script de synthèse) en tête de module
 pytest.importorskip("dt_ducklake_manager")

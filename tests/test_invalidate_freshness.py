@@ -1,9 +1,9 @@
-"""Tests de la commande d'invalidation des empreintes (``scripts/invalidate_freshness.py``).
+"""Tests des déclarations d'invalidation du commerce (``kedro trade invalidate-freshness``).
 
-Le registre de l'étape est remplacé par un registre local fictif (paramètre
-``registry_factory`` de ``main``) : validation des noms et des filtres,
-aperçu sans écriture, invalidation persistée puis recalcul à la passe suivante,
-et construction des registres réels de chaque étape depuis la configuration.
+Le mécanisme est testé avec un projet fictif dans ``tests/armature/test_invalidation.py`` ;
+ici : noms d'empreintes de chaque étape, sens de flux qualifiant une métrique, filtres de
+périmètre applicables, registres désignés par le catalogue, invalidation d'un registre
+local fictif et point d'entrée historique ``invalidate-freshness-script``.
 """
 
 from __future__ import annotations
@@ -13,21 +13,15 @@ from pathlib import Path
 
 import pytest
 
-from kedro_pipeline.io.freshness import (
+from armature.freshness import (
     ForceSpec,
     FreshnessRegistry,
     RegistryEntry,
     Unit,
     units_to_compute,
 )
-from scripts.invalidate_freshness import (
-    STEPS,
-    build_registry,
-    build_scope,
-    main,
-    resolve_names,
-    step_names,
-)
+from armature.kedro.invalidation import invalidate
+from kedro_pipeline.invalidation import INVALIDATION
 
 T0 = datetime(2026, 9, 1, tzinfo=timezone.utc)
 # Empreintes qualifiées par sens de flux, comme celles de l'étape partenaires
@@ -44,119 +38,135 @@ def _registry(tmp_path: Path) -> FreshnessRegistry:
 
 
 @pytest.fixture
-def factory(tmp_path: Path):
-    """Registry factory over a saved partners registry holding FR and DE."""
+def load(tmp_path: Path):
+    """Chargeur de registre sur un registre partenaires enregistré portant FR et DE."""
     registry = _registry(tmp_path)
     for unit in (FR, DE):
         registry.upsert(RegistryEntry(unit, T0, T0, dict(REQUESTED), "first"))
     registry.save()
-    return lambda step: _registry(tmp_path)
+    return lambda name: _registry(tmp_path)
 
 
 def _stale(tmp_path: Path):
     return set(units_to_compute([FR, DE], _registry(tmp_path), {}, REQUESTED, ForceSpec(), step="partners"))
 
 
-def test_main_invalidates_and_next_pass_recomputes(tmp_path: Path, factory) -> None:
-    assert main(["--step", "partners", "--metrics", "HHI", "--reporters", "FR"], factory) == 0
-    assert _stale(tmp_path) == {FR}
+@pytest.fixture(scope="module")
+def parameters():
+    from armature.kedro.config import load_parameters
+
+    return load_parameters("base")
 
 
-def test_plain_name_invalidates_every_direction_qualified_name_only_one(tmp_path: Path, factory) -> None:
-    assert main(["--step", "partners", "--metrics", "HHI/export", "--reporters", "FR"], factory) == 0
-    assert set(_registry(tmp_path).get(FR).fingerprints) == {"HHI/import", "CDI2/import", "CDI3/import"}
-    assert main(["--step", "partners", "--metrics", "HHI"], factory) == 0
-    assert set(_registry(tmp_path).get(DE).fingerprints) == {"CDI2/import", "CDI3/import"}
+def test_steps_follow_the_registries_of_the_pipeline() -> None:
+    assert INVALIDATION.step_names == ("partners", "network", "baci", "synthesis", "coherence")
+    assert [INVALIDATION.step(step).registry_dataset for step in INVALIDATION.step_names] == [
+        f"state.{step}" for step in INVALIDATION.step_names
+    ]
 
 
-def test_main_dry_run_writes_nothing(tmp_path: Path, factory) -> None:
-    assert main(["--step", "partners", "--metrics", "HHI", "--dry-run"], factory) == 0
-    assert _stale(tmp_path) == set()
+def test_step_names(parameters) -> None:
+    assert INVALIDATION.step("partners").known_names(parameters) == ("HHI", "CDI2", "CDI3", "concordance")
+    assert "SPOF" in INVALIDATION.step("network").known_names(parameters)
+    assert INVALIDATION.step("baci").known_names(parameters) == ("baci",)
+    assert INVALIDATION.step("coherence").known_names(parameters) == ("coherence",)
 
 
-def test_main_without_names_invalidates_every_fingerprint(tmp_path: Path, factory) -> None:
-    assert main(["--step", "partners"], factory) == 0
-    assert _stale(tmp_path) == {FR, DE}
-    assert _registry(tmp_path).get(DE).fingerprints == {}
+def test_synthesis_names_are_the_configured_methods(parameters) -> None:
+    names = INVALIDATION.step("synthesis").known_names(parameters)
+    assert names[:2] == ("synthesis", "consensus") and len(names) > 2
+    method = names[2]
+    assert INVALIDATION.resolve_names("synthesis", [method, "synthesis"], parameters) == {method, "synthesis"}
+    with pytest.raises(ValueError, match="Unknown name"):
+        INVALIDATION.resolve_names("synthesis", ["not_a_method"], parameters)
+
+
+def test_a_metric_is_qualified_by_a_flow_direction(parameters) -> None:
+    assert INVALIDATION.resolve_names("partners", ["HHI/export"], parameters) == {"HHI/export"}
+    with pytest.raises(ValueError, match="Unknown name"):
+        INVALIDATION.resolve_names("partners", ["HHI/transit"], parameters)
 
 
 @pytest.mark.parametrize(
-    "argv",
-    [
-        ["--step", "partners", "--metrics", "HHHI"],
-        ["--step", "partners", "--metrics", "HHI/transit"],
-        ["--step", "network", "--reporters", "FR"],
-        ["--step", "baci", "--metrics", "HHI"],
-        ["--step", "synthesis", "--products", "28"],
-    ],
+    ("step", "scope"),
+    [("network", {"reporters": "FR"}), ("synthesis", {"products": "28"}), ("baci", {"reporters": "FR"})],
 )
-def test_main_rejects_unknown_names_and_inapplicable_filters(tmp_path: Path, factory, argv) -> None:
-    assert main(argv, factory) == 2
-    assert _stale(tmp_path) == set()
+def test_inapplicable_filters_are_refused(step: str, scope) -> None:
+    with pytest.raises(ValueError, match="does not apply"):
+        INVALIDATION.build_scope(step, scope)
 
 
-def test_step_names_and_resolution() -> None:
-    assert step_names("network")[:1] and "SPOF" in step_names("network")
-    assert step_names("coherence") == ("coherence",)
-    assert resolve_names("synthesis", ["synthesis"]) == {"synthesis"}
-    with pytest.raises(ValueError):
-        step_names("download")
+def test_filters_accept_both_separators() -> None:
+    scope = INVALIDATION.build_scope("partners", {"products": "28,8541", "reporters": "FR;DE"})
+    assert scope.scope_values("products") == ("28", "8541")
+    assert INVALIDATION.build_scope("baci", {"vintages": "HS2017"}).scope_values("vintages") == ("HS2017",)
+    assert INVALIDATION.build_scope("synthesis", {"periods": "2023"}).scope_values("periods") == ("2023",)
 
 
-def test_build_scope_accepts_both_separators() -> None:
-    assert build_scope("partners", products="28,8541", reporters="FR;DE").products == ("28", "8541")
-    assert build_scope("baci", vintages="HS2017").vintages == ("HS2017",)
+def test_invalidation_then_next_pass_recomputes(tmp_path: Path, load, parameters) -> None:
+    outcome = invalidate(
+        INVALIDATION, "partners", load=load, parameters=parameters, names=["HHI"], scope={"reporters": "FR"}
+    )
+    assert outcome.units == (FR,)
+    assert _stale(tmp_path) == {FR}
 
 
-@pytest.mark.parametrize("step", STEPS)
-def test_build_registry_from_demo_configuration(step: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    # Environnement demo : chemins des registres sous trade/demo/
-    monkeypatch.setenv("KEDRO_ENV", "demo")
-    registry = build_registry(step)
-    assert registry.step == step
-    assert registry.path_template.startswith("trade/demo/")
+def test_qualified_name_invalidates_only_its_direction(tmp_path: Path, load, parameters) -> None:
+    invalidate(INVALIDATION, "partners", load=load, parameters=parameters, names=["HHI/export"])
+    assert set(_registry(tmp_path).get(FR).fingerprints) == {"HHI/import", "CDI2/import", "CDI3/import"}
 
 
-# ──────────────────────────────────────────────────────────────────────
-# Synthèse : empreintes par méthode et registre par contexte
-# ──────────────────────────────────────────────────────────────────────
-
-
-def _synthesis_registry(tmp_path: Path) -> FreshnessRegistry:
-    """Registre de synthèse par contexte (un fichier par période)."""
+def test_synthesis_method_invalidated_on_one_period(tmp_path: Path, parameters) -> None:
+    """Une méthode configurée s'invalide seule, sur les contextes du périmètre."""
     from scripts.compute_synthetic_scores import context_registry
 
-    return context_registry(
-        {"STATE": {"PATH_TEMPLATE": f"{tmp_path.as_posix()}/synthesis/{{TIME_PERIOD}}.json"}},
-        None, "synthesis", ("hs_vintage", "freq", "flow", "indicators", "TIME_PERIOD"),
-    )
+    def _synthesis_registry() -> FreshnessRegistry:
+        return context_registry(
+            {"STATE": {"PATH_TEMPLATE": f"{tmp_path.as_posix()}/synthesis/{{TIME_PERIOD}}.json"}},
+            None, "synthesis", ("hs_vintage", "freq", "flow", "indicators", "TIME_PERIOD"),
+        )
 
-
-def test_synthesis_method_names_are_invalidable(tmp_path: Path) -> None:
-    """Une méthode configurée s'invalide seule, sur les contextes du périmètre."""
-    from scripts.invalidate_freshness import configured_methods
-
-    method = configured_methods()[0]
-    assert step_names("synthesis", [method]) == ("synthesis", "consensus", method)
-    assert resolve_names("synthesis", [method], [method]) == {method}
-    with pytest.raises(ValueError):
-        resolve_names("synthesis", ["not_a_method"], [method])
-
-    # Deux contextes, deux périodes ; invalidation de la méthode sur 2023 seulement
+    method = INVALIDATION.step("synthesis").known_names(parameters)[2]
     fingerprints = {method: "m", "consensus": "c", "synthesis": "s"}
     contexts = [
         Unit.of(hs_vintage="HS2022", freq="A", flow="1", indicators="V", TIME_PERIOD=period)
         for period in ("2022", "2023")
     ]
-    registry = _synthesis_registry(tmp_path)
+    registry = _synthesis_registry()
     for unit in contexts:
         registry.upsert(RegistryEntry(unit, T0, T0, dict(fingerprints), "first"))
     registry.save()
 
-    argv = ["--step", "synthesis", "--metrics", method, "--periods", "2023"]
-    assert main(argv, lambda step: _synthesis_registry(tmp_path)) == 0
-    reread = _synthesis_registry(tmp_path)
+    invalidate(
+        INVALIDATION, "synthesis", load=lambda name: _synthesis_registry(), parameters=parameters,
+        names=[method], scope={"periods": "2023"},
+    )
+    reread = _synthesis_registry()
     assert set(reread.get(contexts[1]).fingerprints) == {"consensus", "synthesis"}
     assert reread.get(contexts[0]).fingerprints == fingerprints
-    # Nom inconnu : refusé, rien n'est écrit
-    assert main(["--step", "synthesis", "--metrics", "typo"], lambda step: _synthesis_registry(tmp_path)) == 2
+
+
+@pytest.mark.parametrize("step", INVALIDATION.step_names)
+def test_demo_catalog_designates_the_registry_of_each_step(step: str) -> None:
+    """Environnement demo : registres sous trade/demo/, nommés par l'étape."""
+    from kedro.framework.session import KedroSession
+    from kedro.framework.startup import bootstrap_project
+
+    from armature.kedro.config import project_path
+    from armature.kedro.config_check import ExpectedRegistry, designated
+
+    root = project_path("kedro_pipeline")
+    bootstrap_project(root)
+    with KedroSession.create(project_path=root, env="demo") as session:
+        dataset = session.load_context().catalog.get(INVALIDATION.step(step).registry_dataset)
+    registry = designated(dataset)
+    assert isinstance(registry, ExpectedRegistry) and registry.step == step
+    assert registry.path_template.startswith("trade/demo/")
+
+
+def test_the_historical_script_runs_the_command() -> None:
+    from scripts.invalidate_freshness import main
+
+    # Argument invalide : code 2, aucun registre lu
+    assert main(["--env", "demo", "--step", "partners", "--metrics", "HHHI"]) == 2
+    assert main(["--help"]) == 0

@@ -1,8 +1,8 @@
 """Données du DAG du pipeline réel (environnements ``cloud`` et ``demo``) et fichiers versionnés.
 
 Le dernier test est le contrôle de la CI (``kedro trade render-argo --check``) : il échoue
-tant que ``helm/trade-pipeline/files/`` n'a pas été régénéré après une modification des
-pipelines ou de ``argo.yml``.
+tant que ``helm/trade-analysis-pipeline/files/`` n'a pas été régénéré après une
+modification des pipelines ou de ``argo.yml``.
 """
 
 from __future__ import annotations
@@ -13,10 +13,10 @@ from typing import Any, Dict
 import pytest
 import yaml
 
-from kedro_pipeline.deploy.render import diff_files, render_files
+from armature.deploy.render import diff_files, render_files
 
 ROOT = Path(__file__).resolve().parents[2]
-CHART_FILES = ROOT / "helm" / "trade-pipeline" / "files"
+CHART_FILES = ROOT / "helm" / "trade-analysis-pipeline" / "files"
 EXPERIMENTS = {
     "download-eurostat": "trade-01-downloads",
     "download-comtrade": "trade-01-downloads",
@@ -33,7 +33,7 @@ VINTAGES = ("hs1992", "hs1996", "hs2002", "hs2007", "hs2012", "hs2017", "hs2022"
 
 @pytest.fixture(scope="module")
 def files() -> Dict[str, str]:
-    return render_files()
+    return render_files(namespace="trade", package="kedro_pipeline")
 
 
 @pytest.fixture(scope="module")
@@ -108,7 +108,7 @@ def test_default_crons_and_system_metrics(cloud) -> None:
 
 
 def test_rendering_is_deterministic(files) -> None:
-    assert render_files() == files
+    assert render_files(namespace="trade", package="kedro_pipeline") == files
 
 
 def test_versioned_files_are_up_to_date(files) -> None:

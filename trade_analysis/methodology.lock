@@ -1,119 +1,121 @@
 # Verrou méthodologique : NE PAS ÉDITER À LA MAIN.
-# Généré par `python -m kedro_pipeline.methodology lock`. Pour chaque nom méthodologique :
+# Généré par `kedro trade methodology lock`. Pour chaque nom méthodologique :
 #   - code_hash : empreinte de l'arbre syntaxique de son code (sans commentaires ni
-#     docstrings), contrôlée par tests/test_methodology_lock.py ;
+#     docstrings), contrôlée par le test du verrou du projet ;
 #   - revision : incrémentée par `lock --bump <nom>` quand une modification du code change
 #     les valeurs ; elle entre dans les empreintes de fraîcheur, ce qui recalcule le nom
 #     partout à la passe planifiée suivante. `lock --accept <nom>` (modification sans effet
-#     sur les valeurs) ne met à jour que code_hash.
+#     sur les valeurs) ne met à jour que code_hash ;
+#   - sources : modules (`paquet.module`) ou objets (`paquet.module::Objet`) dont dépendent
+#     les valeurs du nom, résolus par leur nom d'import.
 CDI2:
   revision: 0
-  code_hash: 1edfda5ec5379727
+  code_hash: 216327d165ba814d
   sources:
-  - tradestat/trade/vulnerabilities/metrics.py::ConcentrationDependencyIndex2
-  - tradestat/trade/vulnerabilities/base.py
-  - tradestat/trade/vulnerabilities/runner.py
-  - tradestat/trade/methodology.py
+  - tradestat.trade.vulnerabilities.metrics::ConcentrationDependencyIndex2
+  - tradestat.trade.vulnerabilities.base
+  - tradestat.trade.vulnerabilities.runner
+  - tradestat.trade.methodology
 CDI3:
   revision: 0
-  code_hash: 9775fe8082dc1e55
+  code_hash: cb1a652b2725327d
   sources:
-  - tradestat/trade/vulnerabilities/metrics.py::ConcentrationDependencyIndex3
-  - tradestat/trade/vulnerabilities/base.py
-  - tradestat/trade/vulnerabilities/runner.py
-  - tradestat/trade/methodology.py
+  - tradestat.trade.vulnerabilities.metrics::ConcentrationDependencyIndex3
+  - tradestat.trade.vulnerabilities.base
+  - tradestat.trade.vulnerabilities.runner
+  - tradestat.trade.methodology
 CENTRALITY_RISK:
   revision: 0
-  code_hash: 62fe123a3f185e66
+  code_hash: 97dd7a0af6ba7a88
   sources:
-  - tradestat/trade/vulnerabilities/network_metrics.py::WeightedOutdegreeCentralityRisk
-  - tradestat/trade/vulnerabilities/base.py
-  - tradestat/trade/vulnerabilities/runner.py
-  - tradestat/trade/methodology.py
-  - tradestat/trade/vulnerabilities/graph.py
+  - tradestat.trade.vulnerabilities.network_metrics::WeightedOutdegreeCentralityRisk
+  - tradestat.trade.vulnerabilities.base
+  - tradestat.trade.vulnerabilities.runner
+  - tradestat.trade.methodology
+  - tradestat.trade.vulnerabilities.graph
 CLUSTERING_W:
   revision: 0
-  code_hash: 29cbd8c15f44b250
+  code_hash: b7be49ac59cb759e
   sources:
-  - tradestat/trade/vulnerabilities/network_metrics.py::WeightedClusteringCoefficient
-  - tradestat/trade/vulnerabilities/base.py
-  - tradestat/trade/vulnerabilities/runner.py
-  - tradestat/trade/methodology.py
-  - tradestat/trade/vulnerabilities/graph.py
+  - tradestat.trade.vulnerabilities.network_metrics::WeightedClusteringCoefficient
+  - tradestat.trade.vulnerabilities.base
+  - tradestat.trade.vulnerabilities.runner
+  - tradestat.trade.methodology
+  - tradestat.trade.vulnerabilities.graph
 DIAMETER:
   revision: 0
-  code_hash: c8498694a5d94360
+  code_hash: 8d3a2cbbd33f726a
   sources:
-  - tradestat/trade/vulnerabilities/network_metrics.py::NetworkDiameter
-  - tradestat/trade/vulnerabilities/base.py
-  - tradestat/trade/vulnerabilities/runner.py
-  - tradestat/trade/methodology.py
-  - tradestat/trade/vulnerabilities/graph.py
+  - tradestat.trade.vulnerabilities.network_metrics::NetworkDiameter
+  - tradestat.trade.vulnerabilities.base
+  - tradestat.trade.vulnerabilities.runner
+  - tradestat.trade.methodology
+  - tradestat.trade.vulnerabilities.graph
 HHI:
   revision: 0
-  code_hash: 75b8e3d2fdc588c7
+  code_hash: 349fe8d6126f029e
   sources:
-  - tradestat/trade/vulnerabilities/metrics.py::HerfindahlHirschmanIndex
-  - tradestat/trade/vulnerabilities/base.py
-  - tradestat/trade/vulnerabilities/runner.py
-  - tradestat/trade/methodology.py
+  - tradestat.trade.vulnerabilities.metrics::HerfindahlHirschmanIndex
+  - tradestat.trade.vulnerabilities.base
+  - tradestat.trade.vulnerabilities.runner
+  - tradestat.trade.methodology
 SPOF:
   revision: 0
-  code_hash: de7597874ebe4d8a
+  code_hash: 934e4a4296641e39
   sources:
-  - tradestat/trade/vulnerabilities/network_metrics.py::SinglePointOfFailureRisk
-  - tradestat/trade/vulnerabilities/base.py
-  - tradestat/trade/vulnerabilities/runner.py
-  - tradestat/trade/methodology.py
-  - tradestat/trade/vulnerabilities/graph.py
+  - tradestat.trade.vulnerabilities.network_metrics::SinglePointOfFailureRisk
+  - tradestat.trade.vulnerabilities.base
+  - tradestat.trade.vulnerabilities.runner
+  - tradestat.trade.methodology
+  - tradestat.trade.vulnerabilities.graph
 SPOF_DECILE:
   revision: 0
-  code_hash: 1729a123a796e44d
+  code_hash: a4d76948106cef67
   sources:
-  - tradestat/trade/vulnerabilities/network_metrics.py::SinglePointOfFailureDecile
-  - tradestat/trade/vulnerabilities/base.py
-  - tradestat/trade/vulnerabilities/runner.py
-  - tradestat/trade/methodology.py
-  - tradestat/trade/vulnerabilities/graph.py
+  - tradestat.trade.vulnerabilities.network_metrics::SinglePointOfFailureDecile
+  - tradestat.trade.vulnerabilities.base
+  - tradestat.trade.vulnerabilities.runner
+  - tradestat.trade.methodology
+  - tradestat.trade.vulnerabilities.graph
 WORLD_HHI:
   revision: 0
-  code_hash: f26212af4c25c55d
+  code_hash: 7c22e906887b26df
   sources:
-  - tradestat/trade/vulnerabilities/network_metrics.py::WorldExportConcentration
-  - tradestat/trade/vulnerabilities/base.py
-  - tradestat/trade/vulnerabilities/runner.py
-  - tradestat/trade/methodology.py
-  - tradestat/trade/vulnerabilities/graph.py
+  - tradestat.trade.vulnerabilities.network_metrics::WorldExportConcentration
+  - tradestat.trade.vulnerabilities.base
+  - tradestat.trade.vulnerabilities.runner
+  - tradestat.trade.methodology
+  - tradestat.trade.vulnerabilities.graph
 baci:
   revision: 0
-  code_hash: 7d01d6b659c9ba75
+  code_hash: 4d9f3c92889c0fd1
   sources:
-  - tradestat/trade/processing/baci.py
-  - tradestat/trade/processing/streaming.py
-  - tradestat/trade/processing/aggregation.py
-  - tradestat/trade/processing/classification.py
+  - tradestat.trade.processing.baci
+  - tradestat.trade.processing.streaming
+  - tradestat.trade.processing.aggregation
+  - tradestat.trade.processing.classification
 coherence:
   revision: 0
-  code_hash: 07cf9901f57e4dd3
+  code_hash: 940c7df6b387c3c7
   sources:
-  - tradestat/trade/aggregation/coherence.py
-  - tradestat/trade/aggregation/diagnostics.py
+  - tradestat.trade.aggregation.coherence
+  - tradestat.trade.aggregation.diagnostics
 concordance:
   revision: 0
-  code_hash: 56e601e182c04934
+  code_hash: d1d22c303be5abf4
   sources:
-  - tradestat/trade/processing/classification.py
+  - tradestat.trade.processing.classification
 synthesis:
   revision: 0
-  code_hash: c3ce2076e0c09404
+  code_hash: 416cc2bee84ff540
   sources:
-  - tradestat/trade/aggregation/base.py
-  - tradestat/trade/aggregation/estimators.py
-  - tradestat/trade/aggregation/functions.py
-  - tradestat/trade/aggregation/methods.py
-  - tradestat/trade/aggregation/optimal_transport.py
-  - tradestat/trade/aggregation/pareto.py
-  - tradestat/trade/aggregation/preprocessing.py
-  - tradestat/trade/aggregation/runner.py
-  - tradestat/trade/aggregation/synthesis.py
-  - tradestat/trade/aggregation/weights.py
+  - tradestat.trade.aggregation.base
+  - tradestat.trade.aggregation.estimators
+  - tradestat.trade.aggregation.functions
+  - tradestat.trade.aggregation.methods
+  - tradestat.trade.aggregation.optimal_transport
+  - tradestat.trade.aggregation.pareto
+  - tradestat.trade.aggregation.preprocessing
+  - tradestat.trade.aggregation.runner
+  - tradestat.trade.aggregation.synthesis
+  - tradestat.trade.aggregation.weights

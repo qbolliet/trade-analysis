@@ -9,14 +9,14 @@ from argo_kedro.pipeline import Node
 from kedro.pipeline import Pipeline
 
 # Modules du package
-from kedro_pipeline.pipelines._common import (
+from kedro_pipeline.pipelines.tags import (
     CADENCE_DAILY,
     CADENCE_WEEKLY,
     COMPUTE_MEDIUM,
     EXPERIMENT_SERVING,
     MUTEX_SERVING,
-    reporting_outputs,
 )
+from armature.kedro.nodes import reporting_outputs
 from kedro_pipeline.pipelines.serving.nodes import publish_serving_node
 from kedro_pipeline.steps._config import HS_REFERENCE_TABLES, reference_tables
 
@@ -69,7 +69,7 @@ def create_pipeline(parameters: Optional[Mapping[str, Any]] = None, **kwargs: An
     Returns:
         The pipeline.
     """
-    from kedro_pipeline.config import load_parameters
+    from armature.kedro.config import load_parameters
 
     parameters = parameters if parameters is not None else load_parameters()
     return Pipeline(

@@ -33,8 +33,8 @@ import pandas as pd
 # Modules du package
 from kedro_pipeline.io.registry_views import period_year, products_key, split_codes
 from kedro_pipeline.steps.baci import completeness_by_year
-from kedro_pipeline.steps.result import StepResult, capturing
-from tradestat.tracking import RunTracker
+from armature.steps.result import StepResult, capturing
+from armature.tracking import RunTracker
 
 # Initialisation du logger
 logger = logging.getLogger(__name__)
@@ -189,7 +189,7 @@ def audit_coverage(
     """Audit the coverage of a downloaded source and log it to the tracker.
 
     Args:
-        table: :class:`~kedro_pipeline.io.ducklake.DuckLakeTable` of the
+        table: :class:`~armature.ducklake.DuckLakeTable` of the
             downloaded fact table (lazy or bound to an open connection).
         registry: :class:`~kedro_pipeline.io.registry_views.DownloadRegistryView`
             of the source.

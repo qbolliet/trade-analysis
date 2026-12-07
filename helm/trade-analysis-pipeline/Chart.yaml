@@ -1,0 +1,23 @@
+apiVersion: v2
+name: trade-analysis-pipeline
+description: >-
+  Backend de l'analyse du commerce international : ordonnancement Argo Workflows du
+  pipeline Kedro (WorkflowTemplate, un CronWorkflow par point d'entrée, compte de service
+  facultatif, contrôle de pré-vol), par la bibliothèque armature-pipeline. Le DAG est rendu
+  par `kedro trade render-argo` dans files/.
+type: application
+# Version du chart (semver), indépendante de celle de l'image
+version: 0.1.0
+# Étiquette d'image par défaut (valeur image.tag vide)
+appVersion: "qb-vulnerabilities"
+keywords: [kedro, argo-workflows, pipeline]
+home: https://github.com/qbolliet/trade-analysis
+sources:
+  - https://github.com/qbolliet/trade-analysis
+maintainers:
+  - name: qbolliet
+dependencies:
+  # Bibliothèque des templates du backend (dépôt armature à terme, chart OCI épinglé)
+  - name: armature-pipeline
+    version: 0.1.0
+    repository: file://../armature-pipeline

@@ -28,7 +28,7 @@ import pandas as pd
 
 # Modules internes
 from kedro_pipeline.config import classification_of, vintage_in_force
-from kedro_pipeline.steps.result import StepResult
+from armature.steps.result import StepResult
 
 # Logger
 logger = logging.getLogger(__name__)

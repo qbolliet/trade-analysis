@@ -1,35 +1,36 @@
-"""Download step: plan the queries of a source, download them, audit the coverage.
+"""Query planners of the Comtrade and Comext downloads, and their trade phases.
 
-Two sources share one step function, :func:`run_download`:
+The download mechanics (cap, ``statflows`` incremental update, per-query
+metrics, run report and failure policy) live in :mod:`armature.steps.downloads`;
+this module declares what is specific to the two trade sources:
 
 - **UN Comtrade** (tariffline): queries split by year x product batch, in a
   **year-major** order (every query of a year before those of the next one), so
   that a year is complete — hence usable by the BACI completeness gate — as soon
-  as possible;
+  as possible (:func:`plan_comtrade`);
 - **Eurostat Comext**: one query per product x reporter, every year in the same
   query from the first year of the analysis, in a **product-major** order (a
   product complete for every reporter before the next one, the cell of the
-  partner metrics).
+  partner metrics) (:func:`plan_eurostat`).
 
-``statflows.download_updates`` performs the incremental update and sorts the
-never-downloaded queries first with a stable sort: the order of the planned list
-is therefore the catch-up order. The codelists fetched for the planning are also
-published as reference tables (labels of reporters, partners and products), and
-the coverage of the source is audited at the end (:mod:`.coverage`); neither can
-fail the download.
+``statflows.download_updates`` sorts the never-downloaded queries first with a
+stable sort: the order of the planned list is therefore the catch-up order. The
+codelists fetched for the planning are also published as reference tables
+(labels of reporters, partners and products, :func:`publish_download_reference`),
+and the coverage of the source is audited at the end (:func:`audit_download`);
+neither can fail the download. :func:`download_source` runs the whole download
+of a source with both.
 
 No environment variable and no YAML path are read here: the API client comes
 from a factory given by the caller (its subscription key included).
-"""
-# Importation des modules
+"""# Importation des modules
 from __future__ import annotations
 # Modules de base
-from dataclasses import dataclass
-from datetime import datetime, timedelta
+from dataclasses import replace
+from datetime import datetime
 import itertools
 import logging
-import threading
-from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple, TypeVar, Union
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Union
 
 # Modules de manipulation de données
 import pandas as pd
@@ -42,28 +43,19 @@ from statflows import (
     EurostatClient,
     EurostatQueryRequestV30,
 )
-from statflows.core.download import download_updates
 from statflows.core.factory import codelist_frame, filter_codes
 from statflows.core.registry import DEFAULT_SHARD
-from statflows.core.reports import QueryReport
 
 # Modules du package
-from kedro_pipeline.io.download_report import (
-    DownloadFailureError,
-    check_download_report,
-    download_run_metrics,
-)
-from kedro_pipeline.io.ducklake import download_buffering_options
+from armature.steps.downloads import DownloadPlan, PlannedQueries, QueryPlanner, run_download
+from armature.steps.result import StepProgress, StepResult
+from armature.tracking import RunTracker
 from kedro_pipeline.io.registry_views import DownloadRegistryView, period_year, split_codes
 from kedro_pipeline.steps.coverage import audit_coverage
 from kedro_pipeline.steps.reference import publish_reference
-from kedro_pipeline.steps.result import StepProgress, StepResult, capturing, mark
-from tradestat.tracking import RunTracker, log_metrics_series
 
 # Initialisation du logger
 logger = logging.getLogger(__name__)
-
-T = TypeVar("T")
 
 
 # ──────────────────────────────────────────────────────────────────────
@@ -115,25 +107,6 @@ def fetch_comtrade_codelist(
     logger.info("%d codes for dimension '%s'", len(codelist), dimension)
 
     return codelist
-
-# Fonction de plafonnement du nombre de requêtes
-def cap_queries(queries: Sequence[T], max_queries: Optional[int]) -> List[T]:
-    """Keep at most ``max_queries`` queries, in list order (optional cap of a run).
-
-    Args:
-        queries: Ordered queries.
-        max_queries: Maximum number of queries; ``None`` means no cap.
-
-    Returns:
-        The (possibly truncated) list of queries.
-
-    Examples:
-        >>> cap_queries([1, 2, 3], None)
-        [1, 2, 3]
-        >>> cap_queries([1, 2, 3], 2)
-        [1, 2]
-    """
-    return list(itertools.islice(queries, max_queries))
 
 # Fonction de résolution des périodes à télécharger
 def resolve_periods(
@@ -609,9 +582,8 @@ def eurostat_shard_key(query: EurostatQueryRequestV30) -> str:
     return "_".join(split_codes(query.dimensions.get("reporter"))) or DEFAULT_SHARD
 
 
-
 # ──────────────────────────────────────────────────────────────────────
-# Fonction d'étape : téléchargement d'une source
+# Planificateurs des sources et phases propres au commerce
 # ──────────────────────────────────────────────────────────────────────
 
 # Libellé des sources dans les journaux
@@ -619,10 +591,24 @@ _SOURCE_LABELS = {"comtrade": "Comtrade", "eurostat": "Comext"}
 
 
 # Planification Comtrade : codelists, requêtes, codelists des référentiels
-def _plan_comtrade(
+def plan_comtrade(
     client: Any, params: Mapping[str, Any], runtime: Mapping[str, Any]
-) -> Tuple[List[Any], Dict[str, pd.DataFrame], Callable[[Any], str]]:
-    """Plan the Comtrade queries; return them, the reference codelists and the shard key."""
+) -> PlannedQueries:
+    """Plan the Comtrade queries, year-major, with the codelists of the reference tables.
+
+    Query planner of the ``comtrade`` source: the codelists of the split
+    dimensions (with their labels) are fetched once, used for the planning and
+    kept for the reference tables (``reporter`` and ``cmd:HS``).
+
+    Args:
+        client: Open ``ComtradeClient`` (codelists and valid periods).
+        params: The ``comtrade`` parameter block.
+        runtime: ``runtime`` parameters (``ANALYSIS_START_YEAR``).
+
+    Returns:
+        The planned queries (see :func:`plan_comtrade_queries`), keyed in the
+        registry by year (:func:`comtrade_shard_key`).
+    """
     # Codelists des dimensions scindées (libellés compris, réutilisés par les référentiels)
     dims_codes = {
         "reporters": fetch_comtrade_codelist("reporter", client=client),
@@ -631,14 +617,30 @@ def _plan_comtrade(
     # Liste ordonnée des requêtes (année-majeure)
     planned = plan_comtrade_queries(params, runtime, client, dims_codes=dims_codes)
     reference_codes = {"reporter": dims_codes["reporters"], "cmd:HS": dims_codes["products"]}
-    return planned, reference_codes, comtrade_shard_key
+    return PlannedQueries(planned, shard_key=comtrade_shard_key, reference_codes=reference_codes)
 
 
 # Planification Comext : structure, codelists, requêtes, codelists des référentiels
-def _plan_eurostat(
+def plan_eurostat(
     client: Any, params: Mapping[str, Any], runtime: Mapping[str, Any]
-) -> Tuple[List[Any], Dict[str, pd.DataFrame], Callable[[Any], str]]:
-    """Plan the Comext queries; return them, the reference codelists and the shard key."""
+) -> PlannedQueries:
+    """Plan the Comext queries, product-major, with the codelists of the reference tables.
+
+    Query planner of the ``eurostat`` source: the codelists of the split
+    dimensions are deduced from the dataflow structure; the dimensions of
+    ``DOWNLOADS.REFERENCE.DIMENSIONS`` that are not split (``partner``) are
+    fetched as well for the reference tables, a failure there being only a
+    warning.
+
+    Args:
+        client: Open ``EurostatClient`` (dataflow structure and codelists).
+        params: The ``eurostat`` parameter block.
+        runtime: ``runtime`` parameters (``ANALYSIS_START_YEAR``).
+
+    Returns:
+        The planned queries (see :func:`build_eurostat_queries`), keyed in the
+        registry by reporter (:func:`eurostat_shard_key`).
+    """
     dataflow = params["DATAFLOW"]
     parameters = params["parameters"][dataflow]
     # Structure du dataflow puis codes des dimensions selon lesquelles les requêtes sont scindées
@@ -668,106 +670,14 @@ def _plan_eurostat(
         period_windows=parameters.get("period_windows"),
         start_period=str(runtime["ANALYSIS_START_YEAR"]["eurostat"]),
     )
-    return planned, reference_codes, eurostat_shard_key
+    return PlannedQueries(planned, shard_key=eurostat_shard_key, reference_codes=reference_codes)
 
 
-# Planificateurs par source
-_PLANNERS = {"comtrade": _plan_comtrade, "eurostat": _plan_eurostat}
+# Planificateurs par source (clé : paramètre `source` des nœuds et des scripts)
+PLANNERS: Dict[str, QueryPlanner] = {"comtrade": plan_comtrade, "eurostat": plan_eurostat}
 
 
-# Fonction de lecture du budget de temps d'un téléchargement
-def max_runtime(downloads: Mapping[str, Any]) -> timedelta:
-    """Return the time budget of a download (``MAX_RUNTIME`` block).
-
-    Args:
-        downloads: ``DOWNLOADS.<DATAFLOW>`` block.
-
-    Returns:
-        The budget.
-
-    Examples:
-        >>> max_runtime({"MAX_RUNTIME": {"WEEKS": 0, "DAYS": 0, "HOURS": 10,
-        ...                              "MINUTES": 0, "SECONDS": 0}})
-        datetime.timedelta(seconds=36000)
-    """
-    budget = downloads["MAX_RUNTIME"]
-    return timedelta(
-        weeks=budget["WEEKS"],
-        days=budget["DAYS"],
-        hours=budget["HOURS"],
-        minutes=budget["MINUTES"],
-        seconds=budget["SECONDS"],
-    )
-
-
-# Plan d'un téléchargement : requêtes, codelists des référentiels, clé de fragment
-@dataclass
-class DownloadPlan:
-    """Planned queries of one source and what the following phases need.
-
-    Built by :func:`plan_download` with the API client, then completed by
-    :func:`download_planned` with the ``statflows`` report: the reference
-    tables (:func:`publish_download_reference`) and the coverage audit
-    (:func:`audit_download`) need no client, so they can run in other nodes of
-    the same pod.
-
-    Attributes:
-        source: ``"comtrade"`` or ``"eurostat"``.
-        dataflow: Dataflow identifier.
-        planned: Planned queries, uncapped (the coverage audit and the BACI
-            completeness gate judge against the full list).
-        queries: Queries actually downloaded (capped by ``max_queries``).
-        reference_codes: Codelists published as reference tables, by dimension.
-        shard_key: Registry fragment of a query (picklable module function).
-        report: ``statflows`` download report, once downloaded.
-        result: Result of the download (:func:`download_result`), set by the
-            caller that splits the phases, so that a later phase can raise its
-            failure.
-    """
-
-    source: str
-    dataflow: str
-    planned: List[Any]
-    queries: List[Any]
-    reference_codes: Dict[str, pd.DataFrame]
-    shard_key: Callable[[Any], str]
-    report: Any = None
-    result: Optional[StepResult] = None
-
-
-# Phase 1 : planification des requêtes (seule phase, avec le téléchargement, qui
-# interroge l'API)
-def plan_download(
-    client: Any,
-    *,
-    source: str,
-    params: Mapping[str, Any],
-    runtime: Mapping[str, Any],
-) -> DownloadPlan:
-    """Plan the queries of a source and fetch the codelists of its reference tables.
-
-    Args:
-        client: Open API client (``ComtradeClient``, ``EurostatClient``).
-        source: ``"comtrade"`` or ``"eurostat"``.
-        params: Parameter block of the source.
-        runtime: ``runtime`` parameters.
-
-    Returns:
-        The plan (``report`` still ``None``).
-
-    Raises:
-        KeyError: If ``source`` is unknown or a parameter is missing.
-    """
-    planner = _PLANNERS[source]
-    dataflow = params["DATAFLOW"]
-    parameters = params["parameters"][dataflow]
-    planned, reference_codes, shard_key = planner(client, params, runtime)
-    # Plafond optionnel (null = aucun)
-    queries = cap_queries(planned, parameters.get("max_queries"))
-    return DownloadPlan(source, dataflow, list(planned), queries, reference_codes, shard_key)
-
-
-# Phase 2 : référentiels publiés depuis les codelists déjà récupérées (non bloquant)
+# Phase : référentiels publiés depuis les codelists déjà récupérées (non bloquant)
 def publish_download_reference(
     plan: DownloadPlan,
     table: Any,
@@ -782,7 +692,7 @@ def publish_download_reference(
 
     Args:
         plan: Plan of the source (its codelists).
-        table: :class:`~kedro_pipeline.io.ducklake.DuckLakeTable` of the
+        table: :class:`~armature.ducklake.DuckLakeTable` of the
             downloaded fact table; the reference schemas live in its catalog.
         params: Parameter block of the source (``DOWNLOADS.REFERENCE``).
         runtime: ``runtime`` parameters (``NOMENCLATURES``).
@@ -808,129 +718,7 @@ def publish_download_reference(
     return reference
 
 
-# Sections des métriques d'une requête : statistiques HTTP et du limiteur de débit à
-# part (leurs propres sections dans l'interface MLflow), le reste sous « download/ »
-QUERY_SECTIONS: Dict[str, str] = {
-    "http": "http",
-    "rate_limit": "rate_limit",
-    "fetch": "download/fetch",
-}
-QUERY_SECTION = "download/query"
-
-
-# Requêtes regroupées par envoi de métriques (le client MLflow découpe en lots de 1 000 métriques)
-STREAM_BATCH_SIZE = 50
-
-
-# Fonction des métriques d'une requête de téléchargement
-def query_metrics(query_report: Any) -> Dict[str, float]:
-    """Return the metrics of one downloaded query, ``/``-separated, by section.
-
-    Logged once per query, with the query rank as step, so that every metric
-    draws a curve over the run. Correspondence with the query report fields:
-    ``http.*`` → ``http/…``, ``rate_limit.*`` → ``rate_limit/…``, ``fetch.*`` →
-    ``download/fetch/…``, any other numeric field → ``download/query/…``.
-
-    Args:
-        query_report: ``statflows`` ``QueryReport`` of the query.
-
-    Returns:
-        Metric name -> finite value.
-
-    Examples:
-        >>> from statflows.core.reports import QueryReport
-        >>> metrics = query_metrics(QueryReport(rows_written=5))
-        >>> metrics["download/query/rows_written"], metrics["http/n_requests"]
-        (5.0, 0.0)
-    """
-    metrics: Dict[str, float] = {}
-    for name, value in query_report.to_metrics(prefix="").items():
-        head, _, rest = name.partition(".")
-        if rest and head in QUERY_SECTIONS:
-            key = f"{QUERY_SECTIONS[head]}/{rest}"
-        else:
-            key = f"{QUERY_SECTION}/{name}"
-        metrics[key.replace(".", "/")] = value
-    return metrics
-
-
-# Phase 3 : téléchargement incrémental des requêtes planifiées
-def download_planned(
-    client: Any,
-    plan: DownloadPlan,
-    table: Any,
-    *,
-    params: Mapping[str, Any],
-    tracker: Optional[RunTracker] = None,
-    progress: Optional[StepProgress] = None,
-) -> Any:
-    """Download the planned queries incrementally, streaming per-query metrics.
-
-    Args:
-        client: Open API client (the one of the planning: its codelists and
-            structures are cached).
-        plan: Plan of the source; its ``report`` is set here.
-        table: Handle of the downloaded fact table; its connector is handed to
-            ``statflows``.
-        params: Parameter block of the source (``DOWNLOADS``).
-        tracker: Tracker of the open run (never entered here).
-        progress: Holder of the stage reached, named by a failure report.
-
-    Returns:
-        The ``statflows`` download report (also stored in ``plan.report``).
-    """
-    tracker = capturing(tracker)
-    downloads = params["DOWNLOADS"][plan.dataflow]
-
-    # Suivi requête par requête : statflows ignore tout du suivi, le rappel est
-    # le seul point de contact : les points sont groupés par
-    # paquets, un seul appel par paquet, et le rang de la requête reste l'abscisse
-    pending: List[Tuple[int, Dict[str, float]]] = []
-    queries_seen = itertools.count()
-    # Verrou : le téléchargeur peut appeler le rappel depuis plusieurs threads
-    buffer_lock = threading.Lock()
-
-    def flush_query_metrics() -> None:
-        """Send the buffered per-query metrics in one call."""
-        with buffer_lock:
-            if pending:
-                log_metrics_series(tracker, list(pending))
-                pending.clear()
-
-    def stream_query_metrics(query_report: QueryReport) -> None:
-        """Buffer one query's diagnostics, sending the buffer when it is full."""
-        with buffer_lock:
-            pending.append((next(queries_seen), query_metrics(query_report)))
-            full = len(pending) >= STREAM_BATCH_SIZE
-        if full:
-            flush_query_metrics()
-
-    # Téléchargement incrémental (fetch_updates des clients)
-    mark(progress, "téléchargement")
-    try:
-        plan.report = download_updates(
-            client=client,
-            queries=plan.queries,
-            connector=table.connector(),
-            structures_path=downloads["PATHS"]["STRUCTURES_PATH"],
-            last_download_path=downloads["PATHS"]["LAST_DOWNLOAD_PATH"],
-            n_observations=downloads["N_LAST_OBSERVATIONS"],
-            fresh_registry=False,
-            max_runtime=max_runtime(downloads),
-            categorical_threshold=None,
-            bucket=downloads["BUCKET"],
-            storage_options=None,
-            on_query_complete=stream_query_metrics,
-            # Partition du registre et des écritures
-            **download_buffering_options(downloads.get("BUFFERING"), shard_key=plan.shard_key),
-        )
-    finally:
-        # Paquet incomplet envoyé même en cas d'interruption du téléchargement
-        flush_query_metrics()
-    return plan.report
-
-
-# Phase 4 : audit de couverture (non bloquant)
+# Phase : audit de couverture (non bloquant)
 def audit_download(
     plan: DownloadPlan,
     table: Any,
@@ -973,81 +761,6 @@ def audit_download(
         return None
 
 
-# Phase 5 : métriques, tags, table par requête et seuil d'échec du run
-def download_result(
-    plan: DownloadPlan,
-    *,
-    params: Mapping[str, Any],
-    tracker: Optional[RunTracker] = None,
-    progress: Optional[StepProgress] = None,
-    reference: Optional[StepResult] = None,
-    coverage: Optional[StepResult] = None,
-) -> StepResult:
-    """Build the result of a download from its report, logging the run metrics.
-
-    The failed queries only fail the step when their share exceeds
-    ``MAX_ERROR_RATIO``.
-
-    Args:
-        plan: Downloaded plan (``report`` set).
-        params: Parameter block of the source (``DOWNLOADS``, ``TRACKING``).
-        tracker: Tracker of the open run (never entered here).
-        progress: Holder of the stage reached, named by a failure report.
-        reference: Result of the reference publication, kept in ``outputs``.
-        coverage: Result of the coverage audit, kept in ``outputs`` and
-            ``children``.
-
-    Returns:
-        The step result (see :func:`run_download`).
-    """
-    tracker = capturing(tracker)
-    report = plan.report
-    downloads = params["DOWNLOADS"][plan.dataflow]
-    log_artifacts = bool((params.get("TRACKING") or {}).get("LOG_ARTIFACTS", True))
-
-    # Métriques, tags et table par requête du run
-    mark(progress, "rapport de run")
-    metrics = download_run_metrics(report)
-    tracker.log_metrics(metrics)
-    tags = {
-        "dataflow": plan.dataflow,
-        "stopped_early": str(report.stopped_early),
-        "n_queries_planned": str(report.n_queries_planned),
-    }
-    tracker.set_tags(tags)
-    frame = report.to_frame()
-    if log_artifacts and report.queries:
-        tracker.log_table(frame, "download/queries.csv")
-
-    # Échec de l'étape : seulement au-delà de la part tolérée de requêtes en erreur
-    failures: Dict[str, str] = {}
-    failure: Optional[DownloadFailureError] = None
-    try:
-        check_download_report(report, downloads.get("MAX_ERROR_RATIO"))
-    except DownloadFailureError as exc:
-        failures, failure = {"téléchargement": str(exc)}, exc
-    errors = frame[frame["error_type"].notna()] if "error_type" in frame else frame.iloc[0:0]
-
-    # Logging
-    logger.info("Téléchargement terminé : %s", report.to_metrics())
-    return StepResult(
-        step="download",
-        n_units_planned=int(report.n_queries_planned),
-        n_units_succeeded=len(report.queries) - int(report.errors),
-        failures=failures,
-        # Métriques du rapport : celles du run, hors métriques par requête et couverture
-        metrics=metrics,
-        artifacts={"download/queries.csv": frame},
-        tags=tags,
-        n_units_failed=int(report.errors),
-        units_label=f"{int(report.n_queries_planned)} requêtes",
-        report_tables={"errors": errors} if len(errors) else {},
-        outputs={"report": report, "reference": reference, "coverage": coverage},
-        children={"coverage": coverage} if coverage is not None else {},
-        failure_exception=failure,
-    )
-
-
 # Noms des tables du rapport d'un téléchargement : artefact de l'audit -> table du rapport
 COVERAGE_REPORT_TABLES = {
     "coverage/by_year.csv": "coverage_by_year",
@@ -1066,21 +779,21 @@ def download_report_result(result: StepResult, coverage: Optional[StepResult]) -
     (with ``errors``) attached to the run.
 
     Args:
-        result: Result of the download (:func:`download_result`).
+        result: Result of the download
+            (:func:`armature.steps.downloads.download_result`).
         coverage: Result of the audit; ``None`` when it could not run.
 
     Returns:
         A copy of ``result`` completed with the audit, without children.
 
     Examples:
+        >>> import pandas as pd
         >>> audit = StepResult("coverage", metrics={"coverage/eta_days": 2.0},
         ...                    artifacts={"coverage/by_year.csv": pd.DataFrame({"year": [2020]})})
         >>> merged = download_report_result(StepResult("download", 3, 3), audit)
         >>> merged.metrics["coverage/eta_days"], sorted(merged.report_tables)
         (2.0, ['coverage_by_year'])
     """
-    from dataclasses import replace
-
     if coverage is None:
         return replace(result, children={})
     tables = {
@@ -1097,8 +810,8 @@ def download_report_result(result: StepResult, coverage: Optional[StepResult]) -
     )
 
 
-# Fonction d'étape : téléchargement d'une source
-def run_download(
+# Fonction d'étape : téléchargement d'une source du commerce
+def download_source(
     client_factory: Callable[[], Any],
     table: Any,
     *,
@@ -1110,22 +823,18 @@ def run_download(
     registry: Optional[DownloadRegistryView] = None,
     year: Optional[int] = None,
 ) -> StepResult:
-    """Plan, download and audit one source, logging the run to the tracker.
+    """Plan, download and audit one trade source, logging the run to the tracker.
 
-    Steps: codelists and planned queries (capped by ``max_queries``),
-    reference tables of the codelists (never blocking), incremental download
-    with per-query metrics streamed to the tracker, coverage audit (never
-    blocking), then the run metrics, tags and per-query table. The failed
-    queries only fail the step when their share exceeds ``MAX_ERROR_RATIO``.
-    The phases are also exposed one by one (:func:`plan_download`,
-    :func:`publish_download_reference`, :func:`download_planned`,
-    :func:`audit_download`, :func:`download_result`) for the pipeline nodes,
-    which run them as separate nodes of a single pod.
+    Runs :func:`armature.steps.downloads.run_download` with the planner of the
+    source (:data:`PLANNERS`), the publication of the reference tables of its
+    codelists (never blocking) and the coverage audit (never blocking). The
+    phases are also exposed one by one for the pipeline nodes, which run them as
+    separate nodes of a single pod.
 
     Args:
         client_factory: Builds the API client (``ComtradeClient`` with its
             subscription key, ``EurostatClient``); closed by the step.
-        table: :class:`~kedro_pipeline.io.ducklake.DuckLakeTable` (lazy handle)
+        table: :class:`~armature.ducklake.DuckLakeTable` (lazy handle)
             of the downloaded fact table; its connector is handed to
             ``statflows``.
         source: ``"comtrade"`` or ``"eurostat"``.
@@ -1142,32 +851,32 @@ def run_download(
             year when ``None``.
 
     Returns:
-        The step result: one unit per planned query, run metrics ``download/*``,
-        the per-query table (``download/queries.csv``) for the report sections,
-        the failed queries under ``report_tables["errors"]``; ``outputs``
-        ``report`` (``statflows`` report), ``reference`` and ``coverage``
-        (their own results). ``failures`` holds the over-threshold error, raised
-        as :class:`~kedro_pipeline.io.download_report.DownloadFailureError`.
+        The step result of :func:`armature.steps.downloads.run_download`:
+        ``outputs`` ``report``, ``reference`` (reference tables) and
+        ``coverage`` (coverage audit).
 
     Raises:
         KeyError: If ``source`` is unknown or a parameter is missing.
+
+    Examples:
+        >>> result = download_source(
+        ...     ComtradeClient, table, source="comtrade", params=params, runtime=runtime,
+        ... )  # doctest: +SKIP
+        >>> result.raise_if_failed()  # doctest: +SKIP
     """
-    tracker = capturing(tracker)
-
-    # Planification des requêtes
-    mark(progress, "planification des requêtes")
-    client = client_factory()
-    try:
-        plan = plan_download(client, source=source, params=params, runtime=runtime)
-        # Référentiels (libellés des pays et des produits) depuis les codelists déjà
-        # récupérées ; non bloquant pour le téléchargement
-        reference = publish_download_reference(plan, table, params=params, runtime=runtime, year=year)
-        download_planned(client, plan, table, params=params, tracker=tracker, progress=progress)
-    finally:
-        client.close()
-
-    # Audit de couverture : jamais bloquant, une panne n'est qu'un avertissement
-    coverage = audit_download(plan, table, params=params, runtime=runtime, tracker=tracker, registry=registry)
-    return download_result(
-        plan, params=params, tracker=tracker, progress=progress, reference=reference, coverage=coverage
+    return run_download(
+        PLANNERS[source],
+        client_factory,
+        table,
+        source=source,
+        params=params,
+        runtime=runtime,
+        tracker=tracker,
+        progress=progress,
+        publish_codelists=lambda plan: publish_download_reference(
+            plan, table, params=params, runtime=runtime, year=year
+        ),
+        audit=lambda plan, run_tracker: audit_download(
+            plan, table, params=params, runtime=runtime, tracker=run_tracker, registry=registry
+        ),
     )

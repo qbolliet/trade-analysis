@@ -1,0 +1,25 @@
+# Préréglage Onyxia (SSP Cloud) : les services Argo Workflows, MLflow et PostgreSQL du
+# namespace sont consommés tels quels (lancés depuis le catalogue Onyxia), par des secrets
+# nommés : le rendu ne dépend d'aucun accès au cluster (ArgoCD, `helm template`).
+#
+#   helm dependency build helm/trade-analysis-pipeline
+#   helm upgrade --install trade helm/trade-analysis-pipeline \
+#     -f helm/trade-analysis-pipeline/values-onyxia.yaml
+#
+# Recette : ajouter -f helm/trade-analysis-pipeline/values-demo.yaml (environnement demo).
+
+# Production ; valeur `demo` pour la recette
+kedroEnv: cloud
+# Compte de service des workflows : celui de la release Argo d'Onyxia
+serviceAccount:
+  create: false
+  name: workflow
+# Version du contrôleur Argo du namespace (v3.6.10 relevée le 2026-10-29) : explicite, la
+# découverte par lookup étant désactivée pour un rendu sans cluster
+argo:
+  version: "3.6"
+# Secrets existants (création : helm/README.md, « Prérequis »)
+postgres:
+  existingSecret: trade-postgres-credentials
+mlflow:
+  existingSecret: trade-mlflow-credentials

@@ -33,7 +33,7 @@ def test_session_catalog_and_handle_without_secrets(empty_environment) -> None:
     from kedro.framework.session import KedroSession
     from kedro.framework.startup import bootstrap_project
 
-    from kedro_pipeline.io.ducklake import DuckLakeTable, MissingCredentialsError
+    from armature.ducklake import DuckLakeTable, MissingCredentialsError
 
     bootstrap_project(ROOT)
     with KedroSession.create(project_path=ROOT, env="base") as session:
@@ -62,7 +62,7 @@ def test_s3_is_checked_once_postgres_is_set(empty_environment, monkeypatch) -> N
     from kedro.config import OmegaConfigLoader
     from kedro.io import DataCatalog
 
-    from kedro_pipeline.io.ducklake import MissingCredentialsError
+    from armature.ducklake import MissingCredentialsError
     from kedro_pipeline.settings import CONFIG_LOADER_ARGS
 
     for name, value in {"PGHOST": "h", "PGUSER": "u", "PGPASSWORD": "p"}.items():

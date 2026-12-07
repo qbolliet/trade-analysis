@@ -12,14 +12,10 @@ from pathlib import Path
 
 import pytest
 
-from kedro_pipeline.config import load_parameters
-from kedro_pipeline.config_check import (
-    ExpectedRegistry,
-    ExpectedServing,
-    catalog_mismatches,
-    expected_datasets,
-)
-from kedro_pipeline.io.ducklake import DuckLakeLocation
+from armature.kedro.config import load_parameters
+from armature.kedro.config_check import ExpectedRegistry, ExpectedServing, catalog_mismatches
+from kedro_pipeline.config_check import expected_datasets
+from armature.ducklake import DuckLakeLocation
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -37,13 +33,13 @@ def _catalog(env: str):
 
 @pytest.mark.parametrize("env", ["base", "demo", "test"])
 def test_catalog_matches_parameters(env: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    from kedro_pipeline import config
+    from armature.kedro import config
 
     # Environnement test : chemins sous une racine temporaire (TRADE_TEST_ROOT)
     monkeypatch.setenv("TRADE_TEST_ROOT", str(tmp_path))
     config._cached_section.cache_clear()
     try:
-        assert catalog_mismatches(_catalog(env), load_parameters(env)) == []
+        assert catalog_mismatches(_catalog(env), expected_datasets(load_parameters(env))) == []
     finally:
         config._cached_section.cache_clear()
 
@@ -78,7 +74,7 @@ def test_a_divergent_schema_is_reported() -> None:
     """Un schéma modifié dans les paramètres seulement est signalé."""
     parameters = load_parameters("base")
     parameters["synthesis"]["SYNTHESIS"]["RESULT_SCHEMA"] = "synthesis_v2"
-    messages = catalog_mismatches(_catalog("base"), parameters)
+    messages = catalog_mismatches(_catalog("base"), expected_datasets(parameters))
     assert len(messages) == 1 and messages[0].startswith("synthesis.scores:")
     assert "synthesis_v2" in messages[0]
 
@@ -90,7 +86,7 @@ def test_a_missing_dataset_is_reported() -> None:
         def get(self, name):
             return None
 
-    messages = catalog_mismatches(_Catalog(), load_parameters("base"))
+    messages = catalog_mismatches(_Catalog(), expected_datasets(load_parameters("base")))
     assert any(message == "eurostat.comext: missing from the catalog" for message in messages)
 
 

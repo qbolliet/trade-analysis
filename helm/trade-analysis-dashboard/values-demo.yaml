@@ -1,0 +1,10 @@
+# Surcouche de recette (environnement Kedro demo), à combiner avec un préréglage : schéma
+# lu par le tableau de bord et dernière année classée de l'environnement.
+#
+#   helm upgrade --install trade-dashboard helm/trade-analysis-dashboard \
+#     -f helm/trade-analysis-dashboard/values-onyxia.yaml \
+#     -f helm/trade-analysis-dashboard/values-demo.yaml --set superset.ingress.hostname=…
+
+dashboardImport:
+  schema: demo_dashboard
+  defaultYear: "2021"

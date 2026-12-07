@@ -1,86 +1,59 @@
 name: helm
 
-# Charts Helm (helm/) : lint, rendu des deux préréglages, validation des manifestes contre
-# les schémas Kubernetes et ceux des CRD Argo ; publication OCI sur ghcr.io à chaque
-# étiquette `charts-v*` (version des charts indépendante de celle de l'image).
+# Charts Helm (helm/) : lint, rendu sans cluster des préréglages de chaque chart du projet,
+# validation des manifestes contre les schémas Kubernetes et ceux des CRD Argo ;
+# publication OCI sur ghcr.io des charts du projet à chaque étiquette `charts-v*` (version
+# des charts indépendante de celle de l'image). La bibliothèque armature-pipeline est
+# contrôlée par lint, sans être publiée ici.
 on:
   push:
     paths:
       - "helm/**"
       - ".github/workflows/helm.yml"
+      - ".github/workflows/reusable-helm.yml"
     tags:
       - "charts-v*"
   pull_request:
     paths:
       - "helm/**"
       - ".github/workflows/helm.yml"
+      - ".github/workflows/reusable-helm.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
   packages: write
 
-env:
-  # Valeurs requises au rendu, sans effet sur la validation
-  ONYXIA_SET: --set dashboard.superset.ingress.hostname=trade.example.org
-  GENERIC_SET: --set dashboard.dashboardImport.supersetUrl=http://superset:8088
-  KUBECONFORM_VERSION: v0.7.0
-
 jobs:
   charts:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: azure/setup-helm@v4
-        with:
-          # Version du poste d'exploitation (pod VSCode Onyxia)
-          version: v4.3.1
-
-      # Dépendances : charts amont (Superset d'Onyxia, Argo, MLflow) puis parapluie
-      - run: |
-          helm dependency build helm/trade-dashboard
-          helm dependency build helm/trade-analysis
-
-      - name: Lint
-        run: |
-          helm lint helm/trade-pipeline
-          helm lint helm/trade-pipeline --set kedroEnv=demo
-          helm lint helm/trade-dashboard --set dashboardImport.supersetUrl=http://superset:8088
-          helm lint helm/trade-analysis -f helm/trade-analysis/values-onyxia.yaml $ONYXIA_SET
-          helm lint helm/trade-analysis -f helm/trade-analysis/values-onyxia.yaml -f helm/trade-analysis/values-demo.yaml $ONYXIA_SET
-          helm lint helm/trade-analysis -f helm/trade-analysis/values-generic.yaml $GENERIC_SET
-
-      - name: Rendu des préréglages
-        run: |
-          mkdir -p rendered
-          helm template trade helm/trade-analysis -n trade -f helm/trade-analysis/values-onyxia.yaml $ONYXIA_SET > rendered/onyxia.yaml
-          helm template trade helm/trade-analysis -n trade -f helm/trade-analysis/values-onyxia.yaml -f helm/trade-analysis/values-demo.yaml $ONYXIA_SET > rendered/onyxia-demo.yaml
-          helm template trade helm/trade-analysis -n trade -f helm/trade-analysis/values-generic.yaml $GENERIC_SET > rendered/generic.yaml
-
-      # Schémas Kubernetes et schémas des CRD (catalogue datreeio, dont argoproj.io)
-      - name: Validation (kubeconform)
-        run: |
-          curl -sSfL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" | tar xz kubeconform
-          ./kubeconform -strict -summary -output pretty \
-            -schema-location default \
-            -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
-            rendered/*.yaml
-
-      # Revue de diff : manifestes rendus en artefact (pas de copie versionnée)
-      - uses: actions/upload-artifact@v4
-        with:
-          name: rendered-manifests
-          path: rendered/
-
-      - name: Publication OCI
-        if: startsWith(github.ref, 'refs/tags/charts-v')
-        run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
-          mkdir -p packages
-          for chart in trade-pipeline trade-dashboard trade-analysis; do
-            helm package "helm/$chart" -d packages
-          done
-          for package in packages/*.tgz; do
-            helm push "$package" oci://ghcr.io/qbolliet/charts
-          done
+    uses: ./.github/workflows/reusable-helm.yml
+    with:
+      charts: helm/trade-analysis-pipeline helm/trade-analysis-dashboard
+      lint-charts: helm/armature-pipeline
+      # Valeurs `--set` requises au rendu, sans effet sur la validation
+      presets: >-
+        [
+          {"name": "pipeline-onyxia", "chart": "helm/trade-analysis-pipeline",
+           "values": ["helm/trade-analysis-pipeline/values-onyxia.yaml"]},
+          {"name": "pipeline-onyxia-demo", "chart": "helm/trade-analysis-pipeline",
+           "values": ["helm/trade-analysis-pipeline/values-onyxia.yaml", "helm/trade-analysis-pipeline/values-demo.yaml"]},
+          {"name": "pipeline-generic", "chart": "helm/trade-analysis-pipeline",
+           "values": ["helm/trade-analysis-pipeline/values-generic.yaml"]},
+          {"name": "dashboard-onyxia", "chart": "helm/trade-analysis-dashboard",
+           "values": ["helm/trade-analysis-dashboard/values-onyxia.yaml"],
+           "set": ["superset.ingress.hostname=trade.example.org"]},
+          {"name": "dashboard-onyxia-demo", "chart": "helm/trade-analysis-dashboard",
+           "values": ["helm/trade-analysis-dashboard/values-onyxia.yaml", "helm/trade-analysis-dashboard/values-demo.yaml"],
+           "set": ["superset.ingress.hostname=trade.example.org"]},
+          {"name": "dashboard-generic", "chart": "helm/trade-analysis-dashboard",
+           "values": ["helm/trade-analysis-dashboard/values-generic.yaml"],
+           "set": ["dashboardImport.supersetUrl=http://superset:8088"]}
+        ]
+      release: trade
+      namespace: trade
+      # Schémas Argo du catalogue datreeio épinglés sur les CRD v3.6.0 (contrôleur déployé :
+      # 3.6, `argo.version`) : depuis le 2026-11-01, la branche principale suit Argo 4, qui
+      # refuse `synchronization.mutex`
+      crd-schema-location: "https://raw.githubusercontent.com/datreeio/CRDs-catalog/835b0c1e8d4112dd59617930f078aceb64003adf/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
+      publish: ${{ startsWith(github.ref, 'refs/tags/charts-v') }}
+      oci-repository: oci://ghcr.io/qbolliet/charts

@@ -17,12 +17,12 @@
 
 # Poignées de tables DuckLake : identifiants composés métadonnées PostgreSQL + S3
 _ducklake: &ducklake
-  type: kedro_pipeline.io.datasets.DuckLakeTableDataset
+  type: armature.kedro.datasets.DuckLakeTableDataset
   credentials: ducklake
 
 # Registres de fraîcheur fragmentés (JSON sur S3)
 _registry: &registry
-  type: kedro_pipeline.io.datasets.FreshnessRegistryDataset
+  type: armature.kedro.datasets.FreshnessRegistryDataset
   credentials: s3
   bucket: qbollietdgddi
 
@@ -118,7 +118,7 @@ state.cursors:
 # Écrit en une transaction par publication ; catalogues sources attachés en lecture
 # seule pour les requêtes de parameters_serving.yml
 serving.tables:
-  type: kedro_pipeline.io.datasets.ServingCatalogDataset
+  type: armature.kedro.datasets.ServingCatalogDataset
   credentials: ducklake
   location: {dbname: serving, catalog_alias: serving, schema: dashboard,
              bucket: qbollietdgddi, data_path: trade/datasets/serving/}
@@ -135,21 +135,21 @@ serving.tables:
 # chaque table qu'il écrit à partir des paramètres, avec ces identifiants, et la renvoie
 # au dataset de sortie, qui vérifie qu'elle désigne bien sa table
 ducklake.catalogs:
-  type: kedro_pipeline.io.datasets.DuckLakeCatalogsDataset
+  type: armature.kedro.datasets.DuckLakeCatalogsDataset
   credentials: ducklake
 
 # ── Clients des API (fabriques ; la clé Comtrade vient des credentials) ───────
 clients.eurostat:
-  type: kedro_pipeline.io.datasets.ClientFactoryDataset
+  type: armature.kedro.datasets.ClientFactoryDataset
   factory: statflows.EurostatClient
 
 clients.comtrade:
-  type: kedro_pipeline.io.datasets.ClientFactoryDataset
+  type: armature.kedro.datasets.ClientFactoryDataset
   factory: statflows.ComtradeClient
   credentials: comtrade_api
 
 clients.unsd:
-  type: kedro_pipeline.io.datasets.ClientFactoryDataset
+  type: armature.kedro.datasets.ClientFactoryDataset
   factory: statflows.UNSDClient
 
 # ── Plans de téléchargement : échangés en mémoire entre les nœuds d'une même tâche
@@ -181,13 +181,17 @@ baci.concordances:
 # Métriques : les étapes les journalisent en direct (séries par année, par requête, par
 # millésime) ; ce dataset n'écrit que celles que le run ne porte pas encore (units/*).
 # `prefix: ""` : sans préfixe explicite, kedro-mlflow préfixerait chaque nom par celui
-# du dataset et casserait les sections « / » de l'interface MLflow
+# du dataset et casserait les sections « / » de l'interface MLflow.
+# `unit_step` : pas MLflow d'une métrique d'unité (clé `<libellé d'unité>/<nom>`),
+# l'année du millésime SH quand le libellé en est un (`HS2017`), pour lire la série
+# de la métrique par millésime
 "mlflow.metrics.{node}":
-  type: kedro_pipeline.io.mlflow_datasets.MlflowRunMetricsDataset
+  type: armature.kedro.mlflow_datasets.MlflowRunMetricsDataset
   prefix: ""
+  unit_step: kedro_pipeline.reporting.metrics.vintage_step
 
 # Tables d'artefacts des étapes (download/queries.csv, tonnage/conversion_rates.csv…),
 # écrites en CSV à la racine des artefacts du run ; le rapport (report/*, tables/*) est
 # publié à part par le nœud
 "mlflow.artifacts.{node}":
-  type: kedro_pipeline.io.mlflow_datasets.MlflowTablesDataset
+  type: armature.kedro.mlflow_datasets.MlflowTablesDataset

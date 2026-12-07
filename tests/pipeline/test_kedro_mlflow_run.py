@@ -66,7 +66,7 @@ def workflow(tmp_path_factory: pytest.TempPathFactory):
     from kedro.framework.project import pipelines
     from kedro.framework.startup import bootstrap_project
 
-    from kedro_pipeline import config
+    from armature.kedro import config
 
     base = tmp_path_factory.mktemp("k13")
     (base / "trade").mkdir()
@@ -151,8 +151,8 @@ def test_metrics_are_grouped_by_section(workflow) -> None:
 
 
 def test_every_configured_check_targets_a_metric_of_its_run(workflow) -> None:
-    from kedro_pipeline.config import load_parameters
-    from tradestat.tracking.report import checks_for_node
+    from armature.kedro.config import load_parameters
+    from armature.tracking.report import checks_for_node
 
     tracking = load_parameters("test")["tracking"]
     for task, run in _runs_of(workflow.client, WORKFLOW_ID).items():
@@ -169,11 +169,11 @@ def test_system_metrics_are_logged_by_the_kedro_mlflow_runs(workflow) -> None:
 
 
 def test_a_failed_step_publishes_a_failed_report(workflow, monkeypatch: pytest.MonkeyPatch) -> None:
-    from kedro_pipeline.steps.result import StepResult
+    from armature.steps.result import StepResult
 
     monkeypatch.setenv("WORKFLOW_ID", "wf-failed")
     monkeypatch.setattr(
-        "kedro_pipeline.pipelines.serving.nodes.publish_serving",
+        "kedro_pipeline.pipelines.serving.nodes.publish_dashboard",
         lambda *args, **kwargs: StepResult("serving", 1, 0, failures={"publication": "boom"}),
     )
     with pytest.raises(Exception):

@@ -8,17 +8,24 @@ from argo_kedro.pipeline import sum_pipelines
 from kedro.pipeline import Pipeline
 
 # Modules du package
-from kedro_pipeline.pipelines import baci, downloads, maintenance, serving, synthesis, vulnerabilities
-from kedro_pipeline.pipelines._common import CADENCE_DAILY, CADENCE_WEEKLY
+from armature.kedro.pipelines import maintenance
+from kedro_pipeline.pipelines import baci, downloads, serving, synthesis, vulnerabilities
+from kedro_pipeline.pipelines.tags import (
+    CADENCE_DAILY,
+    CADENCE_WEEKLY,
+    EXPERIMENT_MAINTENANCE,
+    IO_SMALL,
+    MUTEX_MAINTENANCE,
+)
 
-# Pipelines métier, dans l'ordre du flux de données
+# Pipelines métier, dans l'ordre du flux de données (la maintenance, fournie par le
+# socle, est ajoutée à la fin)
 BUSINESS_PIPELINES = {
     "downloads": downloads,
     "baci": baci,
     "vulnerabilities": vulnerabilities,
     "synthesis": synthesis,
     "serving": serving,
-    "maintenance": maintenance,
 }
 
 
@@ -50,12 +57,17 @@ def register_pipelines(parameters: Optional[Mapping[str, Any]] = None) -> Dict[s
         ['__default__', 'baci', 'daily', 'downloads', 'maintenance', 'serving',
          'synthesis', 'vulnerabilities', 'weekly']
     """
-    from kedro_pipeline.config import load_parameters
+    from armature.kedro.config import load_parameters
+    from kedro_pipeline.reporting.figures import SECTIONS
 
     parameters = parameters if parameters is not None else load_parameters()
     pipelines: Dict[str, Pipeline] = {
         name: module.create_pipeline(parameters) for name, module in BUSINESS_PIPELINES.items()
     }
+    # Maintenance DuckLake de fin de workflow, sérialisée par son mutex
+    pipelines["maintenance"] = maintenance.create_pipeline(
+        sections=SECTIONS, tags=(EXPERIMENT_MAINTENANCE, MUTEX_MAINTENANCE), machine_type=IO_SMALL
+    )
     default = sum_pipelines(pipelines.values())
     pipelines["__default__"] = default
     pipelines["daily"] = default.only_nodes_with_tags(CADENCE_DAILY)

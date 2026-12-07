@@ -1,13 +1,14 @@
-"""Serving step: publish the dashboard tables into the ``serving`` catalog (PS-29).
+"""Serving layer of the trade dashboard: source tables, SQL fragments, publication.
 
-:func:`publish_serving` renders the SQL templates of ``serving.TABLES``
-(the ``serving`` parameters) against the source tables of the pipeline, then
-publishes every table in one transaction through
-:class:`~kedro_pipeline.io.serving.ServingCatalog`. Rendering is pure and
-testable: :func:`source_tables` resolves the physical tables from the
+The rendering of the SQL templates and the transactional publication live in
+:mod:`armature.steps.serving`; this module declares what the trade dashboard
+needs: :func:`source_tables` resolves the physical tables from the
 configurations of the upstream steps (``demo_*`` schemas of the profile
-included), and the generated fragments (synthesis pivot, normalised columns,
-partner predicate) come from the parameters.
+included), the generated fragments (synthesis pivot, rank uncertainty,
+normalised columns, partner predicates, labels) come from the parameters
+(:func:`serving_context`, with the nomenclature macros as prelude), and
+:func:`publish_dashboard` publishes the tables of ``serving.TABLES`` (the
+``serving`` parameters).
 
 The synthesis fragments also carry the uncertainty of the consensus rank:
 for each exposed level, the spread of the ranks the uncertainty methods give
@@ -27,28 +28,28 @@ the partner table, ``hs_vintage`` of the synthesis and coherence tables) are
 read as written by the upstream steps.
 
 No environment variable and no YAML path are read here.
-"""
-# Importation des modules
+"""# Importation des modules
 # Modules de base
 import logging
-import re
-from dataclasses import dataclass
-from string import Template
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 # Modules internes
 from tradestat.trade.aggregation.synthesis import CONSENSUS_PREFIX
 from kedro_pipeline.config import nomenclature_macros_sql
-from kedro_pipeline.io.ducklake import DuckLakeLocation
-from kedro_pipeline.io.serving import ServingCatalog, ServingTableSpec
+from armature.ducklake import DuckLakeLocation
+from armature.serving import ServingCatalog
+from armature.steps.result import StepResult
+from armature.steps.serving import (
+    ServingContext,
+    SourceTable,
+    checked_identifier,
+    escaped_literal,
+    publish_serving,
+)
 from kedro_pipeline.steps.reference import REFERENCE_COLUMNS, reference_schema
-from kedro_pipeline.steps.result import StepResult, capturing
 
 # Logger
 logger = logging.getLogger(__name__)
-
-# Identifiant SQL sûr (méthodes, niveaux, métriques interpolés dans les requêtes)
-_IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 # Niveaux de comparaison de la table synthesis (S-2.4), plus le niveau dérivé
 # by_reporter_level : rangs par pays renumérotés au sein d'un niveau de nomenclature,
 # colonnes produites par la requête cell_scores avant le pivot
@@ -63,53 +64,6 @@ _REFERENCE_OF = {
     "hs_concordance": "hs_concordance",
     "hs_vintages": "hs_vintages",
 }
-
-
-# Description d'une table source (catalogue attaché en lecture seule)
-@dataclass(frozen=True)
-class SourceTable:
-    """A source table read by the serving queries.
-
-    Attributes:
-        catalog_alias: Alias of the attached source catalog.
-        schema: Schema of the table.
-        table: Table name (``fact_table`` for every table written by
-            ``statflows.write_dataframe``).
-
-    Examples:
-        >>> SourceTable("vulnerabilities", "indicators").qualified_name
-        'vulnerabilities."indicators"."fact_table"'
-    """
-
-    catalog_alias: str
-    schema: str
-    table: str = "fact_table"
-
-    # Propriété : nom qualifié cité
-    @property
-    def qualified_name(self) -> str:
-        """Quoted qualified name, as used in the rendered queries."""
-        return f'{self.catalog_alias}."{self.schema}"."{self.table}"'
-
-    # Propriété : clé d'existence (format de ServingCatalog.existing_tables)
-    @property
-    def key(self) -> str:
-        """Unquoted ``catalog.schema.table`` key."""
-        return f"{self.catalog_alias}.{self.schema}.{self.table}"
-
-
-# Fonction de vérification d'un identifiant SQL
-def _identifier(value: str, what: str) -> str:
-    """Return ``value`` if it is a safe SQL identifier, else raise ``ValueError``."""
-    if not _IDENTIFIER.match(str(value)):
-        raise ValueError(f"Invalid {what} '{value}': expected a plain SQL identifier")
-    return str(value)
-
-
-# Fonction de citation d'un littéral SQL
-def _literal(value: str) -> str:
-    """Escape a string for a single-quoted SQL literal (quotes not included)."""
-    return str(value).replace("'", "''")
 
 
 # Fonction de résolution des tables sources depuis les configurations amont
@@ -226,7 +180,7 @@ def synthesis_pivot_sql(
         >>> print(synthesis_pivot_sql(["auto_sum"], ["by_product"], "auto_sum").splitlines()[0])
         max(CASE WHEN s."method" = 'auto_sum' THEN s."score_by_product" END) AS "auto_sum_score_by_product",
     """
-    alias = _identifier(alias, "alias")
+    alias = checked_identifier(alias, "alias")
     for level in levels:
         if level not in _LEVELS:
             raise ValueError(f"Unknown level '{level}', expected one of {_LEVELS}")
@@ -240,11 +194,11 @@ def synthesis_pivot_sql(
 
     columns: List[str] = []
     for method in methods:
-        method = _identifier(method, "method")
+        method = checked_identifier(method, "method")
         for level in levels:
             for kind in ("score", "rank"):
                 columns.append(_column(method, kind, level, f"{method}_{kind}_{level}"))
-    primary = _identifier(primary_method, "primary method")
+    primary = checked_identifier(primary_method, "primary method")
     for level in levels:
         for kind in ("score", "rank", "n"):
             columns.append(_column(primary, kind, level, f"primary_{kind}_{level}"))
@@ -292,18 +246,18 @@ def rank_uncertainty_sql(
         >>> "NOT starts_with" in rank_uncertainty_sql(None, ["by_product"])
         True
     """
-    alias = _identifier(alias, "alias")
+    alias = checked_identifier(alias, "alias")
     for level in levels:
         if level not in _LEVELS:
             raise ValueError(f"Unknown level '{level}', expected one of {_LEVELS}")
 
     # Prédicat de sélection des méthodes (liste explicite, ou toutes hors consensus)
     if methods is None:
-        predicate = f"NOT starts_with({alias}.\"method\", '{_literal(CONSENSUS_PREFIX)}')"
+        predicate = f"NOT starts_with({alias}.\"method\", '{escaped_literal(CONSENSUS_PREFIX)}')"
     else:
         if not methods:
             raise ValueError("UNCERTAINTY_METHODS must be null or a non-empty list")
-        names = ", ".join(f"'{_identifier(method, 'method')}'" for method in methods)
+        names = ", ".join(f"'{checked_identifier(method, 'method')}'" for method in methods)
         predicate = f"{alias}.\"method\" IN ({names})"
 
     columns: List[str] = []
@@ -346,11 +300,11 @@ def flow_label_sql(labels: Mapping[Any, str], column: str = "g.flow") -> str:
         >>> flow_label_sql({"1": "Import"})
         "CASE g.flow WHEN '1' THEN 'Import' ELSE g.flow END"
     """
-    column = ".".join(_identifier(part, "column") for part in column.split("."))
+    column = ".".join(checked_identifier(part, "column") for part in column.split("."))
     if not labels:
         return column
     cases = " ".join(
-        f"WHEN '{_literal(code)}' THEN '{_literal(label)}'" for code, label in labels.items()
+        f"WHEN '{escaped_literal(code)}' THEN '{escaped_literal(label)}'" for code, label in labels.items()
     )
     return f"CASE {column} {cases} ELSE {column} END"
 
@@ -379,10 +333,10 @@ def product_level_label_sql(labels: Mapping[Any, str], column: str = "g.product"
         >>> product_level_label_sql({6: "SH6", 8: "NC8"})
         "CASE length(g.product) WHEN 6 THEN 'SH6' WHEN 8 THEN 'NC8' ELSE CAST(length(g.product) AS VARCHAR) END"
     """
-    column = ".".join(_identifier(part, "column") for part in column.split("."))
+    column = ".".join(checked_identifier(part, "column") for part in column.split("."))
     length = f"length({column})"
     cases = " ".join(
-        f"WHEN {int(digits)} THEN '{_literal(label)}'" for digits, label in labels.items()
+        f"WHEN {int(digits)} THEN '{escaped_literal(label)}'" for digits, label in labels.items()
     )
     fallback = f"CAST({length} AS VARCHAR)"
     return f"CASE {length} {cases} ELSE {fallback} END" if cases else fallback
@@ -410,11 +364,11 @@ def norm_columns_sql(metrics: Sequence[str], partition: Sequence[str]) -> str:
         ("HHI" - min("HHI") OVER (PARTITION BY "year")) / NULLIF(max("HHI") OVER (PARTITION BY "year") - min("HHI") OVER (PARTITION BY "year"), 0) AS "HHI_norm"
     """
     over = "OVER (PARTITION BY " + ", ".join(
-        f'"{_identifier(column, "partition column")}"' for column in partition
+        f'"{checked_identifier(column, "partition column")}"' for column in partition
     ) + ")"
     columns = []
     for metric in metrics:
-        m = f'"{_identifier(metric, "metric")}"'
+        m = f'"{checked_identifier(metric, "metric")}"'
         columns.append(
             f"({m} - min({m}) {over}) / NULLIF(max({m}) {over} - min({m}) {over}, 0) "
             f'AS "{metric}_norm"'
@@ -442,13 +396,13 @@ def individual_partner_sql(partners: Mapping[str, Any], column: str = "partner")
         >>> individual_partner_sql({"AGGREGATE_CODES": ["WORLD"], "EXCLUDE_UNDERSCORE": True})
         "(partner NOT IN ('WORLD') AND strpos(partner, '_') = 0)"
     """
-    column = _identifier(column, "column")
+    column = checked_identifier(column, "column")
     codes = list(partners.get("AGGREGATE_CODES") or [])
     codes += [partners[key] for key in ("WORLD", "EXTRA_EU") if partners.get(key)]
     codes = list(dict.fromkeys(codes))
     clauses = ["TRUE"]
     if codes:
-        clauses = [f"{column} NOT IN (" + ", ".join(f"'{_literal(c)}'" for c in codes) + ")"]
+        clauses = [f"{column} NOT IN (" + ", ".join(f"'{escaped_literal(c)}'" for c in codes) + ")"]
     if partners.get("EXCLUDE_UNDERSCORE", True):
         clauses.append(f"strpos({column}, '_') = 0")
     return "(" + " AND ".join(clauses) + ")"
@@ -478,177 +432,82 @@ def total_partner_sql(codes: Sequence[str], column: str = "partner") -> Tuple[st
         >>> total_partner_sql(["WORLD", "EXT_EU27_2020"])
         ("'WORLD', 'EXT_EU27_2020'", "CASE partner WHEN 'WORLD' THEN 0 WHEN 'EXT_EU27_2020' THEN 1 END")
     """
-    column = _identifier(column, "column")
+    column = checked_identifier(column, "column")
     if not codes:
         raise ValueError("PARTNERS.TOTAL must list at least one aggregate code")
-    in_list = ", ".join(f"'{_literal(code)}'" for code in codes)
-    cases = " ".join(f"WHEN '{_literal(code)}' THEN {i}" for i, code in enumerate(codes))
+    in_list = ", ".join(f"'{escaped_literal(code)}'" for code in codes)
+    cases = " ".join(f"WHEN '{escaped_literal(code)}' THEN {i}" for i, code in enumerate(codes))
     return in_list, f"CASE {column} {cases} END"
 
 
-# Fonction de génération d'une table vide typée (source facultative absente)
-def empty_table_sql(columns: Mapping[str, str]) -> str:
-    """Generate an empty, typed subquery standing for a missing source table.
-
-    Args:
-        columns: Column name -> DuckDB type.
-
-    Returns:
-        ``(SELECT CAST(NULL AS <type>) AS "<column>", … WHERE false)``.
-
-    Examples:
-        >>> empty_table_sql({"code": "VARCHAR"})
-        '(SELECT CAST(NULL AS VARCHAR) AS "code" WHERE false)'
-    """
-    select = ", ".join(
-        f'CAST(NULL AS {kind}) AS "{name}"' for name, kind in columns.items()
-    )
-    return f"(SELECT {select} WHERE false)"
-
-
 # Fonction de construction du contexte de rendu des gabarits
-def build_context(
-    tables: Mapping[str, SourceTable],
-    existing: Set[str],
+def serving_context(
+    sources: Mapping[str, SourceTable],
+    *,
     params: Mapping[str, Any],
-) -> Tuple[Dict[str, str], List[str]]:
-    """Build the substitution context of the SQL templates.
+    runtime: Mapping[str, Any],
+) -> ServingContext:
+    """Build the rendering context of the dashboard templates.
 
     Args:
-        tables: Template variable -> source table (see :func:`source_tables`).
-        existing: Tables present in the session
-            (``ServingCatalog.existing_tables``).
-        params: ``serving`` parameters.
+        sources: Template variable -> source table (see :func:`source_tables`).
+        params: ``serving`` parameters (``OPTIONAL_SOURCES``, ``PARTNERS``,
+            ``CELL_FILTER``, ``COMEXT_FILTER``, ``METHODS``, ``LEVELS``,
+            ``PRIMARY_METHOD``, ``UNCERTAINTY_METHODS``, ``FLOW_LABELS``,
+            ``PRODUCT_LEVEL_LABELS``, ``NORM_METRICS``, ``NORM_PARTITION``,
+            ``TOP_PARTNERS``).
+        runtime: ``runtime`` parameters (``NOMENCLATURES.HS``, for the
+            nomenclature macros of the prelude).
 
     Returns:
-        Tuple ``(context, missing)``: variable -> SQL text, and the optional
-        sources replaced by an empty table.
+        The sources, the generated fragments, the columns of the stand-in
+        table of each optional source (``"reference"`` designates the columns
+        of the reference table of the variable) and the nomenclature macros.
+
+    Raises:
+        KeyError: If a parameter is missing.
+        ValueError: If a generated fragment would interpolate an unsafe
+            identifier.
     """
-    optional = params.get("OPTIONAL_SOURCES") or {}
-    context: Dict[str, str] = {}
-    missing: List[str] = []
-    for name, table in tables.items():
-        if table.key in existing or name not in optional:
-            # Source présente, ou obligatoire (son absence fera échouer la requête)
-            context[name] = table.qualified_name
-            continue
-        spec = optional[name]
-        stub_columns = REFERENCE_COLUMNS[_REFERENCE_OF[name]] if spec == "reference" else spec
-        context[name] = empty_table_sql(stub_columns)
-        missing.append(name)
+    # Sources facultatives : colonnes de la table vide de remplacement
+    optional = {
+        name: REFERENCE_COLUMNS[_REFERENCE_OF[name]] if spec == "reference" else spec
+        for name, spec in (params.get("OPTIONAL_SOURCES") or {}).items()
+    }
 
     partners = params.get("PARTNERS") or {}
     total_partners, total_priority = total_partner_sql(
         partners.get("TOTAL") or [partners.get("WORLD", "WORLD")]
     )
-    context.update(
-        {
-            "cell_filter": str(params["CELL_FILTER"]),
-            "comext_filter": str(params["COMEXT_FILTER"]),
-            "synthesis_pivot": synthesis_pivot_sql(
-                params["METHODS"], params["LEVELS"], params["PRIMARY_METHOD"]
-            ),
-            "rank_uncertainty": rank_uncertainty_sql(
-                params.get("UNCERTAINTY_METHODS"), params["LEVELS"]
-            ),
-            "flow_label": flow_label_sql(params.get("FLOW_LABELS") or {}),
-            "product_level_label": product_level_label_sql(
-                params.get("PRODUCT_LEVEL_LABELS") or {}
-            ),
-            "norm_columns": norm_columns_sql(
-                params["NORM_METRICS"], params["NORM_PARTITION"]
-            ),
-            "individual_partner": individual_partner_sql(partners),
-            "top_partners": str(int(params["TOP_PARTNERS"])),
-            "world_code": _literal(partners.get("WORLD", "WORLD")),
-            "extra_eu_code": _literal(partners.get("EXTRA_EU", "EXT_EU")),
-            "total_partners": total_partners,
-            "total_priority": total_priority,
-        }
+    fragments = {
+        "cell_filter": str(params["CELL_FILTER"]),
+        "comext_filter": str(params["COMEXT_FILTER"]),
+        "synthesis_pivot": synthesis_pivot_sql(
+            params["METHODS"], params["LEVELS"], params["PRIMARY_METHOD"]
+        ),
+        "rank_uncertainty": rank_uncertainty_sql(
+            params.get("UNCERTAINTY_METHODS"), params["LEVELS"]
+        ),
+        "flow_label": flow_label_sql(params.get("FLOW_LABELS") or {}),
+        "product_level_label": product_level_label_sql(
+            params.get("PRODUCT_LEVEL_LABELS") or {}
+        ),
+        "norm_columns": norm_columns_sql(
+            params["NORM_METRICS"], params["NORM_PARTITION"]
+        ),
+        "individual_partner": individual_partner_sql(partners),
+        "top_partners": str(int(params["TOP_PARTNERS"])),
+        "world_code": escaped_literal(partners.get("WORLD", "WORLD")),
+        "extra_eu_code": escaped_literal(partners.get("EXTRA_EU", "EXT_EU")),
+        "total_partners": total_partners,
+        "total_priority": total_priority,
+    }
+    return ServingContext(
+        sources=sources,
+        fragments=fragments,
+        optional_sources=optional,
+        prelude=tuple(nomenclature_macros_sql(runtime["NOMENCLATURES"]["HS"])),
     )
-    return context, missing
-
-
-# Fonction de rendu d'un gabarit SQL
-def render_sql(template: str, context: Mapping[str, str]) -> str:
-    """Render a SQL template (``string.Template`` syntax).
-
-    Args:
-        template: Query with ``$name`` / ``${name}`` variables.
-        context: Variable -> SQL text.
-
-    Returns:
-        The rendered query.
-
-    Raises:
-        KeyError: If the template uses an unknown variable.
-
-    Examples:
-        >>> render_sql("SELECT * FROM $t", {"t": "x.y"})
-        'SELECT * FROM x.y'
-    """
-    return Template(template).substitute(context)
-
-
-# Fonction de construction des tables à publier
-def build_table_specs(
-    params: Mapping[str, Any], context: Mapping[str, str]
-) -> List[ServingTableSpec]:
-    """Render every table of ``serving.TABLES`` into a :class:`ServingTableSpec`.
-
-    Args:
-        params: ``serving`` parameters.
-        context: Rendering context (see :func:`build_context`).
-
-    Returns:
-        Table specifications, in configuration order.
-
-    Raises:
-        KeyError: If a template uses an unknown variable.
-    """
-    specs = []
-    for name, table in params["TABLES"].items():
-        specs.append(
-            ServingTableSpec(
-                name=_identifier(name, "table name"),
-                sql=render_sql(table["SQL"], context),
-                partitioned=bool(table.get("PARTITIONED", False)),
-                sort_by=tuple(table.get("SORT_BY") or ()),
-            )
-        )
-    return specs
-
-
-# Fonction d'évaluation des métriques de qualité après publication
-def quality_metrics(
-    conn: Any, queries: Mapping[str, str], serving_schema: str
-) -> Dict[str, float]:
-    """Evaluate the scalar quality queries of ``serving.METRICS``.
-
-    Args:
-        conn: Open session on the published catalog.
-        queries: Metric name -> SQL template returning one value; ``$serving``
-            stands for the qualified serving schema.
-        serving_schema: Qualified serving schema (``ServingCatalog.schema``).
-
-    Returns:
-        ``serving/<name>`` -> value; a query returning no row or ``NULL``
-        (empty table) emits no metric.
-
-    Raises:
-        KeyError: If a query uses an unknown variable.
-
-    Examples:
-        >>> import duckdb
-        >>> quality_metrics(duckdb.connect(), {"t/one": "SELECT 1"}, "main")
-        {'serving/t/one': 1.0}
-    """
-    metrics: Dict[str, float] = {}
-    for name, template in queries.items():
-        rows = conn.execute(render_sql(template, {"serving": serving_schema})).fetchall()
-        if rows and rows[0][0] is not None:
-            metrics[f"serving/{name}"] = float(rows[0][0])
-    return metrics
 
 
 # Fonction de résolution du mode de publication
@@ -689,8 +548,8 @@ def resolve_mode(
     return "by_year", sorted({int(year) for year in years})
 
 
-# Fonction d'étape : publication de la couche de service (PS-29)
-def publish_serving(
+# Fonction d'étape : publication des tables du tableau de bord
+def publish_dashboard(
     sources: Mapping[str, SourceTable],
     serving: ServingCatalog,
     *,
@@ -698,7 +557,13 @@ def publish_serving(
     runtime: Mapping[str, Any],
     tracker: Any = None,
 ) -> StepResult:
-    """Publish the serving tables in one transaction and report the outcome.
+    """Publish the dashboard tables in one transaction and report the outcome.
+
+    Resolves the publication mode (:func:`resolve_mode`), then runs
+    :func:`armature.steps.serving.publish_serving` on the tables of
+    ``serving.TABLES`` with the context of :func:`serving_context`, built
+    inside the publication (a faulty parameter is reported as a failure of the
+    publication), and the quality queries of ``serving.METRICS``.
 
     Args:
         sources: Template variable -> source table (see
@@ -719,93 +584,18 @@ def publish_serving(
         non-zero exit code of the script).
 
     Examples:
-        >>> result = publish_serving(tables, catalog, params=params,
-        ...                          runtime=runtime)  # doctest: +SKIP
+        >>> result = publish_dashboard(tables, catalog, params=params,
+        ...                            runtime=runtime)  # doctest: +SKIP
         >>> result["rows"]["cell_scores"]  # doctest: +SKIP
         312480
     """
-    from kedro_pipeline.io.serving import ServingPublicationError
-
-    # Enregistrement de ce qui est journalisé (entrée du rapport de run)
-    tracker = capturing(tracker)
     mode, years = resolve_mode(params, runtime)
-    result: Dict[str, Any] = {
-        "step": "serving",
-        "mode": mode,
-        "tables": [],
-        "rows": {},
-        "missing_sources": [],
-        "failures": {},
-        "metrics": {},
-    }
-    quality: Dict[str, float] = {}
-
-    try:
-        with serving.connect() as conn:
-            existing = serving.existing_tables(conn)
-            context, missing = build_context(sources, existing, params)
-            for name in missing:
-                logger.warning(
-                    f"Source facultative absente '{name}' ({sources[name].key}) : "
-                    "remplacée par une table vide."
-                )
-            result["missing_sources"] = missing
-            specs = build_table_specs(params, context)
-            stats = serving.publish(
-                specs,
-                mode,
-                years=years,
-                prelude=nomenclature_macros_sql(runtime["NOMENCLATURES"]["HS"]),
-                conn=conn,
-            )
-            # Métriques de qualité, sur l'état validé (indicatives : un échec n'annule rien)
-            try:
-                quality = quality_metrics(conn, params.get("METRICS") or {}, serving.schema)
-            except Exception as exc:
-                logger.warning(f"Métriques de qualité non calculées : {exc}")
-    except ServingPublicationError as exc:
-        logger.error(f"Publication annulée : {exc}")
-        result["failures"][exc.table or "publication"] = str(exc)[:1000]
-        stats = {}
-    except Exception as exc:  # connexion, rendu : rien n'a été écrit
-        logger.error(f"Publication impossible : {exc}")
-        result["failures"]["publication"] = str(exc)[:1000]
-        stats = {}
-
-    # Rapport et métriques (y compris en échec : le run porte son rapport)
-    metrics: Dict[str, float] = {}
-    for name, table_stats in stats.items():
-        result["tables"].append(name)
-        result["rows"][name] = table_stats.rows
-        metrics.update(table_stats.to_metrics(name))
-    metrics.update(quality)
-    # 1 si toutes les tables ont été recréées (mode full demandé ou repli), 0 sinon
-    metrics["serving/mode_full"] = float(
-        all(table_stats.mode == "full" for table_stats in stats.values())
-    )
-    metrics["serving/missing_sources"] = float(len(result["missing_sources"]))
-    metrics["serving/n_failures"] = float(len(result["failures"]))
-    result["metrics"] = metrics
-    tracker.log_metrics(metrics)
-    planned = len(params["TABLES"])
-    failed = len(result["failures"])
-    return StepResult(
-        step="serving",
-        n_units_planned=planned,
-        # Publication atomique : une panne annule toutes les tables
-        n_units_succeeded=0 if failed else len(result["tables"]),
-        failures=result["failures"],
-        metrics=metrics,
-        artifacts=dict(tracker.tables),
-        tags={
-            "mode": mode,
-            "missing_sources": ",".join(result["missing_sources"]),
-        },
-        units_label=f"{planned} tables (mode {mode})",
-        outputs={
-            "mode": mode,
-            "tables": result["tables"],
-            "rows": result["rows"],
-            "missing_sources": result["missing_sources"],
-        },
+    return publish_serving(
+        params["TABLES"],
+        lambda: serving_context(sources, params=params, runtime=runtime),
+        serving,
+        mode=mode,
+        years=years,
+        quality_queries=params.get("METRICS") or {},
+        tracker=tracker,
     )

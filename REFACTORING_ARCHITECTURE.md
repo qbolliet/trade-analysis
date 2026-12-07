@@ -24,6 +24,12 @@
 | 2026-12-02 | Dépôt de méthodologie renommé `tradestat` ; le projet de production prend le nom `trade-analysis` (paquet `trade_analysis`) à la place de `trade-vulnerabilities` ; l'image GHCR et le chart du projet gardent leur nom `trade-analysis` | tout le document, RD-01, RD-08, RR-10, RQ-01, RQ-13, M-00, M-06 |
 | 2026-12-03 | Après M-00. `armature` ne gabarise plus que le **backend** (une seule bibliothèque `armature-pipeline`) ; le frontend (Superset) devient un chart applicatif autonome du projet, ou plus tard un frontend unifié de la plateforme. Nouveau dépôt **`platform`** : déploiement GitOps par **ArgoCD** des services partagés (PostgreSQL par l'opérateur CloudNativePG, MLflow, contrôleur Argo Workflows) et des projets. La bascule R-12 se fait **directement sous ArgoCD** : plus de release Helm. Les services avec état sont migrés après, en P-02. Perte des métadonnées Superset acceptée. Deux sites de documentation : celui du socle et le squelette de site des projets | RC-02, RC-09, §2, RD-08, RD-09, RD-12, RD-13, RD-15 à RD-21, RS-01, RS-03, RS-05 à RS-08, RS-10, RS-11, RS-13 à RS-15, RR-13 à RR-19, RQ-06, RQ-13, RQ-15 à RQ-21, §7 |
 | 2026-12-03 | Après M-00b. **ArgoCD** : CRD `applications` / `appprojects` présentes, droit de créer des `Application` dans le namespace, service ArgoCD au catalogue Onyxia : le repli sans ArgoCD est écarté. **CloudNativePG** : CRD `clusters`, `backups`, `scheduledbackups` et `databases` présentes, droit de créer un `Cluster` ; version de l'opérateur non relevée, à lire sur le cluster par le premier prompt qui s'en sert. **Secrets** : External Secrets Operator présent et Vault accessible depuis le namespace. **Argo Workflows** : CRD présentes, contrôleur namespacé installable | RD-17, RD-18, RD-19, RD-20, RS-13, RR-13, RQ-15, RQ-18, RQ-21, §7 |
+| 2026-12-03 | Après R-01. Manifeste exhaustif `refactoring/split-manifest.yml` (fait foi) et rapport de couplage. RS-01 corrigé : documents retirés du suivi par `f5f06ec` hors manifeste ; `CLAUDE.md` suivi (tradestat) ; cinq noms conservés par `tradestat/tracking.py` ; `ConcordanceCache` au projet ; `tests/sqlite_catalog.py` au projet ; `tests/baci_synthetic.py` copié (tradestat, projet) ; `tests/conftest.py` réparti fixture par fixture ; tests mixtes scindés test par test ; tests ne portant que sur `statflows` ; `test_write_compaction.py` copié ; `values.schema.json` du chart backend dans la bibliothèque ; rendu SQL de service par `string.Template` et non Jinja ; fichiers non suivis relevés dans `refactoring/untracked.md` | RS-01, RD-13 |
+| 2026-12-03 | Après R-02. Septième changement admis : injection des déclarations du projet (registre des sections du rapport, sources et chemin du verrou passés en arguments, signatures internes modifiées en conséquence, valeurs inchangées). RD-05 corrigé : le libellé de chaque source entre dans `code_hash`, qui change donc avec la résolution par module (arbres syntaxiques identiques, `revision` inchangées, `--accept` seul). `kedro_pipeline/methodology.py` reste au projet comme liaison au verrou et porte la commande `python -m kedro_pipeline.methodology lock` jusqu'à R-04. `armature.tracking.run_params` reçoit le nom du paquet versionné (plus de défaut `tradestat`). Le nœud de maintenance importe le registre des sections du projet jusqu'à R-04 | §2.3, RD-04, RD-05, RS-01, RS-02 |
+| 2026-12-04 | Après R-03. Le septième changement admis couvre aussi les filtres de périmètre du forçage (`ScopeFilter` déclarés par le projet dans `kedro_pipeline/freshness_scope.py`, passés à `ForceSpec`) et le pas MLflow d'une unité (`node_unit_runs(…, unit_step=…)`, `vintage_step` fourni par le projet) : mêmes clés `FORCE_SCOPE.*`, variables `FORCE_*`, tag `forced` et pas. RS-02 corrigé : `summarize_upstream` n'existe pas (noms réels : `UpstreamMark`, `upstream_mark_is_newer`, `mark_pending`, `plan_metrics`…). RS-01 corrigé : la façade `kedro_pipeline/io/__init__.py` reste au projet sans réexport ; `test_serving_catalog` va dans armature (entrepôt fictif neutre) ; règle de placement des tests du code déplacé (`tests/armature/`, conftest autonome, `from tests.conftest import …` côté projet) | §2.3, RS-01, RS-02, RS-03 |
+| 2026-12-04 | Après R-04. Intégration Kedro, MLflow et Argo déplacée dans `armature/kedro/` et `armature/deploy/`, paramétrée par l'identité du projet ; `kedro_pipeline` ne garde que la configuration du commerce. Huitième changement admis : commandes `invalidate-freshness` et `methodology` ajoutées au groupe `kedro <ns>`. **Aucune notion de fréquence dans `armature`** (décision du 2026-12-04) : points d'entrée `{tag, schedule}` à tag et cron libres, cadences du commerce déclarées par le projet ; le cron hebdomadaire est écrit dans `argo.yml` et `kedro trade config-check` refuse tout écart à `runtime.WEEKLY_DAY`. RS-03 et RS-04 corrigés : `project_settings` ne porte ni `label_prefix` (le label `trade-analysis/kedro-env` n'existe que dans les gabarits Helm et arrive avec la bibliothèque en R-06 ; les tags MLflow n'ont aucun préfixe), ni `report_sections` (registre passé à la fabrique du pipeline de maintenance, seul lecteur générique) ; il reçoit `scope_filters` et `conf_source`. `experiment_name`, `active_targets` et `read_config_file` restent au projet (section `experiments`, cibles BACI, scripts transitoires). `ExpectedRegistry` / `ExpectedServing` vont à `armature`, et les datasets du projet exposent `designation()`. Pas MLflow d'une unité déclaré dans le catalogue (`unit_step:`). RQ-22 ouverte (logique hebdomadaire de la maintenance DuckLake). ARCH n'est pas rétabli : les modifications à y reporter sont listées en RS-04 | §2.3, RC-04, RD-04, RD-05, RS-01, RS-03, RS-04, RS-12, RQ-22 |
+| 2026-12-05 | Après R-05. Étapes génériques de téléchargement (`QueryPlanner`, `run_download`) et de publication de service (`ServingContext`, `publish_serving`) dans `armature/steps/`, sans exception `import-linter`. RS-03 corrigé : le rendu reste `string.Template` (comme déjà relevé après R-01), pas Jinja ; fragments passés comme variables, macros de nomenclature comme prélude. Le septième changement admis couvre le planificateur et ses rappels, les fragments, les tables de remplacement et le prélude ; le projet renomme ses fonctions d'assemblage (`download_source`, `publish_dashboard`). Écarts au manifeste de R-01 : `cap_queries` et `T` vont à `armature` (utilisés par `plan_download`) ; `resolve_mode` reste au projet (repli sur le filtre `PERIODS` déclaré par le projet) ; `_identifier` / `_literal` deviennent `checked_identifier` / `escaped_literal` d'`armature` ; `test_download_helpers` déplacé dans `tests/armature/` ; entrées manquantes de R-04 ajoutées (`tests/armature/test_project_settings.py`, `test_toy_project.py`). Restent 3 couplages hors socle (`test_kedro_parameters` → R-07, `test_partner_vintages` → R-10). RQ-08 : candidats relevés dans les étapes du projet, aucun déplacé. ARCH (PD-06/07, PS-12/13/28/29) absent du dépôt : comportement pris du code, des tests et des références | §2.3, RS-01, RS-02, RS-03, RQ-08 |
+| 2026-12-05 | Après R-06. Bibliothèque `helm/armature-pipeline`, charts `helm/trade-analysis-pipeline` et `helm/trade-analysis-dashboard`, parapluie supprimé (dépendances amont Argo Workflows et MLflow abandonnées au profit de `platform`). Rendu backend identique aux références aux changements admis près (label `helm.sh/chart` ; annotations ArgoCD du pré-vol, dont `sync-wave: "-1"` sur le ConfigMap) ; frontend identique sur le contenu. RS-05 corrigé : le schéma de valeurs n'est pas à la racine de la bibliothèque (Helm valide le schéma d'une dépendance contre ses propres valeurs, vides) mais dans `schema/`, et à la racine du chart du projet par `armature chart sync` ; dépendance `file://../armature-pipeline` jusqu'à l'extraction ; le DAG est passé en texte et lu par la bibliothèque ; `argo.version` requis sans découverte ; `labelPrefix` (préfixe des labels du projet) et `nameOverride: pipeline` ; `credentials.create` supprimé (secret existant). RS-06 : entrées effectives. RS-15 : le plugin injecte la page de référence des paramètres et kedro-viz ; le marqueur `armature:` de `nav` et les autres pages générées sont reportés à R-08. Écart au manifeste de R-01 : `tests/deploy/test_manifest_schema.py` reste au projet (DAG et valeurs du commerce) ; la bibliothèque est testée sur un chart jouet (`tests/armature/test_library_chart.py`). ARCH (PD-28, PS-21, PS-22, PS-23) absent du dépôt : modifications à reporter listées en RS-05 | §2.3, RS-05, RS-06, RS-15 |
 
 ## Sommaire
 
@@ -93,10 +99,13 @@ par étape du pipeline commerce).
 4. **Noms « trade » dans du code générique** : résolveurs `trade.env` / `trade.test_root`
    (`TRADE_TEST_ROOT`), groupe CLI `kedro trade`, `HOOKS = (TradeRunHooks(), …)`, sortie par
    défaut `helm/trade-pipeline/files`, label `trade-analysis/kedro-env`, exemples de docstrings
-   (`comtrade`, `trade/datasets/...`).
+   (`comtrade`, `trade/datasets/...`). *Levé en R-04* : résolveurs, groupe CLI, hooks et sortie
+   par défaut (`workflow.chart`) paramétrés, exemples neutralisés ; le label reste dans les
+   gabarits Helm jusqu'à la bibliothèque (R-06).
 5. **Deux cadences câblées en dur** : constantes `CADENCE_DAILY` / `CADENCE_WEEKLY`,
    `weekly: true` + `runtime.WEEKLY_DAY` dans `argo.yml`. Un projet de prévision aura des
-   cadences mensuelles ou trimestrielles.
+   cadences mensuelles ou trimestrielles. *Levé en R-04* : `armature` ne connaît plus aucune
+   fréquence ; chaque point d'entrée associe un tag libre à un cron libre (RS-03).
 6. **Empaquetage commun** : la roue construit `tradestat`, `kedro_pipeline` et `scripts`
    ensemble. Les dépendances de `tradestat` incluent Kedro, kedro-mlflow et argo-kedro.
 
@@ -280,7 +289,7 @@ contrôlé par les références de R-01 (RS-08) :
 | Kubernetes | noms des secrets `trade-*` et clés d'environnement lues, compte de service, **noms et spécifications des ressources du backend** (le `releaseName` de l'Application backend reprend le nom de l'actuelle release Helm, donc `app.kubernetes.io/instance` est inchangé) |
 | Superset | **données** du tableau de bord : connexion DuckDB au catalogue `serving`, schémas `dashboard` / `demo_dashboard`, datasets, identifiant (UUID) du tableau de bord, nom d'hôte public si la plateforme le permet. L'**instance** Superset est recréée (RD-20) |
 | Services | PostgreSQL, MLflow et Argo Workflows **jusqu'à P-02** : mêmes services Onyxia, mêmes bases, mêmes secrets. P-02 les migre sous `platform` en préservant le contenu des bases (catalogues, MLflow) |
-| Commandes | `kedro trade …` (config-check, render-argo, docs-config, invalidate-freshness) |
+| Commandes | `kedro trade …` (config-check, render-argo, docs-config, invalidate-freshness, methodology) |
 
 **Changements admis** (listés dans `tests/golden/split/allowed_changes.yml`, chacun
 justifié) :
@@ -288,7 +297,23 @@ justifié) :
 - chemins d'import Python ;
 - chaînes `type:` des datasets du catalogue Kedro ;
 - label `helm.sh/chart` (nom et version du chart ; le nom de l'image ne change pas) ;
-- `code_hash` du verrou s'il dépend de chemins (jamais `revision`).
+- `code_hash` du verrou s'il dépend de chemins (jamais `revision`) ;
+- injection des déclarations du projet (décision du 2026-12-03, R-02) : une fonction interne
+  reçoit en argument ce qu'elle lisait elle-même dans le code du commerce (registre des
+  sections du rapport de run, sources du verrou déclarées par nom de module, chemin du
+  verrou ; depuis R-03, filtres de périmètre du forçage ponctuel et pas MLflow d'une unité
+  suivie ; depuis R-05, planificateur des requêtes d'un téléchargement avec ses rappels de
+  publication des référentiels et d'audit, fragments SQL, tables de remplacement des sources
+  facultatives et prélude de macros de la publication de service). Sa signature change en
+  conséquence, et une fonction peut être remplacée par la déclaration qu'elle encapsulait
+  (`report_layout` → `SECTIONS`, `_PLANNERS[source]` → argument `planner`) ; le projet garde
+  alors sous un autre nom la fonction qui assemble ses déclarations (`run_download` →
+  `download_source`, `publish_serving` → `publish_dashboard`). Le projet passe les mêmes
+  déclarations : aucune valeur calculée, aucun rapport, aucune empreinte ne change ;
+- commandes d'administration ajoutées au groupe `kedro <ns>` (décision du 2026-12-04, R-04) :
+  `invalidate-freshness` (auparavant le script `scripts/invalidate_freshness.py`, conservé comme
+  simple appel de la commande) et `methodology` (auparavant `python -m
+  kedro_pipeline.methodology`). Les commandes existantes et leurs options ne changent pas.
 
 S'y ajoutent les changements de **déploiement** (décision du 2026-12-03) :
 - la release Helm est remplacée par deux Applications ArgoCD ;
@@ -371,6 +396,15 @@ Les **figures par étape** (`figures.py`) vont au projet. Le moteur de rapport l
 par un **registre de sections** (`armature.tracking.sections`) que le projet renseigne dans
 ses settings.
 
+*Réalisé en R-02.* Le registre (`SectionsRegistry`) n'est jamais global : il est passé en
+argument à `build_step_report` / `build_node_report` et à `node_reporting`. Les nœuds du
+projet et les scripts passent `kedro_pipeline.reporting.figures.SECTIONS`. Depuis R-04, le
+nœud de maintenance (générique) le reçoit de la fabrique de son pipeline
+(`armature.kedro.pipelines.maintenance.create_pipeline(sections=…)`), que le projet appelle
+avec `SECTIONS` ; `project_settings` ne le porte pas. Le `run_params`
+d'`armature` exige le nom du paquet dont il journalise la version (clé
+`<paquet>_version`), et celui de `tradestat` garde `tradestat_version`.
+
 **Justification.** La méthodologie journalise des métriques sans connaître MLflow : c'est
 du typage structurel, sans dépendance. Dupliquer une centaine de lignes de protocole coûte
 moins qu'une dépendance de `tradestat` vers le socle. Un test de conformité dans le projet
@@ -392,9 +426,23 @@ quand le projet **adopte** une nouvelle version de `tradestat`. La montée de ve
 automatiquement »), et `tradestat` ne dépend pas du socle. Pour un projet de prévision, les
 déclarations viseraient les modules de `tsforecast` et du projet.
 
-**Conséquence.** Si l'empreinte d'AST change avec la résolution par module (elle ne
-devrait pas : même source, même arbre), le changement se règle par `--accept` sans
-`--bump`. Les `revision` sont inchangées, donc les empreintes de fraîcheur aussi.
+**Conséquence.** L'empreinte d'AST de chaque source est inchangée par la résolution par
+module (même source, même arbre : vérifié en R-02 sur les 59 sources). En revanche,
+`code_hash` condense les couples `source=empreinte`, et le libellé des sources passe de
+`tradestat/…/x.py` à `tradestat.….x`. Tous les `code_hash` changent donc, une fois. Le
+changement s'est réglé par `--accept` sans `--bump`. Les `revision` sont inchangées, donc
+les empreintes de fraîcheur aussi.
+
+*Réalisé en R-02.* `kedro_pipeline/methodology.py` reste au projet jusqu'à R-04. Il lie le
+mécanisme au projet (`LOCK`, `load_lock`, `revised`) et garde la commande
+`python -m kedro_pipeline.methodology lock`, que R-04 remplace par `kedro <ns> methodology
+lock`.
+
+*Réalisé en R-04.* La commande `kedro trade methodology {check, lock} [--bump|--accept]`
+transmet ses arguments à `armature.methodology.main` avec le verrou du projet ;
+`kedro_pipeline/methodology.py` ne garde que la liaison (`LOCK`, `load_lock`, `revised`). Seul
+l'en-tête de `methodology.lock` (la commande qu'il cite) a changé : aucune `revision`, aucun
+`code_hash`.
 
 ### RD-06 — Points d'extension limités à ce que deux projets justifient
 
@@ -507,6 +555,13 @@ et la bibliographie restent dans `tradestat`. `REFACTORING_*.md` sont archivés 
 `trade-analysis/docs/history/` par K-18. Les deux sites statiques (socle, projets) sont
 décrits en RD-21 et RS-15. Les runbooks de la plateforme (amorçage, ajout d'un projet,
 sauvegarde) vivent dans `platform`, et ceux du projet dans son site.
+
+**Constat de R-01.** `PIPELINE_ARCHITECTURE.md`, `PIPELINE_PROMPTS.md`, `AGREGATION_*.md`,
+`AUDIT_WATERMARKS_AVAL.md`, `EXTENSION_PARCIMONIE_AVAL.md`, les `.tex` et `bibliography.bib`
+ont été retirés du suivi par le commit `f5f06ec`, avant le découpage. Ils ne figurent donc
+pas au manifeste et ne sont copiés nulle part : ils restent consultables par
+`git show f5f06ec^:<fichier>`, et l'historique conservé de chaque dépôt (RD-07) les porte.
+Les répartitions ci-dessus valent pour le cas où l'utilisateur les rétablirait.
 
 ### RD-14 — Gel fonctionnel et correctifs pendant le découpage
 
@@ -706,34 +761,35 @@ en est le pré-remplissage, que R-01 corrige et complète.
 | Source (`tradestat@pre-split`) | Destination | Remarque |
 |---|---|---|
 | `tradestat/trade/**`, `tradestat/storage/**`, `tradestat/__init__.py` | **tradestat** (reste) | |
-| `tradestat/tracking/base.py` (4 noms) | **tradestat** `tracking.py` | RD-04 |
+| `tradestat/tracking/base.py` (5 noms : `RunTracker`, `NullTracker`, `NULL_TRACKER`, `flatten_metrics`, `run_params`, et leurs dépendances privées `MetricSeries`, `flatten_params`, `_walk`, `_clean_key`) | **tradestat** `tracking.py` | RD-04 |
 | `tradestat/tracking/{base (reste), mlflow, report}.py` | **armature** `tracking/` | RD-04 |
-| `tradestat/tracking/figures.py` | **projet** `reporting/figures.py` | registre de sections |
-| `kedro_pipeline/io/{ducklake, cursors, maintenance}.py` | **armature** `ducklake/` | exemples de docstrings neutralisés |
-| `kedro_pipeline/io/freshness.py` | **armature** `freshness/` | |
-| `kedro_pipeline/io/{serving, datasets, mlflow_datasets, download_report}.py` | **armature** `serving/`, `kedro/`, `steps/downloads.py` | |
-| `kedro_pipeline/io/tracking.py` | **armature** `tracking/publish.py` ; `vintage_step`, `flow_run_metrics` → **projet** | à scinder |
+| `tradestat/tracking/figures.py` | **projet** `reporting/figures.py` | registre de sections ; fait en R-02 (`kedro_pipeline/reporting/figures.py`, registre `SECTIONS`) |
+| `kedro_pipeline/io/{ducklake, cursors, maintenance}.py` | **armature** `ducklake/` | exemples de docstrings neutralisés ; fait en R-03 : `ducklake.py` réparti entre `location.py`, `connector.py` et `table.py` |
+| `kedro_pipeline/io/freshness.py` | **armature** `freshness/` | fait en R-03 : réparti entre `fingerprint.py`, `registry.py`, `force.py` et `decision.py` ; filtres de périmètre du forçage déclarés par le projet (`kedro_pipeline/freshness_scope.py`) |
+| `kedro_pipeline/io/{serving, datasets, mlflow_datasets, download_report}.py` | **armature** `serving/`, `kedro/`, `steps/downloads.py` ; `ConcordanceCache` et `ConcordanceCacheDataset` (cache des tables UNSD) → **projet** | `serving.py` et `download_report.py` faits en R-03 (`serving/catalog.py`, `steps/downloads.py`) ; `datasets.py` scindé et `mlflow_datasets.py` déplacé en R-04 (`kedro/datasets.py`, `kedro/mlflow_datasets.py` ; cache UNSD dans `kedro_pipeline/io/datasets.py`) |
+| `kedro_pipeline/io/__init__.py` | **projet** | docstring du paquet des datasets et vues de registres restants : depuis R-03, plus aucun réexport, chaque nom s'importe depuis son module |
+| `kedro_pipeline/io/tracking.py` | **armature** `tracking/publish.py` ; `vintage_step`, `flow_run_metrics` → **projet** | fait en R-03 : `kedro_pipeline/reporting/metrics.py` ; `node_unit_runs` reçoit le pas d'une unité (`unit_step`) |
 | `kedro_pipeline/io/registry_views.py` | **projet** | unités reporter × produit (RQ-08) |
-| `kedro_pipeline/steps/{result, maintenance}.py`, `parallel.py` | **armature** | |
-| `kedro_pipeline/steps/downloads.py` | **armature** `steps/downloads.py` (exécution `statflows`, politique d'échec, métriques) ; planificateurs Comtrade / Comext → **projet** | RS-03 |
-| `kedro_pipeline/steps/serving.py` | **armature** `steps/serving.py` (rendu Jinja, publication) ; fragments (pivot de synthèse, incertitude, prédicat partenaires) → **projet** | RS-03 |
+| `kedro_pipeline/steps/{result, maintenance}.py`, `parallel.py` | **armature** | fait en R-03 (`armature/steps/`, `armature/parallel.py`) |
+| `kedro_pipeline/steps/downloads.py` | **armature** `steps/downloads.py` (exécution `statflows`, politique d'échec, métriques) ; planificateurs Comtrade / Comext → **projet** | RS-03 ; fait en R-05 : protocole `QueryPlanner`, `PlannedQueries`, `DownloadPlan`, `plan_download(planner, …)`, `download_planned`, `download_result`, `run_download(planner, …, publish_codelists=, audit=)`, `cap_queries`, `max_runtime`, `query_metrics` dans armature ; `plan_comtrade`, `plan_eurostat`, `PLANNERS`, référentiels, audit de couverture et `download_source` au projet |
+| `kedro_pipeline/steps/serving.py` | **armature** `steps/serving.py` (rendu des gabarits SQL par `string.Template`, publication) ; fragments (pivot de synthèse, incertitude, prédicat partenaires) → **projet** | RS-03 ; fait en R-05 : `SourceTable`, `ServingContext`, `render_context`, `render_sql`, `build_table_specs`, `quality_metrics`, `publish_serving(tables, context, catalog, …)` dans armature ; `source_tables`, fragments, `serving_context`, `resolve_mode` et `publish_dashboard` au projet |
 | `kedro_pipeline/steps/{baci, partners, network, synthesis, coherence, coverage, reference, _config}.py` | **projet** | |
-| `kedro_pipeline/{mlflow_hook, docs_config}.py` | **armature** `kedro/` | |
-| `kedro_pipeline/hooks.py` | **armature** `kedro/hooks.py` (`RunHooks` paramétrable) | `TradeRunHooks` disparaît |
-| `kedro_pipeline/cli.py` | **armature** `kedro/cli.py` (`make_cli`) ; groupe `trade` → **projet** | |
-| `kedro_pipeline/config.py` | `load_parameters`, résolveurs → **armature** `kedro/config.py` ; millésimes, macros SQL → **projet** | à scinder |
-| `kedro_pipeline/config_check.py` | mécanisme → **armature** ; `expected_datasets` → **projet** | à scinder |
-| `kedro_pipeline/methodology.py` | mécanisme → **armature** ; `METHODOLOGY_SOURCES` → **projet** | RD-05 |
+| `kedro_pipeline/{mlflow_hook, docs_config}.py` | **armature** `kedro/` | fait en R-04 |
+| `kedro_pipeline/hooks.py` | **armature** `kedro/hooks.py` (`RunHooks` paramétrable) | fait en R-04 : `TradeRunHooks` disparaît, filtres de périmètre passés par `project_settings` |
+| `kedro_pipeline/cli.py` | **armature** `kedro/cli.py` (`make_cli`) ; groupe `trade` → **projet** | fait en R-04 : `kedro_pipeline/cli.py` appelle `make_cli("trade", …)` et importe la commande `run` cherchée par `python -m` |
+| `kedro_pipeline/config.py` | `load_parameters`, résolveurs → **armature** `kedro/config.py` ; millésimes, macros SQL → **projet** | fait en R-04 ; `experiment_name`, `active_targets`, `read_config_file` restent au projet (section `experiments`, cibles BACI, scripts) |
+| `kedro_pipeline/config_check.py` | mécanisme → **armature** ; `expected_datasets` → **projet** | fait en R-04 : `catalog_mismatches`, `ExpectedRegistry`, `ExpectedServing`, `designated` → **armature** ; `expected_datasets` et contrôle du cron hebdomadaire → **projet** |
+| `kedro_pipeline/methodology.py` | mécanisme → **armature** ; `METHODOLOGY_SOURCES` → **projet** | RD-05 ; fait en R-02 : `armature/methodology.py`, `kedro_pipeline/methodology_sources.py` ; le reste (liaison au verrou) → **projet** ; commande `kedro trade methodology` depuis R-04 |
 | `kedro_pipeline/methodology.lock` | **projet** | |
-| `kedro_pipeline/{settings, pipeline_registry, __init__, __main__}.py` | **projet** | settings via `armature.kedro.project_settings` |
-| `kedro_pipeline/pipelines/_common.py` | **armature** `kedro/nodes.py` | cadences paramétrées |
-| `kedro_pipeline/pipelines/maintenance/` | **armature** `kedro/pipelines/maintenance.py` (fabrique) | |
+| `kedro_pipeline/{settings, pipeline_registry, __init__, __main__}.py` | **projet** | fait en R-04 : settings via `armature.kedro.settings.project_settings` |
+| `kedro_pipeline/pipelines/_common.py` | **armature** `kedro/nodes.py` | fait en R-04 : aucune cadence dans `armature` ; tags du commerce dans `kedro_pipeline/pipelines/tags.py` |
+| `kedro_pipeline/pipelines/maintenance/` | **armature** `kedro/pipelines/maintenance.py` (fabrique) | fait en R-04 : sections, tags et type de machine passés par le projet |
 | `kedro_pipeline/pipelines/{downloads, baci, vulnerabilities, synthesis, serving}/` | **projet** | |
-| `kedro_pipeline/deploy/` | **armature** `deploy/` | sortie et labels paramétrés |
-| `kedro_pipeline/synthetic/`, `scripts/**`, `config/profiles/`, `kubernetes/**`, `config/*/experiments.yml` | **non migrés** (tag `pre-split`) | RC-05 ; `scripts/invalidate_freshness.py` devient une commande de `armature` (R-04) |
+| `kedro_pipeline/deploy/` | **armature** `deploy/` | fait en R-04 : chart (`workflow.chart`), espace de noms et paquet paramétrés ; labels dans les gabarits Helm (R-06) |
+| `kedro_pipeline/synthetic/`, `scripts/**`, `config/profiles/`, `kubernetes/**`, `config/*/experiments.yml` | **non migrés** (tag `pre-split`) | RC-05 ; `scripts/invalidate_freshness.py` devient une commande de `armature` : depuis R-04, simple appel de `kedro trade invalidate-freshness` |
 | `config/{base, cloud, local, test, demo}/` | **projet** | `demo` retiré en K-18 |
-| `helm/trade-pipeline/templates/**`, `files/preflight.py` | **armature** `charts/armature-pipeline` | bibliothèque |
-| `helm/trade-pipeline/files/dag-*.yaml`, `helm/trade-pipeline/values*` | **projet** `helm/trade-analysis-pipeline/` | chart backend mince |
+| `helm/trade-pipeline/templates/**`, `files/preflight.py`, `values.schema.json` | **armature** `charts/armature-pipeline` | bibliothèque |
+| `helm/trade-pipeline/files/dag-*.yaml`, `helm/trade-pipeline/{Chart.yaml, values.yaml, .helmignore}` | **projet** `helm/trade-analysis-pipeline/` | chart backend mince |
 | `helm/trade-dashboard/**` (templates, `files/**`, `Chart.lock`) | **projet** `helm/trade-analysis-dashboard/` | chart frontend autonome (RD-15) |
 | `helm/trade-analysis/**` (parapluie) | **non migré** | remplacé par les Applications de `platform` ; préréglages `values-{onyxia,generic,demo}.yaml` répartis entre les deux charts du projet |
 | `superset/**` | **projet** | |
@@ -743,50 +799,82 @@ en est le pré-remplissage, que R-01 corrige et complète.
 | `docker/Dockerfile`, `.dockerignore` | **projet** (et modèle dans `template/`) | |
 | `.github/workflows/*` | **armature** (versions réutilisables) + appelants dans chaque dépôt | RD-12 |
 | `docs/**`, `mkdocs.yml` | **projet** ; pages concepts → **armature** | RD-13 |
-| `PIPELINE_ARCHITECTURE.md`, `PIPELINE_PROMPTS.md` | **projet** | RD-13 |
-| `AGREGATION_*.md`, `*.tex`, `bibliography.bib`, `notebooks/**` | **tradestat** (reste) | |
+| `PIPELINE_ARCHITECTURE.md`, `PIPELINE_PROMPTS.md` | hors manifeste (retirés du suivi par `f5f06ec`) ; **projet** s'ils sont rétablis | RD-13 |
+| `REFACTORING_*.md` | **projet** `docs/history/` (K-18) ; `refactoring/**` → **projet** | outillage et rapports du découpage |
+| `notebooks/**`, `CLAUDE.md` | **tradestat** (reste) | `CLAUDE.md` désormais suivi, réécrit en R-09 |
+| `AGREGATION_*.md`, `*.tex`, `bibliography.bib` | hors manifeste (retirés du suivi par `f5f06ec`) ; **tradestat** s'ils sont rétablis | RD-13 |
 | `tests/vulnerabilities/`, `tests/aggregation/`, tests de méthodologie pure | **tradestat** | |
-| `tests/deploy/{toy.py, test_render_toy.py, golden/toy/}`, tests de fraîcheur, curseurs, DuckLake, maintenance, parallélisme, suivi, datasets, résultat d'étape | **armature** | fixtures génériques (`tests/sqlite_catalog.py`) dupliquées si nécessaire |
-| `tests/pipeline/**`, `tests/deploy/test_render_real.py`, tests d'étapes, de service, de configuration, du tableau de bord, du verrou | **projet** | |
+| `tests/deploy/{toy.py, test_render_toy.py, golden/toy/}` (dans `tests/armature/deploy/` depuis R-04, `toy.py` renommé `toy_dag.py`), tests de fraîcheur, curseurs, DuckLake, maintenance, parallélisme, suivi, datasets, résultat d'étape, catalogue de service | **armature** | tests ne portant que sur `statflows` tel qu'armature le consomme (`test_storage_loader_saver`, `test_storage2_tables`, `test_download_helpers`) : **armature** ; `test_optional_ducklake` : **tradestat** ; ceux du code déplacé en R-03 sont déjà dans `tests/armature/` (voir ci-dessous) |
+| `tests/pipeline/**`, `tests/deploy/test_render_real.py`, tests d'étapes, de service (requêtes du commerce), de configuration, du tableau de bord, du verrou | **projet** | `test_serving_catalog` porte sur le mécanisme générique de publication : **armature**, réécrit en R-03 sur un entrepôt fictif neutre |
 | `tests/test_scripts_*.py` | **projet**, réécrits sur les fonctions d'étape (mêmes assertions) | ex-K-18 étape 1 |
 | `tests/test_synthetic_*.py`, section « Monde fictif » de `tests/conftest.py` | **non migrés** | |
+| `tests/conftest.py` | réparti fixture par fixture : S3 simulé (`BUCKET`, `aws_env`, `s3_bucket`, `s3_client`) copié dans les trois dépôts ; `sample_*` → **tradestat** ; `ducklake_conn`, `file_connector_factory` → **armature** et **projet** ; sources factices de la synthèse et couche de service → **projet** ; monde fictif → **non migré** | les sources factices de la synthèse sont des données de test des étapes, pas le monde fictif ; la copie armature des fixtures génériques existe depuis R-03 (`tests/armature/conftest.py`), celle de `tests/conftest.py` sert les tests destinés à armature qui n'ont pas encore été déplacés |
+| `tests/sqlite_catalog.py` | **projet** | ses quatre utilisateurs sont des tests du projet |
+| `tests/baci_synthetic.py` | copié dans **tradestat** (`test_baci_passes`) et le **projet** (`test_baci_steps`) | données de test de BACI, pas le monde fictif |
+| `tests/pipeline/fakes.py`, `tests/tracking/test_checks_target_emitted_metrics.py` | **projet** | importent le monde fictif (non migré) : à réécrire en R-10 |
+| `tests/test_write_compaction.py` | copié dans **armature** et le **projet**, chacun sur ses sources | |
+| tests mixtes (`test_cursors`, `test_methodology_lock`, `test_kedro_parameters`, `test_statflows_options`, `tracking/test_base_tracking`, …) | scindés test par test selon le code testé | liste et symboles dans le manifeste ; `test_cursors`, `test_statflows_options`, `tracking/test_publish_run_report`, `tracking/test_active_run_tracking` et `pipeline/test_node_reporting` scindés en R-03 |
 
-Les fichiers **non suivis** par git (`CLAUDE.md`, `AUDIT_WATERMARKS_AVAL.md`,
-`EXTENSION_PARCIMONIE_AVAL.md`, `Trade deployment.md`, `TODO`, certains `.tex`,
-`sspcloud_access_script.txt`…) ne sont pas dans le manifeste. R-01 les liste et
-l'utilisateur décide de leur sort. **Aucun** n'est copié vers un nouveau dépôt sans
-relecture, car certains peuvent contenir des informations d'accès.
+**Placement des tests à partir de R-03.** Un test dont le sujet est du code déplacé dans
+`armature`, et qui ne requiert aucun code encore à déplacer (R-04, R-05) ni aucun code du
+projet, part dans `tests/armature/` dès le prompt qui déplace ce code. Ses données sont
+réécrites sans vocabulaire du commerce (régions, items, éditions, entrepôt fictif), sans
+affaiblir aucune assertion. Les parties propres au commerce d'un tel fichier restent au
+projet, dans un fichier à part (par exemple `tests/test_freshness_scope.py` pour les
+filtres de périmètre du forçage). R-07 renomme `tests/armature/` en `tests/` du dépôt
+`armature`. Trois contraintes de pytest (mode d'import `prepend`) en découlent :
+- `tests/armature/` n'a pas d'`__init__.py`, qui masquerait le paquet `armature` ;
+- son `conftest.py`, autonome, devient le module `conftest` à la place de celui de
+  `tests/`. Les tests du projet importent donc les aides de leur conftest par
+  `from tests.conftest import …` ;
+- les noms de fichiers de test sont uniques entre `tests/`, `tests/pipeline/` et
+  `tests/armature/`.
+
+Les entrées **non suivies** par git ne sont pas dans le manifeste. R-01 les a relevées dans
+`refactoring/untracked.md`, à partir des seules métadonnées du système de fichiers et sans
+en ouvrir le contenu : à la racine, il ne reste que des dossiers ignorés (caches,
+environnement virtuel, `build/`, `site/`, `logs/`, ancien `macroforecast/`). Les fichiers
+non suivis cités auparavant (`AUDIT_WATERMARKS_AVAL.md`, `EXTENSION_PARCIMONIE_AVAL.md`,
+`Trade deployment.md`, `TODO`, des `.tex`, `sspcloud_access_script.txt`) n'existent plus, et
+`CLAUDE.md` est désormais suivi. L'utilisateur décide du sort des entrées restantes ;
+**aucune** n'est copiée vers un nouveau dépôt sans relecture, car certaines peuvent contenir
+des informations d'accès.
 
 ### RS-02 — API publique de `armature` (principaux symboles)
 
 | Module | Symboles |
 |---|---|
-| `armature.ducklake` | `DuckLakeLocation`, `build_connector`, `pg_credentials_from_env`, `s3_credentials_from_env`, `DuckLakeTable`, `BorrowedReader`, `attached_catalog_alias`, `workflow_run_id`, `download_buffering_options` ; `cursors.{current_snapshot, time_travel, oldest_cursors, …}` |
-| `armature.freshness` | `FreshnessRegistry`, `Unit`, `UpstreamMark`, `fingerprint`, `ForceSpec`, `units_to_compute`, `summarize_upstream`, `utc_now` |
-| `armature.tracking` | `RunTracker`, `NULL_TRACKER`, `CapturingTracker`, `RecordingTracker`, `ActiveRunTracker`, `log_metrics_series`, `rekey_metrics` ; `report.{evaluate_checks, render_markdown, render_html}` ; `sections.{SectionsRegistry}` ; `publish.{build_tracker, publish_run_report, publish_failure, close_stale_runs, node_unit_runs}` |
-| `armature.steps` | `StepResult`, `StepProgress`, `UnitRuns`, `capturing`, `shared_runs`, `failure_message` ; `run_maintenance` ; `run_download` ; `publish_serving` |
-| `armature.serving` | `ServingCatalog`, `ServingTableSpec`, `ServingPublicationError` |
+| `armature.ducklake` | `DuckLakeLocation`, `build_connector`, `connector_factory_for`, `CheckedConnectorFactory`, `FileConnectorFactory`, `MissingCredentialsError`, `require_credentials`, `pg_credentials_from_env`, `s3_credentials_from_env`, `DuckLakeTable`, `ConnectionReader`, `BorrowedReader`, `attached_catalog_alias`, `workflow_run_id`, `compute_write_options`, `download_buffering_options` ; `cursors.{StepCursors, current_snapshot, cursor_fingerprint, oldest_cursors, …}` ; `maintenance.{merge_adjacent, expire_snapshots, cleanup_old_files, repartition_command, …}` |
+| `armature.freshness` | `FreshnessRegistry`, `RegistryEntry`, `Unit`, `UnitPlan`, `UpstreamMark`, `fingerprint`, `qualified_name`, `ScopeFilter`, `ForceSpec` (`of`, `from_runtime(…, scope_filters=…)`), `parse_force_list`, `units_to_compute`, `qualifiers_to_compute`, `upstream_is_newer`, `upstream_mark_is_newer`, `mark_pending`, `plan_metrics`, `parse_instant`, `utc_now` |
+| `armature.tracking` | `RunTracker`, `NULL_TRACKER`, `CapturingTracker`, `RecordingTracker`, `ActiveRunTracker`, `log_metrics_series`, `rekey_metrics` ; `report.{evaluate_checks, render_markdown, render_html}` ; `sections.{SectionsRegistry}` ; `publish.{build_tracker, publish_run_report, publish_failure, build_step_report, build_node_report, close_stale_runs, node_unit_runs(…, unit_step=…)}` ; `NullTracker`, `ArtifactCollector`, `flatten_metrics`, `flatten_params`, `run_params`, `MlflowTracker`, `get_tracker` |
+| `armature.steps` | `StepResult`, `StepProgress`, `UnitRun`, `UnitRuns`, `capturing`, `shared_runs`, `failure_message`, `mark` ; `run_maintenance` ; `downloads.{check_download_report, DownloadFailureError, download_run_metrics, QueryPlanner, PlannedQueries, DownloadPlan, plan_download, download_planned, download_result, run_download, cap_queries, max_runtime, query_metrics}` ; `serving.{SourceTable, ServingContext, render_context, render_sql, build_table_specs, quality_metrics, empty_table_sql, checked_identifier, escaped_literal, publish_serving}` (modules non réexportés par `armature.steps`, pour que son import n'importe pas `statflows`) |
+| `armature.serving` | `ServingCatalog`, `ServingTableSpec`, `ServingPublicationError`, `TableStats`, `MODES` |
 | `armature.kedro` | `project_settings`, `load_parameters`, `RunHooks`, `GuardedMlflowHook`, `DuckLakeTableDataset`, `FreshnessRegistryDataset`, `ServingCatalogDataset`, datasets MLflow, `node_reporting`, `make_cli`, `pipelines.maintenance.create_pipeline` |
 | `armature.deploy` | `RenderConfig`, `EntryPointSettings`, `MachineSpec`, `build_dag`, `render_chart_data` |
-| `armature.methodology` | `MethodologyLock`, `revised`, commande `lock` |
+| `armature.methodology` | `MethodologyLock`, `revised`, `source_hash`, `code_hash`, `load_lock`, `stale_names`, `update_lock`, `write_lock`, `main` (commande `check` / `lock`) |
 | `armature.parallel` | `resolve_n_jobs`, `parallel_map`, `serialisable_exception` |
 
 Les noms exacts sont ceux du code actuel, que R-03 à R-05 déplacent. La table fixe la
 **destination**, pas un renommage. Un renommage n'est fait que s'il retire un nom propre au
-commerce.
+commerce. Depuis R-03, les modules `ducklake`, `freshness`, `serving`, `steps` (résultat,
+maintenance, politique d'échec des téléchargements), `parallel` et `tracking.publish` sont en
+place ; `run_download` et `publish_serving` depuis R-05.
 
 ### RS-03 — Points d'extension
 
 | Point | Forme | Fourni par le projet commerce | Fourni par un projet de prévision |
 |---|---|---|---|
-| Identité du projet | `armature.kedro.project_settings(namespace="trade", test_root_env="TRADE_TEST_ROOT", label_prefix="trade-analysis", …)` | valeurs actuelles (contrat externe) | `namespace="macro"`… |
-| Commandes CLI | `make_cli(namespace, extra_commands=…)` ; commandes communes : `config-check`, `render-argo`, `docs-config`, `invalidate-freshness`, `methodology lock` | groupe `kedro trade` | `kedro macro` |
-| Cadences | `argo.yml` → `workflow.entry_points.<nom>: {tag, schedule: "<cron>"}` ; tag `cadence.<nom>` libre | `daily` (`0 1 * * *`), `weekly` (cron du jour hebdomadaire) — rendu **identique** à l'actuel | `monthly`, `quarterly` |
-| Planification des téléchargements | protocole `QueryPlanner` → liste ordonnée de requêtes `statflows` ; `run_download(planner, …)` | Comtrade année-majeur, Comext produit-majeur | séries Eurostat / OCDE |
-| Publication de service | `publish_serving(tables, context, catalog)` ; templates SQL Jinja + **fragments** (macros) fournis par le projet | pivot de synthèse, incertitude du rang, prédicat partenaires, macros de nomenclature | table des prévisions par millésime |
+| Identité du projet | `armature.kedro.settings.project_settings("trade", test_root_env="TRADE_TEST_ROOT", scope_filters=…, extra_config_patterns=…, conf_source="config")` ; pas de `label_prefix` (labels portés par les gabarits Helm) | valeurs actuelles (contrat externe) | `namespace="macro"`… |
+| Commandes CLI | `armature.kedro.cli.make_cli(namespace, expected_datasets=…, extra_checks=…, lock=…, invalidation=…, extra_commands=…)` ; commandes communes : `config-check`, `render-argo`, `docs-config`, `invalidate-freshness` (si `invalidation`), `methodology` (si `lock`) ; commande `run` des pods importée par `<paquet>/cli.py` | groupe `kedro trade` | `kedro macro` |
+| Cadences | `argo.yml` → `workflow.entry_points.<nom>: {tag, schedule: "<cron>"}` ; tag et cron libres, aucune fréquence connue d'`armature` (cron validé à cinq champs) | `daily` (`0 1 * * *`), `weekly` (`0 2 * * 6`, jour vérifié par `config-check` contre `runtime.WEEKLY_DAY`) — rendu **identique** à l'actuel | `monthly`, `quarterly` |
+| Planification des téléchargements | protocole `QueryPlanner(client, params, runtime) → PlannedQueries` (liste ordonnée de requêtes `statflows`, clé de fragment du registre, codelists ; aucune I/O hors du client injecté) ; `run_download(planner, client_factory, table, …, publish_codelists=, audit=)` | Comtrade année-majeur, Comext produit-majeur ; référentiels et audit de couverture en rappels | séries Eurostat / OCDE |
+| Publication de service | `publish_serving(tables, context, catalog, mode=, years=, quality_queries=)` ; gabarits SQL `string.Template` (`$nom`) ; `ServingContext` : sources (tables qualifiées, ou table vide typée pour une source facultative absente), **fragments** SQL et prélude (macros de session) fournis par le projet, éventuellement par une fabrique évaluée dans la transaction | pivot de synthèse, incertitude du rang, prédicat partenaires, libellés, macros de nomenclature | table des prévisions par millésime |
 | Rapport de run | `SectionsRegistry` : `step → (key_figures, sections)` | figures BACI, partenaires, réseau, synthèse… | erreurs de prévision par horizon |
+| Périmètre du forçage ponctuel | déclarations `ScopeFilter(name, dimensions, by_prefix)` passées à `ForceSpec.from_runtime(…, scope_filters=…)` ou `ForceSpec.of` ; clé `FORCE_SCOPE.<NAME>` des paramètres d'exécution, variable `FORCE_<NAME>` ; ordre de déclaration = ordre du tag `forced` | reporters, produits (préfixe), périodes, millésimes (`FORCE_SCOPE_FILTERS`) | pays, séries, horizons |
+| Pas d'une unité suivie | `node_unit_runs(tracker, unit_step=…)` : libellé d'unité → pas MLflow de ses métriques ; dans le catalogue, `unit_step: <module>.<fonction>` du dataset `mlflow.metrics.{node}` | `vintage_step` (année d'un millésime SH) | date d'origine d'une prévision |
 | Verrou méthodologique | déclarations `{nom: (module[::objet], …)}` + fichier lock du projet | modules `tradestat` | modules `tsforecast` + projet |
-| Contrôle catalogue / paramètres | `config_check.check(catalog, expected)` ; `expected_datasets(params)` fourni par le projet | actuel | propre |
+| Contrôle catalogue / paramètres | `catalog_mismatches(catalog, expected)` ; `expected_datasets(params)` et contrôles `extra_checks(params, config)` fournis par le projet ; un dataset du projet expose `designation()` | attentes actuelles, accord du cron hebdomadaire avec `runtime.WEEKLY_DAY` | propre |
+| Invalidation des empreintes | `Invalidation(steps=(InvalidableStep(name, dimensions, names), …), scope_filters, qualifiers)` ; registres lus dans le catalogue (`state.<étape>`, `state.cursors`) | étapes partenaires, réseau, BACI, synthèse, cohérence ; sens de flux | étapes de modèle |
 | Site de documentation | pages du projet + section générée par le plugin `armature` (RS-15) | méthodologie, tableaux de bord, exploitation | méthodologie de prévision |
 | Frontend | **aucun** point d'extension : chart applicatif du projet ou frontend de la plateforme (RD-15) | chart `trade-analysis-dashboard` | aucun, ou frontend unifié |
 
@@ -794,16 +882,16 @@ commerce.
 
 ```python
 # trade_analysis/settings.py
-from armature.kedro import project_settings
+from armature.kedro.settings import project_settings
 
-from trade_analysis.reporting.figures import SECTIONS
+from trade_analysis.freshness_scope import FORCE_SCOPE_FILTERS
 
 _PROJECT = project_settings(
-    namespace="trade",                 # résolveurs `trade.env`, `trade.test_root`, groupe CLI
+    "trade",                           # résolveurs `trade.env`, `trade.test_root`, groupe CLI
     test_root_env="TRADE_TEST_ROOT",
-    label_prefix="trade-analysis",     # labels et tags existants (contrat externe)
-    report_sections=SECTIONS,
+    scope_filters=FORCE_SCOPE_FILTERS,  # tag `forced` des runs MLflow
     extra_config_patterns={"experiments": ["experiments*", "experiments*/**"]},  # retiré si inutile
+    conf_source="config",
 )
 CONF_SOURCE = _PROJECT.conf_source
 CONFIG_LOADER_CLASS = _PROJECT.config_loader_class
@@ -815,6 +903,39 @@ DISABLE_HOOKS_FOR_PLUGINS = _PROJECT.disable_hooks_for_plugins
 L'ordre des hooks (`RunHooks` puis `GuardedMlflowHook`), la fusion `soft` des paramètres et
 la désactivation du hook natif de kedro-mlflow restent garantis par `armature`. Ce sont des
 invariants documentés dans ARCH PS-03 et testés dans `armature`.
+
+*Réalisé en R-04*, sous la forme ci-dessus (`kedro_pipeline/settings.py`). Deux écarts à la
+forme prévue : pas de `label_prefix`, car aucun code Python ne porte de préfixe (le label
+`trade-analysis/kedro-env` n'existe que dans les gabarits Helm, qui le recevront de la
+bibliothèque en R-06, et les tags MLflow n'ont aucun préfixe) ; pas de `report_sections`,
+car le seul lecteur générique du registre est le nœud de maintenance, dont la fabrique le
+reçoit. Les invariants sont testés par `tests/armature/test_project_settings.py`, et un
+projet jouet complet (réglages, commandes, catalogue DuckLake fichier, MLflow `file:`) par
+`tests/armature/test_toy_project.py`.
+
+**Modifications à reporter dans ARCH s'il est rétabli** (décision du 2026-12-04 : ARCH n'est
+pas rétabli pendant le découpage) :
+- **PS-03** : `settings.py` construit par `armature.kedro.settings.project_settings("trade",
+  test_root_env="TRADE_TEST_ROOT", scope_filters=FORCE_SCOPE_FILTERS,
+  extra_config_patterns={"experiments": …}, conf_source="config")`. L'ordre des hooks
+  (`RunHooks` puis `GuardedMlflowHook`), la fusion `soft`, les résolveurs `trade.env` /
+  `trade.test_root` et la désactivation du hook natif de kedro-mlflow sont garantis et testés
+  par `armature` ; `TradeRunHooks` disparaît.
+- **PS-20** : points d'entrée `workflow.entry_points.<nom>: {tag, schedule: "<cron>"}` (plus de
+  `weekly: true`) ; nouvelle clé `workflow.chart` (dossier de sortie par défaut
+  `helm/<chart>/files` et chart cité dans l'en-tête) ; le cron `weekly` (`0 2 * * 6`) répète
+  `runtime.WEEKLY_DAY` (jour cron = `WEEKLY_DAY + 1` modulo 7) et `kedro trade config-check`
+  refuse tout écart ; en-tête des fichiers rendus : `kedro trade render-argo`,
+  `config/base/argo.yml`, chart `trade-pipeline`.
+- **PS-21** : groupe `kedro trade` construit par `armature.kedro.cli.make_cli("trade",
+  expected_datasets=…, extra_checks=(weekly_schedule_mismatches,), lock=LOCK,
+  invalidation=INVALIDATION)`. Nouvelles commandes `kedro trade invalidate-freshness`
+  (`--step`, `--metrics`, `--reporters`, `--products`, `--periods`, `--vintages`, `--dry-run`,
+  `--reset-cursor`, `--env`) et `kedro trade methodology {check, lock} [--bump|--accept]`.
+  `python -m kedro_pipeline` trouve toujours la commande `run` dans `kedro_pipeline.cli`.
+- **§5** (exploitation) : `kedro trade invalidate-freshness …` remplace
+  `invalidate-freshness-script …` (le script n'est plus qu'un appel de la commande) et
+  `kedro trade methodology lock …` remplace `python -m kedro_pipeline.methodology lock …`.
 
 ### RS-05 — Charts
 
@@ -844,6 +965,65 @@ invariants documentés dans ARCH PS-03 et testés dans `armature`.
   - frontend : seuls le **contenu** de l'export du tableau de bord et la configuration de
     lecture du catalogue sont comparés, puisque les noms changent.
 
+*Réalisé en R-06*, avec ces précisions :
+- **Bibliothèque.** Appel `(dict "root" $ "values" .Values "dag" <texte>)` : le chart du
+  projet passe le **texte** de `files/dag-<kedroEnv>.yaml` (`.Files.Get`), la bibliothèque le
+  lit et échoue explicitement s'il est absent ou si `formatVersion` ≠ 1. Les défauts neutres
+  (fuseau UTC, aucun secret, aucune variable, pré-vol sans préfixe S3) sont fusionnés aux
+  valeurs par un template récursif, où une valeur explicite l'emporte même vide ou fausse.
+  Sont **requis**, avec un message explicite : `workflow.name`, `workflow.command`,
+  `image.repository`, `serviceAccount.name`, `kedroEnv`, `labelPrefix` (préfixe des labels et
+  annotations du projet : `trade-analysis/kedro-env`, `trade-analysis/entry-point`), et
+  `argo.version` faute de découverte. Le pré-vol lit `files/armature/preflight.py` du chart du
+  projet et invite, s'il manque, à lancer `armature chart sync`. Le ConfigMap du pré-vol porte
+  aussi `argocd.argoproj.io/sync-wave: "-1"` (ordre que donnait `hook-weight` sous Helm) ; les
+  deux ressources portent `argocd.argoproj.io/hook-delete-policy:
+  BeforeHookCreation,HookSucceeded`.
+- **Schéma de valeurs.** Source unique `armature/chart_files/values.schema.json`, recopiée à
+  la racine du chart du projet par `armature chart sync` (avec `files/armature/preflight.py`).
+  La copie livrée avec la bibliothèque est rangée dans `schema/` et non à la racine : Helm
+  valide le schéma d'une dépendance contre les valeurs propres à cette dépendance, vides, et
+  échouerait sur les champs requis.
+- **Dépendance** `file://../armature-pipeline` (avec `Chart.lock`) tant que la bibliothèque
+  est dans ce dépôt ; la version OCI épinglée la remplace à l'extraction (R-07).
+- **Chart backend.** `nameOverride: pipeline` conserve `app.kubernetes.io/name` (alias du
+  sous-chart du parapluie) ; seul `helm.sh/chart` change (`pipeline-0.1.0` →
+  `trade-analysis-pipeline-0.1.0`).
+- **Chart frontend.** `credentials.create` (secret tiré au hasard par `lookup` et
+  `randAlphaNum`) est supprimé : `global.dashboard.credentialsSecret` est l'existingSecret de
+  `SUPERSET_SECRET_KEY`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` et `DB_PASS`. Il reste sous
+  `global`, que lisent les gabarits `tpl` du sous-chart Superset. `global.dashboard.readerSecret`
+  désigne le secret de lecture du catalogue : identifiants du pipeline par défaut, en
+  attendant le rôle `trade_reader` déclaré par `platform`. Le frontend garde son choix de
+  plateforme (`platform`, `global.platform`) : il n'a pas de découverte par `lookup`.
+- **Releases sans ArgoCD** (`helm/README.md`) : backend en release `trade` (labels
+  `app.kubernetes.io/instance` inchangés), frontend en release `trade-dashboard` (ses noms
+  dérivent de la release).
+- **Contrôle.** `tests/golden/split/compute.py` rend les deux charts (release et namespace
+  `trade`), la bibliothèque placée en dossier sous `charts/` ; `tests/armature/test_library_chart.py`
+  rend un chart jouet sans nom de domaine.
+
+**Modifications à reporter dans ARCH s'il est rétabli** :
+- **PD-28** : deux charts applicatifs (`trade-analysis-pipeline` sur la bibliothèque
+  `armature-pipeline`, `trade-analysis-dashboard` autonome) au lieu de trois ; plus de
+  parapluie ni de commande unique, ni de dépendances amont Argo Workflows / MLflow (dépôt
+  `platform`) ; `global.platform` du backend remplacé par `discovery.enabled` (faux par
+  défaut) ; données du DAG dans `helm/trade-analysis-pipeline/files/dag-<env>.yaml` ; pré-vol
+  en double hook (`helm test` et `PreSync`) ; secret de Superset jamais généré par le chart.
+- **PS-20** : `workflow.chart: trade-analysis-pipeline` dans `config/base/argo.yml` ; l'en-tête
+  des fichiers rendus cite ce chart.
+- **PS-21.3** : `render-argo` écrit `helm/trade-analysis-pipeline/files/dag-{cloud,demo}.yaml` ;
+  installation hors ArgoCD par deux `helm upgrade --install` (`trade` et `trade-dashboard`)
+  sans préfixe de valeurs ; `armature chart sync [--check] helm/trade-analysis-pipeline`.
+- **PS-22** : code copié par `ARG PROJECT_PATHS` (défaut `tradestat armature scripts
+  kedro_pipeline config`) monté depuis le contexte, extras par `ARG UV_EXTRAS` ; même contenu
+  de `/app` par défaut.
+- **PS-23** : `ci.yml`, `image.yml`, `helm.yml` et `docs.yml` appellent
+  `reusable-{tests,image,helm,docs}.yml` (mêmes déclencheurs) ; `ci.yml` ajoute
+  `armature chart sync --check` ; `docs.yml` construit par `armature docs build` (plugin
+  mkdocs `armature`, plus de `tools/build_docs.sh`) et ne publie que depuis `main` ;
+  `helm.yml` rend six préréglages (trois par chart) et publie les deux charts applicatifs.
+
 ### RS-06 — Workflows réutilisables
 
 | Workflow | Entrées principales | Étapes |
@@ -852,6 +1032,19 @@ invariants documentés dans ARCH PS-03 et testés dans `armature`.
 | `reusable-image.yml` | `image-name`, `dockerfile`, `build-args` | build multi-plateforme, tags `sha-<court>` et branche, push GHCR, `GIT_SHA` |
 | `reusable-helm.yml` | `chart-paths` (liste : backend, frontend éventuel), `presets`, `oci-repository`, `publish` (bool) | `helm dependency build`, lint, rendu des préréglages **sans cluster**, kubeconform, push OCI sur tag |
 | `reusable-docs.yml` | `kedro-namespace`, `docs-extra` | `armature docs build` (mkdocs + plugin `armature` : kedro-viz, configuration, catalogue, cadences, valeurs du chart), déploiement Pages |
+
+*Réalisé en R-06* (en place, appelés par `./.github/workflows/…`), entrées effectives :
+
+| Workflow | Entrées |
+|---|---|
+| `reusable-tests.yml` | `python-version`, `uv-args` (défaut `--group dev`), `lint-imports` (bool), `pytest-args`, `kedro-namespace` (vide = sans `render-argo --check`), `config-check` (bool, faux par défaut : la CI actuelle ne le lance pas), `chart-sync` (charts contrôlés par `armature chart sync --check`) |
+| `reusable-image.yml` | `image-name`, `dockerfile`, `context`, `platforms`, `tags` (règles de `docker/metadata-action`, défaut : `sha-<court>`, branche, `latest` sur la branche par défaut, semver), `build-args` (`GIT_SHA` toujours ajouté), `push` (bool) |
+| `reusable-helm.yml` | `charts` (charts applicatifs : dépendances, lint, empaquetage), `lint-charts` (bibliothèques : lint seul), `presets` (JSON `[{name, chart, values, set}]`, chacun contrôlé par lint et rendu dans `rendered/<name>.yaml`), `release`, `namespace`, `publish` (bool), `oci-repository`, `helm-version`, `kubeconform-version` |
+| `reusable-docs.yml` | `uv-args` (défaut `--extra docs`), `config-file`, `deploy` (bool) |
+
+`kedro-namespace` n'est pas une entrée de `reusable-docs.yml` : il est une option du plugin
+dans `mkdocs.yml`. La bibliothèque n'est pas publiée par le projet (elle le sera par
+`armature`).
 
 ### RS-07 — Template copier
 
@@ -965,7 +1158,7 @@ différence non listée fait échouer le test.
 | Suivre l'exactitude des prévisions | rapport de run, contrôles déclaratifs, `SectionsRegistry` | métriques propres au projet |
 | Conserver les modèles entraînés | kedro-mlflow natif (`MlflowModelTrackingDataset`) | non fourni par `armature` (inutile) |
 | Publier les prévisions dans une base | `ServingCatalog` (DuckLake, lu par Superset ou DuckDB) | publication **PostgreSQL** native non fournie (RQ-12) |
-| Cadences mensuelle ou trimestrielle | `entry_points` à cron libre (R-04) | aucun après R-04 |
+| Cadences mensuelle ou trimestrielle | `entry_points` à tag et cron libres (R-04) | aucun |
 | Maintenance, déploiement | bibliothèque Helm backend, maintenance, CI réutilisable, template, déclaration dans `platform` (services partagés réutilisés) | aucun |
 | Tableau de bord de trajectoires | hors `armature` (RD-15) : chart frontend du projet, ou frontend unifié de `platform` | à construire par le projet |
 
@@ -1044,6 +1237,15 @@ Les noms actuels (`trade-postgres-credentials`, `trade-s3-credentials`,
 Règle : une page générée n'est jamais écrite dans `docs/` du projet. Le plugin l'injecte à la
 construction, à un emplacement de navigation choisi par le projet (`armature:` dans `nav`).
 
+*Réalisé en partie en R-06* : `armature docs build` (remplace `tools/build_docs.sh`) et
+plugin mkdocs `armature` (options `namespace`, `package`, `configuration_page`,
+`source_dir`, `max_value_length`, `kedro_viz`, `kedro_viz_dir`). Il injecte la page de
+référence des paramètres (`File.generated`, qui remplace un éventuel `docs/configuration.md`
+écrit par `kedro trade docs-config`) et copie le rendu de `kedro viz build` dans
+`site/<kedro_viz_dir>/`. Les pages générées sont citées par leur chemin dans `nav` ; le
+marqueur `armature:` et les autres pages générées (catalogue, cadences et DAG, valeurs du
+chart, liens MLflow et frontend) sont reportés au template (R-08).
+
 ---
 
 ## 5. Risques
@@ -1084,7 +1286,7 @@ construction, à un emplacement de navigation choisi par le projet (`armature:` 
 | RQ-05 | Emplacement du verrou méthodologique | projet (RD-05) ; alternative : dans `tradestat`, avec `armature` en dépendance de développement |
 | RQ-06 | Charts | **Décidé le 2026-12-03** : une seule bibliothèque, backend (`armature-pipeline`) ; chart frontend applicatif autonome dans le projet ; plus de parapluie (RD-09, RD-15) |
 | RQ-07 | Espace de noms CLI | `kedro trade` conservé (runbooks inchangés) |
-| RQ-08 | `registry_views`, `coverage`, `reference` | restent au projet ; extraction vers `armature` ou `statflows` quand un second projet en a besoin |
+| RQ-08 | `registry_views`, `coverage`, `reference`, et le code générique des étapes du projet | restent au projet ; extraction vers `armature` ou `statflows` quand un second projet en a besoin. Candidats relevés en R-05 (aucun déplacé : un seul module appelant, ou motif de blocage) : `read_contexts` (`fetchall` trivial, synthèse et cohérence) ; `last_computation`, `skipped_by_cadence`, `skip_by_cadence` (synthèse et cohérence ; un délai minimal entre deux calculs est une notion de fréquence, exclue d'`armature`) ; `_sql_literal`, `_sql_list` (synthèse seule ; recouvrent `armature.steps.serving.escaped_literal` et le `_literal` de la maintenance DuckLake) ; `table_checksum` (BACI) et son double `frame_checksum` (référentiels) ; `peak_memory_mb` de BACI, doublon de `armature.tracking.publish.peak_memory_mb` (type de retour différent) ; `DuckLakeYearWriter` (écriture par année, BACI seul) ; `delete_s3_prefix`, `_connection` (un appelant) ; `chunks` (aucun appelant) ; `_at` (redondant avec `armature.ducklake.cursors.time_travel`) |
 | RQ-09 | Dépôt du projet PIB / finances publiques (R-13) | dépôt `macro-forecast` |
 | RQ-10 | `demo` pendant la recette | conservé jusqu'à K-18 (RD-10) |
 | RQ-11 | Dépendance `tradestat` → `statflows` (`S3Connection`, `vintage_year`) | conservée |
@@ -1098,6 +1300,7 @@ construction, à un emplacement de navigation choisi par le projet (`armature:` 
 | RQ-19 | Métadonnées Superset à la bascule | **Décidé le 2026-12-03** : perte acceptée (le tableau de bord est réimporté par le Job) |
 | RQ-20 | Moment du passage à ArgoCD | **Décidé le 2026-12-03** : dès la bascule R-12 ; services avec état en P-02 (RD-20) |
 | RQ-21 | Instance ArgoCD | Après M-00b : aucune instance partagée de la plateforme n'a été signalée ; Onyxia propose un service ArgoCD au catalogue. Hypothèse retenue : une instance namespacée lancée depuis ce service, dont le chart et les valeurs sont versionnés dans `platform/bootstrap/` (RS-13) |
+| RQ-22 | Logique hebdomadaire de la maintenance DuckLake dans `armature` (`maintenance.WEEKLY_DAY`, `maintenance.BACKUP.WEEKLY_DAY`, `is_weekly_day`, déplacés en R-03) : contraire à la règle du 2026-12-04, selon laquelle `armature` n'implémente aucune fréquence | conservée tant que le gel fonctionnel interdit de renommer des clés de paramètres. Piste : un calendrier libre des opérations lourdes (jours de la semaine, ou cron, lu par l'étape) à la place du jour hebdomadaire, décidé par l'utilisateur, avec un changement admis dédié |
 
 ---
 

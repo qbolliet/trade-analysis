@@ -12,7 +12,7 @@ from typing import Dict
 
 import pytest
 
-from kedro_pipeline.config import load_parameters
+from armature.kedro.config import load_parameters
 from kedro_pipeline.pipeline_registry import register_pipelines
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -135,7 +135,7 @@ def test_baci_tasks_follow_the_enabled_targets() -> None:
 def test_handles_built_by_the_nodes_designate_the_catalog_tables(env: str) -> None:
     """Les poignées écrites par les nœuds désignent exactement les tables du catalogue."""
     from kedro_pipeline.config_check import expected_datasets
-    from kedro_pipeline.io.datasets import DuckLakeCatalogs
+    from armature.kedro.datasets import DuckLakeCatalogs
     from kedro_pipeline.pipelines.baci.nodes import vintage_schema
     from kedro_pipeline.pipelines.synthesis.nodes import synthesis_table
     from kedro_pipeline.pipelines.vulnerabilities.nodes import result_table

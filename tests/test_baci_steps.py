@@ -40,7 +40,7 @@ from scripts.process_baci_hs import (
     select_targets,
     with_year_written,
 )
-from kedro_pipeline.io.freshness import RegistryEntry, UpstreamMark
+from armature.freshness import RegistryEntry, UpstreamMark
 
 KEYS = ["exporter", "importer", "product", "year"]
 
@@ -326,7 +326,7 @@ def test_exists_distinguishes_a_present_file_from_an_absent_one(tmp_path) -> Non
 
 
 def test_vintage_mark_keeps_the_fit_id_stable_while_data_does_not_change() -> None:
-    from kedro_pipeline.io.freshness import UpstreamMark, parse_instant
+    from armature.freshness import UpstreamMark, parse_instant
     from kedro_pipeline.steps.baci import vintage_mark
 
     t1 = parse_instant("2026-10-01")
@@ -345,7 +345,7 @@ def test_vintage_mark_keeps_the_fit_id_stable_while_data_does_not_change() -> No
 
 
 def test_baci_inputs_cover_cepii_and_the_concordances_actually_used(tmp_path) -> None:
-    from kedro_pipeline.io.freshness import FreshnessRegistry, RegistryEntry
+    from armature.freshness import FreshnessRegistry, RegistryEntry
     from kedro_pipeline.steps.baci import baci_inputs, concordance_checksums, stale_concordance_vintages
 
     dist, geo = cepii_tables()
@@ -370,7 +370,7 @@ def test_baci_inputs_cover_cepii_and_the_concordances_actually_used(tmp_path) ->
 def test_baci_rule_on_marks_respects_the_refresh_interval() -> None:
     from datetime import timedelta
 
-    from kedro_pipeline.io.freshness import UpstreamMark, parse_instant
+    from armature.freshness import UpstreamMark, parse_instant
     from kedro_pipeline.steps.baci import baci_is_new_data, completed_entry
 
     unit, now = baci_unit("HS2017"), parse_instant("2026-10-15")
@@ -387,7 +387,7 @@ def test_baci_rule_on_marks_respects_the_refresh_interval() -> None:
 
 
 def test_comtrade_reads_can_be_pinned_at_a_snapshot(comtrade_catalog) -> None:
-    from kedro_pipeline.io.cursors import current_snapshot
+    from armature.ducklake.cursors import current_snapshot
     from kedro_pipeline.steps.baci import classifications_by_year, read_comtrade_year, rows_by_chapter
 
     conn, alias, df = comtrade_catalog

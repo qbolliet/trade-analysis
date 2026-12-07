@@ -166,7 +166,7 @@ venv.bak/
 
 # mkdocs documentation
 /site
-# Page générée par `kedro trade docs-config` (reconstruite à chaque construction du site)
+# Page écrite par `kedro trade docs-config` (le site la génère lui-même : plugin `armature`)
 /docs/configuration.md
 # Captures du navigateur de test
 .playwright-mcp/

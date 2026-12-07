@@ -228,7 +228,7 @@ def test_harmonize_partner_flows_matches_hs_harmonizer_on_baci_like_data() -> No
 
 
 def test_conversion_preimage_and_historical_units() -> None:
-    from kedro_pipeline.io.freshness import UpstreamMark
+    from armature.freshness import UpstreamMark
 
     old, recent = UpstreamMark.of_entry(datetime(2026, 1, 1, tzinfo=timezone.utc), 3), UpstreamMark.of_entry(
         datetime(2026, 2, 1, tzinfo=timezone.utc), 5

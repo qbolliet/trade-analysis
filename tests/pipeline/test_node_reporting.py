@@ -1,4 +1,7 @@
-"""Rapport de run des nœuds Kedro : construction, ordre de publication, sections de métriques.
+"""Rapport de run des nœuds Kedro du projet : pas des millésimes, ordre de publication, sections.
+
+La construction générique du rapport d'un nœud est couverte par les tests du socle
+(``tests/armature/test_node_report.py``).
 
 Tests sans MLflow : les trackers sont des ``CapturingTracker``.
 """
@@ -11,10 +14,12 @@ from fnmatch import fnmatchcase
 import pandas as pd
 import pytest
 
-from kedro_pipeline.io.tracking import build_node_report, node_unit_runs
-from kedro_pipeline.pipelines._common import NodeReporting, finish_step
-from kedro_pipeline.steps.result import StepResult
-from tradestat.tracking import CapturingTracker
+from armature.steps.result import StepResult
+from armature.tracking import CapturingTracker
+from armature.tracking.publish import node_unit_runs
+from armature.tracking.sections import SectionsRegistry
+from armature.kedro.nodes import NodeReporting, finish_step
+from kedro_pipeline.reporting.metrics import vintage_step
 
 TRACKING = {
     "CHECKS": {
@@ -24,28 +29,11 @@ TRACKING = {
     },
     "REPORT": {"HTML": False},
 }
+# Registre vide : ces tests portent sur les contrôles et la publication, pas sur les sections
+NO_SECTIONS = SectionsRegistry()
 
 
 # ── Rapport d'un nœud ──────────────────────────────────────────────────────
-
-
-def test_unit_runs_are_checked_one_by_one() -> None:
-    children = {
-        "HS2017": StepResult("network", 1, 1, metrics={"network/import/cells/n_total": 4.0}),
-        "HS2022": StepResult("network", 1, 1, metrics={"network/import/cells/n_total": 0.0}),
-    }
-    result = StepResult("network", 2, 2, children=children, reportable=False)
-    report = build_node_report(result, node="compute_network_vulnerabilities", tracking=TRACKING)
-    labels = [(item.check.label, item.status) for item in report.checks]
-    assert labels[2:] == [("Cellules — HS2017", "passed"), ("Cellules — HS2022", "warning")]
-    assert report.health == "warning" and report.units.planned == 2
-
-
-def test_an_idle_node_is_reported_without_configured_checks() -> None:
-    result = StepResult("network", reportable=False)
-    report = build_node_report(result, node="compute_network_vulnerabilities", tracking=TRACKING)
-    assert report.health == "ok" and len(report.checks) == 2
-    assert report.key_figures == ["rien à recalculer : toutes les unités sont à jour"]
 
 
 def test_unit_runs_log_into_the_node_run_at_the_vintage_step() -> None:
@@ -55,7 +43,7 @@ def test_unit_runs_log_into_the_node_run_at_the_vintage_step() -> None:
         def log_metrics(self, metrics, step=None):
             calls.append((dict(metrics), step))
 
-    with node_unit_runs(_Recorder())("HS2017", {"vintage": "HS2017"}) as run:
+    with node_unit_runs(_Recorder(), unit_step=vintage_step)("HS2017", {"vintage": "HS2017"}) as run:
         run.tracker.log_metrics({"network/import/cells/n_total": 4.0})
         run.tracker.log_metrics({"timing/seconds": 1.0}, step=3)
     assert calls == [({"network/import/cells/n_total": 4.0}, 2017), ({"timing/seconds": 1.0}, 3)]
@@ -74,7 +62,9 @@ def test_the_report_is_published_after_the_registries_and_before_the_failure() -
             super().set_tags(tags)
 
     tracker = _Tracker()
-    reporting = NodeReporting("publish_serving", TRACKING, step_tracker=tracker, report_tracker=tracker)
+    reporting = NodeReporting(
+        "publish_serving", TRACKING, sections=NO_SECTIONS, step_tracker=tracker, report_tracker=tracker
+    )
     with pytest.raises(RuntimeError) as raised:
         finish_step(StepResult("serving", 1, 0, failures={"publication": "boom"}), _Registry(), reporting=reporting)
     assert journal[0] == "registry" and "report" in journal
@@ -98,21 +88,11 @@ def test_every_baci_report_field_lands_in_a_pd13_section() -> None:
     assert metrics["output/flows"] == 3.0 and metrics["valuation/regime_country_years"] == 2.0
 
 
-def test_query_metrics_split_http_and_rate_limiter_sections() -> None:
-    from statflows.core.reports import QueryReport
-
-    from kedro_pipeline.steps.downloads import query_metrics
-
-    metrics = query_metrics(QueryReport(rows_written=5))
-    assert {name.split("/")[0] for name in metrics} == {"download", "http", "rate_limit"}
-    assert not any(name.startswith("query/") for name in metrics)
-
-
 # ── Configuration du suivi ─────────────────────────────────────────────────
 
 
 def test_mlflow_configuration_reads_only_tracking_variables(monkeypatch: pytest.MonkeyPatch) -> None:
-    from kedro_pipeline.config import load_config_section
+    from armature.kedro.config import load_config_section
 
     monkeypatch.setenv("MLFLOW_EXPERIMENT_NAME", "trade-02-baci")
     monkeypatch.setenv("WORKFLOW_ID", "wf-1")
@@ -124,7 +104,7 @@ def test_mlflow_configuration_reads_only_tracking_variables(monkeypatch: pytest.
 
 
 def test_stale_run_experiments_are_the_experiments_of_the_nodes() -> None:
-    from kedro_pipeline.config import load_parameters
+    from armature.kedro.config import load_parameters
     from kedro_pipeline.pipeline_registry import register_pipelines
 
     parameters = load_parameters("base")
@@ -138,7 +118,7 @@ def test_stale_run_experiments_are_the_experiments_of_the_nodes() -> None:
 
 
 def test_every_reporting_node_reads_the_tracking_parameters() -> None:
-    from kedro_pipeline.config import load_parameters
+    from armature.kedro.config import load_parameters
     from kedro_pipeline.pipeline_registry import register_pipelines
 
     parameters = load_parameters("base")
@@ -152,18 +132,3 @@ def test_every_reporting_node_reads_the_tracking_parameters() -> None:
     ]
     assert set(expected) <= set(reporting)
     assert any(fnmatchcase(name, "process_baci_*") for name in reporting)
-
-
-
-def test_stream_sends_every_query_in_batches_and_flushes_the_remainder() -> None:
-    from tradestat.tracking import CapturingTracker, RecordingTracker, log_metrics_series
-
-    # Le suivi groupé conserve chaque point à son pas
-    recorder = RecordingTracker()
-    series = [(rank, {"download/query/duration_seconds": float(rank)}) for rank in range(120)]
-    log_metrics_series(recorder, series)
-    assert len(recorder.calls) == 1  # un seul appel pour la série
-
-    replayed = CapturingTracker()
-    recorder.replay(replayed)
-    assert replayed.metrics["download/query/duration_seconds"] == 119.0

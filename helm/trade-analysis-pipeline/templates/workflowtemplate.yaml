@@ -1,0 +1,1 @@
+{{- include "armature-pipeline.workflowtemplate" (dict "root" $ "values" .Values "dag" (.Files.Get (printf "files/dag-%s.yaml" .Values.kedroEnv))) }}

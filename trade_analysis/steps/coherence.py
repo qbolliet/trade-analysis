@@ -38,11 +38,11 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 # Modules de chargement/sauvegarde JSON (local ou S3), même brique que le téléchargement
 # Poignée d'écriture des tables DuckLake (remplacement transactionnel, traçabilité)
-from kedro_pipeline.io.ducklake import BorrowedReader, DuckLakeTable, attached_catalog_alias
+from armature.ducklake import BorrowedReader, DuckLakeTable, attached_catalog_alias
 # Révision méthodologique du verrou (recalcul après correction d'une formule)
 from kedro_pipeline.methodology import revised
 # Parallélisme intra-pod (carte parallèle, erreurs transmissibles)
-from kedro_pipeline.parallel import parallel_map, serialisable_exception
+from armature.parallel import parallel_map, serialisable_exception
 # Module d'utilitaires de téléchargement (instants, parsing ISO)
 from statflows.core.download import _now
 
@@ -50,7 +50,7 @@ from statflows.core.download import _now
 import pandas as pd
 
 # Module de suivi d'exécution (objet nul par défaut)
-from tradestat.tracking import (
+from armature.tracking import (
     ArtifactCollector,
     CapturingTracker,
     RecordingTracker,
@@ -94,7 +94,8 @@ from kedro_pipeline.steps.synthesis import (
     skipped_by_cadence,
 )
 # Registres de fraîcheur v2 (empreinte, forçage, cascade)
-from kedro_pipeline.io.freshness import (
+from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+from armature.freshness import (
     ForceSpec,
     FreshnessRegistry,
     RegistryEntry,
@@ -104,7 +105,7 @@ from kedro_pipeline.io.freshness import (
     plan_metrics,
     units_to_compute,
 )
-from kedro_pipeline.steps.result import StepResult, capturing
+from armature.steps.result import StepResult, capturing
 from tradestat.trade.methodology import methodology_params
 # Macros SQL de nomenclature (référentiel des millésimes)
 from kedro_pipeline.config import nomenclature_macros_sql
@@ -127,7 +128,7 @@ def coherence_requested(config: CoherenceConfig) -> Dict[str, str]:
     There is no per-statistic granularity: any change of the coherence
     configuration recomputes every context. A fix in the implementation of a
     statistic is signalled by invalidating the recorded fingerprint
-    (``scripts/invalidate_freshness.py --step coherence``).
+    (``kedro trade invalidate-freshness --step coherence``).
 
     Args:
         config: Coherence configuration.
@@ -224,7 +225,7 @@ def compute_coherence_context(
     Returns:
         ``(df_diagnostics, report)`` of the context.
     """
-    from tradestat.tracking import NULL_TRACKER
+    from armature.tracking import NULL_TRACKER
 
     return run_coherence(
         df_metrics,
@@ -488,7 +489,7 @@ def run_from_connections(
         created on this call, and the number of contexts attempted.
     """
     if tracker is None:
-        from tradestat.tracking import NULL_TRACKER
+        from armature.tracking import NULL_TRACKER
 
         tracker = NULL_TRACKER
     # Enregistrement de ce qui est journalisé : source des contrôles et du rapport de run
@@ -688,7 +689,7 @@ def run_incremental_coherence(
             null tracker by default.
         log_artifacts: Whether to log the artifacts.
         reader: Opens the read connection of a worker (a
-            :class:`~kedro_pipeline.io.ducklake.ConnectionReader`). ``None``
+            :class:`~armature.ducklake.ConnectionReader`). ``None``
             lends ``read_conn``, which only works with one process.
 
     Returns:
@@ -698,7 +699,7 @@ def run_incremental_coherence(
         ValueError: If several processes are requested without a ``reader``.
     """
     if tracker is None:
-        from tradestat.tracking import NULL_TRACKER
+        from armature.tracking import NULL_TRACKER
 
         tracker = NULL_TRACKER
     tracker = CapturingTracker(tracker)
@@ -852,10 +853,10 @@ def run_coherence_step(
     """Analyse the stale synthesised contexts and return the outcome of the run.
 
     Args:
-        scores: :class:`~kedro_pipeline.io.ducklake.DuckLakeTable` of the score
+        scores: :class:`~armature.ducklake.DuckLakeTable` of the score
             table (``synthesis``), whose catalog also holds the source metrics
             (read connection; a lazy handle gives each worker its own).
-        diagnostics: :class:`~kedro_pipeline.io.ducklake.DuckLakeTable` of the
+        diagnostics: :class:`~armature.ducklake.DuckLakeTable` of the
             diagnostics table (``synthesis_diagnostics``).
         state: Per-context registry of the coherence.
         synthesis_state: Per-context registry of the synthesis (read only).
@@ -887,7 +888,9 @@ def run_coherence_step(
 
     # Fraîcheur : empreinte globale de la configuration de cohérence, forçage
     requested = coherence_requested(coherence_config)
-    force = force if force is not None else ForceSpec.from_runtime(runtime, environ={})
+    force = force if force is not None else ForceSpec.from_runtime(
+        runtime, environ={}, scope_filters=FORCE_SCOPE_FILTERS
+    )
     if block.get("FORCE", False):
         force = replace(force, steps=force.steps | {STEP})
 

@@ -69,7 +69,7 @@ def test_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Racine temporaire de l'environnement ``test``, projet amorcé sur cet environnement."""
     from kedro.framework.startup import bootstrap_project
 
-    from kedro_pipeline import config
+    from armature.kedro import config
 
     root = tmp_path / "trade"
     root.mkdir()
@@ -150,7 +150,7 @@ def _recomputed(metrics: Dict[str, Dict[str, float]], node: str) -> float:
 def test_full_runs_are_incremental_forcible_and_split_by_cadence(test_env: Path, monkeypatch) -> None:
     from kedro.framework.project import pipelines
 
-    from kedro_pipeline.config import load_parameters
+    from armature.kedro.config import load_parameters
 
     # ── 1. Première exécution : toutes les tables sont écrites ─────────────────
     executed, metrics = _run(test_env)

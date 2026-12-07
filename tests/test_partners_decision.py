@@ -15,7 +15,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Dict, Tuple
 
-from kedro_pipeline.io.freshness import UpstreamMark, parse_instant
+from armature.freshness import UpstreamMark, parse_instant
 from kedro_pipeline.steps.partners import (
     partner_registry,
     plan_partner_passes,

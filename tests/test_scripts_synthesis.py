@@ -11,7 +11,7 @@ from datetime import timezone
 import logging
 
 import pytest
-from kedro_pipeline.config import load_parameters
+from armature.kedro.config import load_parameters
 
 # Le script importe ``dt_ducklake_manager`` en tête de module
 pytest.importorskip("dt_ducklake_manager")

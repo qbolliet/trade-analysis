@@ -18,7 +18,7 @@ from kedro_pipeline.steps.reference import (
     vintages_table,
 )
 
-from conftest import file_connector_factory
+from tests.conftest import file_connector_factory
 
 HS = {"HS2017": 2017, "HS2022": 2022}
 
@@ -128,7 +128,7 @@ def test_vintages_table() -> None:
 
 def test_publish_reference_is_idempotent(tmp_path: Path) -> None:
     pytest.importorskip("dt_ducklake_manager")
-    from kedro_pipeline.io.ducklake import DuckLakeLocation
+    from armature.ducklake import DuckLakeLocation
 
     location = DuckLakeLocation("eurostat", "eurostat", "DS_045409", "b", "p")
     connector = file_connector_factory(tmp_path)(location, None, None)
