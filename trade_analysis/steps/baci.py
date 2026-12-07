@@ -754,9 +754,13 @@ def work_root(work_path: str, vintage: str, fit_id: str, bucket: Optional[str]) 
         's3://bkt/trade/work/baci/HS2017/abc'
         >>> work_root("work", "HS2017", "abc", None)
         'work/HS2017/abc'
+        >>> work_root("/data/work/", "HS2017", "abc", None)
+        '/data/work/HS2017/abc'
     """
-    relative = f"{work_path.strip('/')}/{vintage}/{fit_id}"
-    return f"s3://{bucket}/{relative}" if bucket else Path(relative).as_posix()
+    if bucket:
+        return f"s3://{bucket}/{work_path.strip('/')}/{vintage}/{fit_id}"
+    # Répertoire local : conservation de la barre initiale d'un chemin absolu
+    return Path(work_path, vintage, fit_id).as_posix()
 
 
 # Fonction de mesure du pic mémoire du processus
