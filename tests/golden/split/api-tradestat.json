@@ -916,7 +916,7 @@
     "AGGREGATION_REGISTRY": {
       "kind": "constant",
       "qualified_name": "tradestat.trade.AGGREGATION_REGISTRY",
-      "value": "{'weighted_sum': <function weighted_sum_score at 0x…>, 'geometric_mean': <function geometric_mean_score at 0x…>, 'rank_mean': <function rank_mean_score at 0x…..."
+      "value": "{'weighted_sum': <function weighted_sum_score at 0x…>, 'geometric_mean': <function geometric_mean_score at 0x…>, 'rank_mean': <function rank_mean_score at 0x…>, 'mpi': <function mpi_score at 0x…>, ..."
     },
     "AggregateQualityReport": {
       "kind": "class",
@@ -1329,7 +1329,7 @@
     "METHOD_REGISTRY": {
       "kind": "constant",
       "qualified_name": "tradestat.trade.METHOD_REGISTRY",
-      "value": "mappingproxy({'pareto': MethodRegistryEntry(factory=<function _build_pareto at 0x…>, normalizations=('none',), min_group_size=2, supports_alert=True, has_fitted_state=False), 'rank_m..."
+      "value": "mappingproxy({'pareto': MethodRegistryEntry(factory=<function _build_pareto at 0x…>, normalizations=('none',), min_group_size=2, supports_alert=True, has_fitted_state=False), 'rank_mean': MethodReg..."
     },
     "MedianMadScaler": {
       "kind": "class",
@@ -1929,7 +1929,7 @@
     "WEIGHTING_REGISTRY": {
       "kind": "constant",
       "qualified_name": "tradestat.trade.WEIGHTING_REGISTRY",
-      "value": "{'entropy': <function entropy_weights at 0x…>, 'critic': <function critic_weights at 0x…>, 'pca': <function pca_weights at 0x…>, 'pca_oecd': <function <..."
+      "value": "{'entropy': <function entropy_weights at 0x…>, 'critic': <function critic_weights at 0x…>, 'pca': <function pca_weights at 0x…>, 'pca_oecd': <function <lambda> at 0x…>, 'auto': <function auto_weigh..."
     },
     "WeightedAggregator": {
       "kind": "class",
@@ -2565,7 +2565,7 @@
     "AGGREGATION_REGISTRY": {
       "kind": "constant",
       "qualified_name": "tradestat.trade.aggregation.AGGREGATION_REGISTRY",
-      "value": "{'weighted_sum': <function weighted_sum_score at 0x…>, 'geometric_mean': <function geometric_mean_score at 0x…>, 'rank_mean': <function rank_mean_score at 0x…..."
+      "value": "{'weighted_sum': <function weighted_sum_score at 0x…>, 'geometric_mean': <function geometric_mean_score at 0x…>, 'rank_mean': <function rank_mean_score at 0x…>, 'mpi': <function mpi_score at 0x…>, ..."
     },
     "AggregationConfig": {
       "kind": "class",
@@ -2782,7 +2782,7 @@
     "METHOD_REGISTRY": {
       "kind": "constant",
       "qualified_name": "tradestat.trade.aggregation.METHOD_REGISTRY",
-      "value": "mappingproxy({'pareto': MethodRegistryEntry(factory=<function _build_pareto at 0x…>, normalizations=('none',), min_group_size=2, supports_alert=True, has_fitted_state=False), 'rank_m..."
+      "value": "mappingproxy({'pareto': MethodRegistryEntry(factory=<function _build_pareto at 0x…>, normalizations=('none',), min_group_size=2, supports_alert=True, has_fitted_state=False), 'rank_mean': MethodReg..."
     },
     "MedianMadScaler": {
       "kind": "class",
@@ -3150,7 +3150,7 @@
     "WEIGHTING_REGISTRY": {
       "kind": "constant",
       "qualified_name": "tradestat.trade.aggregation.WEIGHTING_REGISTRY",
-      "value": "{'entropy': <function entropy_weights at 0x…>, 'critic': <function critic_weights at 0x…>, 'pca': <function pca_weights at 0x…>, 'pca_oecd': <function <..."
+      "value": "{'entropy': <function entropy_weights at 0x…>, 'critic': <function critic_weights at 0x…>, 'pca': <function pca_weights at 0x…>, 'pca_oecd': <function <lambda> at 0x…>, 'auto': <function auto_weigh..."
     },
     "WeightedAggregator": {
       "kind": "class",
@@ -3771,7 +3771,7 @@
     "AGGREGATION_REGISTRY": {
       "kind": "constant",
       "qualified_name": "tradestat.trade.aggregation.estimators.AGGREGATION_REGISTRY",
-      "value": "{'weighted_sum': <function weighted_sum_score at 0x…>, 'geometric_mean': <function geometric_mean_score at 0x…>, 'rank_mean': <function rank_mean_score at 0x…..."
+      "value": "{'weighted_sum': <function weighted_sum_score at 0x…>, 'geometric_mean': <function geometric_mean_score at 0x…>, 'rank_mean': <function rank_mean_score at 0x…>, 'mpi': <function mpi_score at 0x…>, ..."
     },
     "BenefitOfDoubtScorer": {
       "kind": "class",
@@ -3931,7 +3931,7 @@
     "WEIGHTING_REGISTRY": {
       "kind": "constant",
       "qualified_name": "tradestat.trade.aggregation.estimators.WEIGHTING_REGISTRY",
-      "value": "{'entropy': <function entropy_weights at 0x…>, 'critic': <function critic_weights at 0x…>, 'pca': <function pca_weights at 0x…>, 'pca_oecd': <function <..."
+      "value": "{'entropy': <function entropy_weights at 0x…>, 'critic': <function critic_weights at 0x…>, 'pca': <function pca_weights at 0x…>, 'pca_oecd': <function <lambda> at 0x…>, 'auto': <function auto_weigh..."
     },
     "WeightedAggregator": {
       "kind": "class",
@@ -4026,7 +4026,7 @@
     "METHOD_REGISTRY": {
       "kind": "constant",
       "qualified_name": "tradestat.trade.aggregation.methods.METHOD_REGISTRY",
-      "value": "mappingproxy({'pareto': MethodRegistryEntry(factory=<function _build_pareto at 0x…>, normalizations=('none',), min_group_size=2, supports_alert=True, has_fitted_state=False), 'rank_m..."
+      "value": "mappingproxy({'pareto': MethodRegistryEntry(factory=<function _build_pareto at 0x…>, normalizations=('none',), min_group_size=2, supports_alert=True, has_fitted_state=False), 'rank_mean': MethodReg..."
     },
     "MethodRegistryEntry": {
       "kind": "class",

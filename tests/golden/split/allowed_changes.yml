@@ -161,7 +161,7 @@ changes:
   after:
     kind: constant
     qualified_name: kedro_pipeline.methodology.LOCK
-    value: 'MethodologyLock(path=Path(''<REPO_ROOT>/kedro_pipeline/methodology.lock''), sources={''HHI'': (''tradestat.trade.vulnerabilities.metrics::HerfindahlHirschmanIndex''...'
+    value: 'MethodologyLock(path=Path(''<REPO_ROOT>/kedro_pipeline/methodology.lock''), sources={''HHI'': (''tradestat.trade.vulnerabilities.metrics::HerfindahlHirschmanIndex'', ''tradestat.trade.vulnerabilities.base...'
   justification: '7. Injection des déclarations du projet : liaison du projet au mécanisme générique : `LOCK` réunit
     le chemin du verrou, les déclarations et la commande ; `load_lock()` lit le verrou du projet (même fichier,
     même contenu, même mise en cache qu''avant).'
@@ -3620,7 +3620,7 @@ changes:
       kind: constant
       qualified_name: kedro_pipeline.invalidation.INVALIDATION
       value: Invalidation(steps=(InvalidableStep(name='partners', dimensions=frozenset({'classification', 'product', 'reporter'}),
-        names=<function partner_names at 0x…>, dataset=None), Invalidabl...
+        names=<function partner_names at 0x…>, dataset=None), InvalidableStep(name='net...
     flow_qualifiers:
       kind: function
       qualified_name: kedro_pipeline.invalidation.flow_qualifiers

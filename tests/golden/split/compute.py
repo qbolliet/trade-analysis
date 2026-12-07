@@ -119,6 +119,13 @@ TEST_ROOT_VALUE = "/trade-golden-test-root"
 TEST_ROOT_MARKER = "<TRADE_TEST_ROOT>"
 REPO_ROOT_MARKER = "<REPO_ROOT>"
 
+# Chemin situé sous un marqueur, jusqu'au premier guillemet ou blanc
+_MARKED_PATH = re.compile(
+    rf"(?:{re.escape(TEST_ROOT_MARKER)}|{re.escape(REPO_ROOT_MARKER)})[^'\"\s]*"
+)
+# Longueur maximale d'une représentation de constante dans les références d'API
+API_REPR_LENGTH = 200
+
 # Paquets dont l'API publique est figée
 API_PACKAGES: Tuple[str, ...] = ("tradestat", "kedro_pipeline")
 
@@ -228,7 +235,8 @@ def normalize(obj: Any) -> Any:
 
     The ``test`` environment writes under a temporary root, and some public
     constants are absolute paths of the repository: both are replaced by
-    markers so that a reference does not depend on the workstation.
+    markers so that a reference does not depend on the workstation. The path
+    below a marker is written with forward slashes on every system.
 
     Args:
         obj: Structure (or string) to normalise.
@@ -239,11 +247,14 @@ def normalize(obj: Any) -> Any:
     Examples:
         >>> normalize({"a": [REPO_ROOT.as_posix() + "/x"]})
         {'a': ['<REPO_ROOT>/x']}
+        >>> normalize(REPO_ROOT.as_posix() + r"\\x\\y")
+        '<REPO_ROOT>/x/y'
     """
     if isinstance(obj, str):
         for path, marker in _machine_paths():
             obj = obj.replace(path, marker)
-        return obj
+        # Séparateurs Windows (simples ou doublés par `repr`) du reste du chemin
+        return _MARKED_PATH.sub(lambda match: re.sub(r"\\+", "/", match.group()), obj)
     if isinstance(obj, dict):
         return {normalize(key): normalize(value) for key, value in obj.items()}
     if isinstance(obj, list):
@@ -1040,13 +1051,44 @@ def _sort_set_reprs(obj: Any) -> Any:
     return obj
 
 
+# Fonction de troncature des représentations de constantes
+def _truncate_reprs(obj: Any, max_length: int = API_REPR_LENGTH) -> Any:
+    """Truncate the ``value`` strings of an API snapshot.
+
+    Done after normalisation: truncating the raw ``repr`` would cut at a place
+    depending on the length of memory addresses and machine paths.
+
+    Args:
+        obj: API snapshot (or part of it).
+        max_length: Maximum length of a ``value`` string.
+
+    Returns:
+        The same structure, long ``value`` strings ending with ``...``.
+
+    Examples:
+        >>> _truncate_reprs({"value": "abcdefgh"}, max_length=6)
+        {'value': 'abc...'}
+    """
+    if isinstance(obj, dict):
+        return {
+            key: value[: max_length - 3] + "..."
+            if key == "value" and isinstance(value, str) and len(value) > max_length
+            else _truncate_reprs(value, max_length)
+            for key, value in obj.items()
+        }
+    if isinstance(obj, list):
+        return [_truncate_reprs(value, max_length) for value in obj]
+    return obj
+
+
 # Fonction de capture de l'API publique d'un paquet
 def compute_api(package: str) -> Dict[str, Any]:
     """Snapshot the public API of a package with ``tools/api_snapshot.py``.
 
     The snapshot runs in a subprocess so that importing every module of the
     package leaves the current process untouched. Memory addresses, machine
-    paths and the order of set elements are normalised.
+    paths and the order of set elements are normalised, then long constant
+    representations are truncated.
 
     Args:
         package: Root package.
@@ -1067,7 +1109,7 @@ def compute_api(package: str) -> Dict[str, Any]:
         }
         completed = subprocess.run(
             [sys.executable, str(REPO_ROOT / "tools" / "api_snapshot.py"), str(output),
-             "--packages", package, "--public-without-all"],
+             "--packages", package, "--public-without-all", "--max-repr-length", "0"],
             cwd=REPO_ROOT, env=environ, capture_output=True, text=True, encoding="utf-8",
             errors="replace", check=False,
         )
@@ -1076,7 +1118,7 @@ def compute_api(package: str) -> Dict[str, Any]:
         text = output.read_text(encoding="utf-8")
     text = re.sub(r" at 0x[0-9A-Fa-f]+", " at 0x…", text)
     text = re.sub(r"\b(?:Windows|Posix)Path\(", "Path(", text)
-    return normalize(_sort_set_reprs(json.loads(text)))
+    return _truncate_reprs(normalize(_sort_set_reprs(json.loads(text))))
 
 
 # ──────────────────────────────────────────────────────────────────────

@@ -2007,7 +2007,7 @@
     "BUSINESS_PIPELINES": {
       "kind": "constant",
       "qualified_name": "kedro_pipeline.pipeline_registry.BUSINESS_PIPELINES",
-      "value": "{'downloads': <module 'kedro_pipeline.pipelines.downloads' from '<REPO_ROOT>\\\\kedro_pipeline\\\\pipelines\\\\downloads\\\\__init__.py'>, 'baci': <module 'kedro_pipeli..."
+      "value": "{'downloads': <module 'kedro_pipeline.pipelines.downloads' from '<REPO_ROOT>/kedro_pipeline/pipelines/downloads/__init__.py'>, 'baci': <module 'kedro_pipeline.pipelines.baci' from '<REPO_ROOT>/kedr..."
     },
     "register_pipelines": {
       "kind": "function",
@@ -2423,7 +2423,7 @@
     "CONFIG_LOADER_ARGS": {
       "kind": "constant",
       "qualified_name": "kedro_pipeline.settings.CONFIG_LOADER_ARGS",
-      "value": "{'base_env': 'base', 'default_run_env': 'local', 'merge_strategy': {'parameters': 'soft'}, 'custom_resolvers': {'trade.env': <function resolve_tracking_env at 0x…>, 'trade.test_root'..."
+      "value": "{'base_env': 'base', 'default_run_env': 'local', 'merge_strategy': {'parameters': 'soft'}, 'custom_resolvers': {'trade.env': <function resolve_tracking_env at 0x…>, 'trade.test_root': EnvironmentRo..."
     },
     "CONFIG_LOADER_CLASS": {
       "kind": "class",

@@ -11,6 +11,8 @@ jobs:
   tests:
     uses: ./.github/workflows/reusable-tests.yml
     with:
+      # Version de l'image Docker : les références d'API (signatures) en dépendent
+      python-version: "3.13"
       # Sans l'extra `optimal-transport` (jax) pour la vitesse : import paresseux
       uv-args: --group dev --extra tracking
       # Contrats d'import (.importlinter) : méthodologie sans orchestration, socle sans
