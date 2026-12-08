@@ -36,16 +36,10 @@ COPY pyproject.toml uv.lock README.md ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --no-install-project ${UV_EXTRAS}
 
-# Code source et configuration copiés dans /app, chemins relatifs au contexte de build
-# (config/local/ est exclu par .dockerignore, que le montage du contexte respecte).
-#   --build-arg PROJECT_PATHS="mon_paquet armature conf"
-# Montage plutôt que COPY : COPY n'accepte pas une liste de chemins issue d'un argument ;
-# la propriété des fichiers est fixée par le COPY --chown de l'étage final
-ARG PROJECT_PATHS="trade_analysis config"
-RUN --mount=type=bind,source=.,target=/src \
-    for path in ${PROJECT_PATHS}; do \
-        mkdir -p "/app/$(dirname "$path")" && cp -a "/src/$path" "/app/$path" || exit 1; \
-    done
+# Code et configuration du projet (config/local/ exclu par .dockerignore) ; la propriété
+# des fichiers est fixée par le COPY --chown de l'étage final
+COPY trade_analysis ./trade_analysis
+COPY config ./config
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev ${UV_EXTRAS}
 
@@ -60,7 +54,8 @@ RUN /app/.venv/bin/python -c "import duckdb; c = duckdb.connect(); [c.install_ex
 # ---------------------------------------------------------------------------
 FROM python:3.13-slim
 
-# postgresql-client : sauvegarde pg_dump du catalogue DuckLake (PD-16)
+# postgresql-client : sauvegarde logique (pg_dump) des catalogues DuckLake par la
+# maintenance hebdomadaire
 RUN apt-get update \
     && apt-get install -y --no-install-recommends postgresql-client ca-certificates \
     && rm -rf /var/lib/apt/lists/* \
@@ -80,4 +75,4 @@ USER 1000
 # Pas d'entrypoint : les pods Argo appellent explicitement la commande
 # (python -m trade_analysis run --nodes <tâche>)
 ENTRYPOINT []
-CMD ["python", "-c", "import tradestat; print('ok')"]
+CMD ["python", "-c", "import trade_analysis; print('ok')"]

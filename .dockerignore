@@ -6,6 +6,8 @@
 .env
 **/__pycache__
 .pytest_cache
+.ruff_cache
+.env.*
 
 # Secrets : ne jamais copier dans une image
 sspcloud_access_script.txt
@@ -15,6 +17,9 @@ config/local/
 # Non nécessaires à l'exécution
 notebooks/
 tests/
+docs/
+helm/
+deploy/
 logs/
 data/
 mlruns/
