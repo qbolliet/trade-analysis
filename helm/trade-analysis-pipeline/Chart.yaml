@@ -9,7 +9,7 @@ type: application
 # Version du chart (semver), indépendante de celle de l'image
 version: 0.1.0
 # Étiquette d'image par défaut (valeur image.tag vide)
-appVersion: "qb-vulnerabilities"
+appVersion: "main"
 keywords: [kedro, argo-workflows, pipeline]
 home: https://github.com/qbolliet/trade-analysis
 sources:

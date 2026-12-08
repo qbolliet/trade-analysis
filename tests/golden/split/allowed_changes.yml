@@ -61,6 +61,12 @@
 #      utilitaires. Les tâches Kedro gardent l'expérience du tag
 #      `experiment.*` de leur nœud (`experiments_by_node` inchangé), posée par le
 #      rendu Argo dans `MLFLOW_EXPERIMENT_NAME` et lue par `mlflow.yml`.
+#  10. Étiquette d'image par défaut des charts (`appVersion`) : `main`, étiquette de la
+#      branche principale publiée par la CI du projet, à la place de
+#      `qb-vulnerabilities`, branche de l'ancien dépôt que plus rien ne publie et dont
+#      l'image ne contient pas le paquet `trade_analysis`. Le dépôt d'image, les
+#      ressources et leurs spécifications restent identiques ; la production fixe une
+#      étiquette `sha-<court>` par ses valeurs.
 #
 # Schéma d'une entrée de `changes` :
 #
@@ -5148,3 +5154,24 @@ changes:
     ses modules ; la coupure tombe dans le nom du paquet renommé, que la règle de paquet ne reconnaît pas comme mot entier.
     Mêmes pipelines, dans le même ordre.'
   prompt: R-10
+- reference: k8s-*.yaml
+  path: /backend/*/metadata/labels/app.kubernetes.io~1version
+  before: qb-vulnerabilities
+  after: main
+  justification: '10. Étiquette d''image par défaut : `main`, publiée par la CI du projet ; l''ancienne
+    étiquette désigne une image sans le paquet `trade_analysis`.'
+  prompt: R-11
+- reference: k8s-*.yaml
+  path: /backend/Pod~1trade-pipeline-preflight/spec/containers/0/image
+  before: ghcr.io/qbolliet/trade-analysis:qb-vulnerabilities
+  after: ghcr.io/qbolliet/trade-analysis:main
+  justification: '10. Étiquette d''image par défaut : `main`, publiée par la CI du projet ; l''ancienne
+    étiquette désigne une image sans le paquet `trade_analysis`.'
+  prompt: R-11
+- reference: k8s-*.yaml
+  path: /backend/WorkflowTemplate~1trade-pipeline/spec/arguments/parameters/0/value
+  before: qb-vulnerabilities
+  after: main
+  justification: '10. Étiquette d''image par défaut : `main`, publiée par la CI du projet ; l''ancienne
+    étiquette désigne une image sans le paquet `trade_analysis`.'
+  prompt: R-11

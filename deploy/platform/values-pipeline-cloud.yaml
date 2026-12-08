@@ -7,8 +7,9 @@ discovery:
   enabled: false
 image:
   repository: ghcr.io/qbolliet/trade-analysis
-  # Vide : appVersion du chart. Une étiquette immuable par version remplacera cette valeur
-  # avec la publication de l'image par la CI du projet
+  # Vide : appVersion du chart, soit l'étiquette mobile de la branche principale. À
+  # remplacer dans le dépôt plateforme par une étiquette immuable `sha-<SHA court>` publiée
+  # par la CI du projet
   tag: ""
 argo:
   # Version du contrôleur Argo Workflows du cluster
