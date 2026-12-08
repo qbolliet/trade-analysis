@@ -62,7 +62,7 @@ def test_reference_unchanged(reference) -> None:
 def test_every_reference_file_is_known() -> None:
     """No stray file in the reference folder (renamed or removed references)."""
     known = {reference.name for reference in compute.references()}
-    support = {"compute.py", "allowed_changes.yml"}
+    support = {"compute.py", "api_snapshot.py", "allowed_changes.yml"}
     stray = sorted(
         path.name for path in compute.GOLDEN_DIR.iterdir()
         if path.is_file() and path.name not in known | support
@@ -132,6 +132,27 @@ def test_change_in_text_reference() -> None:
         [_change(reference="serving-*.sql", path="text", before="old", after="new")],
     )
     assert value == "SELECT new FROM t" and not unused
+
+
+def test_package_rule_renames_keys_and_strings() -> None:
+    """A package rule renames the package as a whole word, after the entries before it."""
+    stored = {"old.io": {"signature": "(x: old.io.T)"}, "command": ["python", "-m", "old"], "other": "old_name"}
+    changes = [
+        _change(path="/old.io/signature", before="(x: old.io.T)", after="(x: old.base.T)"),
+        _change(path="package", before="old", after="new"),
+    ]
+    value, unused = compute.apply_allowed_changes(_reference(), stored, changes)
+    assert value == {"new.io": {"signature": "(x: new.base.T)"}, "command": ["python", "-m", "new"], "other": "old_name"}
+    assert not unused
+
+
+def test_package_rule_needs_identifiers(tmp_path: Path) -> None:
+    """A package rule whose names are not identifiers is rejected."""
+    path = tmp_path / "allowed_changes.yml"
+    entry = {"reference": "x", "path": "package", "before": "old.io", "after": "new", "justification": "ok", "prompt": "R-10"}
+    path.write_text(yaml.safe_dump({"changes": [entry]}), encoding="utf-8")
+    with pytest.raises(ValueError, match="package rule"):
+        compute.load_allowed_changes(path)
 
 
 def test_change_matching_nothing_is_obsolete() -> None:

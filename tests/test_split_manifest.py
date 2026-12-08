@@ -1,14 +1,17 @@
 """Tests of the file manifest of the repository split and of its import analysis.
 
-Unit tests run on a small temporary repository; the last tests check the real
-manifest (exhaustive and valid) and that the coupling report is up to date.
+Unit tests run on a small temporary repository; the last test checks that every
+target the manifest assigns to the project exists in this repository. The
+manifest and the coupling report describe the tree at the ``pre-split`` tag of
+the original repository: the report is an archive there and is no longer
+regenerated here, and the exhaustiveness of the manifest is a property of that
+tree, not of this one.
 """
 # Importation des modules
 # Modules de base
 from __future__ import annotations
 
 import importlib.util
-import shutil
 import sys
 from pathlib import Path
 from types import ModuleType
@@ -240,22 +243,49 @@ def test_report_groups_by_prompt() -> None:
 # Dépôt réel
 # ──────────────────────────────────────────────────────────────────────
 
-@pytest.fixture(scope="module")
-def real_outcome():
-    """Check the real manifest (git required)."""
-    if shutil.which("git") is None:
-        pytest.skip("git not available")
-    return cm.run_checks(REPO_ROOT)
+# Cibles du projet volontairement absentes de l'arbre : déplacement reporté à la
+# réorganisation de la documentation (cible -> chemin actuel) et tests des scripts non
+# migrés, réécrits sur les tâches Kedro sous un nouveau nom (cible -> nouveau fichier)
+DEFERRED_TARGETS: Dict[str, str] = {
+    "docs/history/REFACTORING_ARCHITECTURE.md": "REFACTORING_ARCHITECTURE.md",
+    "docs/history/REFACTORING_PROMPTS.md": "REFACTORING_PROMPTS.md",
+}
+RENAMED_SCRIPT_TESTS: Dict[str, str] = {
+    "tests/test_publish_serving_script.py": "tests/test_publish_serving_node.py",
+    "tests/test_scripts_coherence.py": "tests/test_coherence_config.py",
+    "tests/test_scripts_coherence_e2e.py": "tests/test_coherence_e2e.py",
+    "tests/test_scripts_network_parallel_e2e.py": "tests/test_network_parallel_e2e.py",
+    "tests/test_scripts_partners_e2e.py": "tests/test_partners_e2e.py",
+    "tests/test_scripts_synthesis.py": "tests/test_synthesis_queries.py",
+    "tests/test_scripts_synthesis_e2e.py": "tests/test_synthesis_e2e.py",
+    "tests/test_scripts_synthesis_incremental_e2e.py": "tests/test_synthesis_incremental_e2e.py",
+    "tests/test_scripts_synthesis_parallel_e2e.py": "tests/test_synthesis_parallel_e2e.py",
+    "tests/tracking/test_process_baci_hs_e2e.py": "tests/tracking/test_baci_node_report_e2e.py",
+    "tests/tracking/test_run_report_script.py": "tests/tracking/test_run_report_hooks.py",
+    "tests/tracking/test_scripts_report_e2e.py": "tests/tracking/test_serving_node_report_e2e.py",
+}
 
 
-def test_real_manifest_is_exhaustive_and_valid(real_outcome) -> None:
-    """Every file of the repository appears once in the manifest, with a valid entry."""
-    assert real_outcome.errors == [], "\n".join(real_outcome.errors)
+# Fonction des cibles du projet déclarées par le manifeste
+def _project_targets() -> List[str]:
+    """Targets of the project in the manifest, package renamed to ``trade_analysis``."""
+    targets = []
+    for entry in cm.load_manifest():
+        parts = entry.parts or (None,)
+        for part in parts:
+            target = part.target if part is not None else entry.target
+            if "project" in entry.part_destinations(part) and target:
+                targets.append(target.replace("kedro_pipeline/", "trade_analysis/", 1))
+    return sorted(set(targets))
 
 
-def test_real_coupling_report_is_up_to_date(real_outcome) -> None:
-    """The committed coupling report matches the current manifest and imports."""
-    current = cm.REPORT_PATH.read_text(encoding="utf-8")
-    assert current == real_outcome.report, (
-        "refactoring/coupling-report.md is stale: run `uv run python refactoring/check_manifest.py --write-report`."
-    )
+def test_every_project_target_exists() -> None:
+    """Each target of the project exists, or is a declared deferred move or renamed script test."""
+    replacements = {**DEFERRED_TARGETS, **RENAMED_SCRIPT_TESTS}
+    missing = [
+        target for target in _project_targets()
+        if not (REPO_ROOT / replacements.get(target, target)).exists()
+    ]
+    assert missing == [], f"project targets absent from the repository: {missing}"
+    stale = sorted(target for target in replacements if (REPO_ROOT / target).exists())
+    assert stale == [], f"declared as moved or renamed but still present: {stale}"
