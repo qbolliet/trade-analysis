@@ -1,6 +1,6 @@
 [project]
 name = "trade-analysis"
-version = "0.1.0"
+version = "0.1.1"
 description = "Backend Kedro de l'analyse du commerce international, construit sur armature et tradestat"
 readme = "README.md"
 requires-python = ">=3.13,<3.15"
