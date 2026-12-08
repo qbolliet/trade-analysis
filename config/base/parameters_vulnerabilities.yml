@@ -3,11 +3,11 @@
 vulnerabilities:
   # Configuration du calcul des indicateurs de vulnérabilité commerciale.
   #
-  # Deux familles d'indicateurs, deux scripts ordonnançables indépendamment, mais
+  # Deux familles d'indicateurs, deux nœuds ordonnançables indépendamment, mais
   # un seul catalogue DuckLake (VULNERABILITIES.DBNAME / CATALOG_ALIAS) :
-  #   - compute_trade_vulnerabilities.py  : indices partenaires (HHI, CDI2, CDI3)
+  #   - compute_partner_vulnerabilities  : indices partenaires (HHI, CDI2, CDI3)
   #     sur les flux Eurostat Comext          -> bloc VULNERABILITIES + TRACKING + PARAMETERS
-  #   - compute_network_vulnerabilities.py : indices de réseau (centralité,
+  #   - compute_network_vulnerabilities  : indices de réseau (centralité,
   #     clustering, diamètre, SPOF) sur les flux BACI
   #                                           -> bloc NETWORK_VULNERABILITIES
 
@@ -62,8 +62,8 @@ vulnerabilities:
         # en compte
 
   # Suivi d'exécution MLflow (l'URI du serveur vient de la variable
-  # MLFLOW_TRACKING_URI, le nom d'expérience de experiments.yml). Dépendance
-  # optionnelle : installer l'extra « tracking » (uv sync --extra tracking).
+  # MLFLOW_TRACKING_URI ; l'expérience est celle du tag `experiment.*` du nœud,
+  # posée par le rendu Argo dans MLFLOW_EXPERIMENT_NAME).
   TRACKING:
     # Publication des artefacts de synthèse (cellules les plus vulnérables,
     # comptes d'alertes, agrégats manquants, déciles)

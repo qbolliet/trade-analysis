@@ -1,6 +1,6 @@
 # Rapport de run MLflow : verdict, contrôles déclaratifs, description et rapport HTML
-# publiés par chaque étape à la fin de son exécution (scripts transitoires, puis nœuds
-# Kedro, qui reçoivent ce bloc en paramètre `tracking`).
+# publiés par chaque nœud Kedro à la fin de son exécution (il reçoit ce bloc en paramètre
+# `tracking`).
 tracking:
   # Métriques système du pod (onglet « System metrics »). Les variables
   # MLFLOW_ENABLE_SYSTEM_METRICS_LOGGING / MLFLOW_SYSTEM_METRICS_SAMPLING_INTERVAL sont
@@ -30,7 +30,7 @@ tracking:
   # « toutes les unités prévues traitées » (warning).
   #   op : < <= > >= == !=   (le contrôle est RÉUSSI quand `valeur op seuil` est vrai)
   #   severity : warning | error ; métrique absente → contrôle ignoré (« skipped »)
-  # Les métriques visées sont celles RÉELLEMENT émises par les scripts (un test le vérifie).
+  # Les métriques visées sont celles RÉELLEMENT émises par les nœuds (un test le vérifie).
   # Seuils initiaux à calibrer sur les premières exécutions réelles.
   CHECKS:
     "download_*":
@@ -58,8 +58,8 @@ tracking:
     compute_partner_vulnerabilities:
       - {metric: partners/import/cells/n_total,            op: ">",  threshold: 0,    severity: warning, label: "Cellules de vulnérabilité calculées (import)"}
       - {metric: partners/export/cells/n_total,            op: ">",  threshold: 0,    severity: warning, label: "Cellules de vulnérabilité calculées (export)"}
-    # Scripts : un run par millésime (compute_network_vulnerabilities_<millésime>) ; Kedro :
-    # un run pour le nœud, contrôles évalués sur chaque millésime
+    # Un run pour le nœud, contrôles évalués sur chaque millésime (motif avec joker : les
+    # noms suffixés par millésime restent couverts)
     "compute_network_vulnerabilities*":
       - {metric: network/import/cells/n_total,             op: ">",  threshold: 0,    severity: warning, label: "Cellules de vulnérabilité de réseau calculées (import)"}
       - {metric: network/export/cells/n_total,             op: ">",  threshold: 0,    severity: warning, label: "Cellules de vulnérabilité de réseau calculées (export)"}

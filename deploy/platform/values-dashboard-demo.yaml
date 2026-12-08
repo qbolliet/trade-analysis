@@ -1,0 +1,13 @@
+# Valeurs du frontend de trade-analysis dans l'environnement `demo` du dépôt plateforme
+# (`apps/trade-analysis/values-dashboard-demo.yaml`) : celles de `cloud`, tableau de bord
+# importé sur le schéma de service de la démonstration et son année par défaut.
+platform: onyxia
+superset:
+  enabled: true
+  ingress:
+    enabled: true
+    ingressClassName: onyxia
+    hostname: user-qbollietdgddi-trade.user.lab.sspcloud.fr
+dashboardImport:
+  schema: demo_dashboard
+  defaultYear: "2021"

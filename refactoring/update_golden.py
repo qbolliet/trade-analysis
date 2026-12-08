@@ -39,9 +39,8 @@ from typing import List, Optional, Sequence
 # Racine du dépôt et module de calcul des références
 REPO_ROOT = Path(__file__).resolve().parents[1]
 COMPUTE_PATH = REPO_ROOT / "tests" / "golden" / "split" / "compute.py"
-# Charts dont les dépendances amont (dépôts Helm distants) sont téléchargées
-# (frontend seul : la bibliothèque du backend est locale)
-HELM_DEPENDENCY_CHARTS = ("helm/trade-analysis-dashboard",)
+# Charts dont les dépendances amont (dépôts Helm distants ou registre OCI) sont téléchargées
+HELM_DEPENDENCY_CHARTS = ("helm/trade-analysis-pipeline", "helm/trade-analysis-dashboard")
 
 
 # Fonction de chargement du module de calcul
@@ -63,10 +62,10 @@ def build_helm_dependencies(compute: ModuleType) -> int:
     """Download the upstream chart archives pinned by the ``Chart.lock`` files.
 
     Each archive is fetched with ``helm pull <name> --repo <url> --version
-    <locked version>`` into the ignored ``helm/<chart>/charts/`` folder. Unlike
-    ``helm dependency build``, this needs no ``helm repo add`` and never touches
-    ``Chart.lock``; the local library chart is not packaged (the references render
-    it from source).
+    <locked version>`` (``helm pull oci://<registry>/<name>`` for an OCI
+    dependency, such as the library of the backend) into the ignored
+    ``helm/<chart>/charts/`` folder. Unlike ``helm dependency build``, this needs
+    no ``helm repo add`` and never touches ``Chart.lock``.
 
     Args:
         compute: The computation module (Helm command, chart locks).
@@ -87,10 +86,15 @@ def build_helm_dependencies(compute: ModuleType) -> int:
                 print(f"[present] {archive.relative_to(REPO_ROOT).as_posix()}")
                 continue
             destination.mkdir(parents=True, exist_ok=True)
-            print(f"helm pull {dependency['name']} --repo {repository} --version {dependency['version']}")
+            # Registre OCI : la référence complète du chart remplace le couple nom + dépôt
+            if repository.startswith("oci://"):
+                source = [f"{repository.rstrip('/')}/{dependency['name']}"]
+            else:
+                source = [str(dependency["name"]), "--repo", repository]
+            print(f"helm pull {' '.join(source)} --version {dependency['version']}")
             completed = subprocess.run(
-                [*command, "pull", str(dependency["name"]), "--repo", repository,
-                 "--version", str(dependency["version"]), "--destination", f"{chart}/charts"],
+                [*command, "pull", *source, "--version", str(dependency["version"]),
+                 "--destination", f"{chart}/charts"],
                 cwd=REPO_ROOT, check=False,
             )
             if completed.returncode != 0:

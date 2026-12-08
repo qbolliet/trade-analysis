@@ -1,8 +1,8 @@
 """Kedro pipelines of the trade vulnerability project, one sub-package per block.
 
 Each sub-package exposes ``create_pipeline()``: thin nodes calling the step
-functions of :mod:`kedro_pipeline.steps`. The registry
-(:mod:`kedro_pipeline.pipeline_registry`) sums them into ``__default__`` and
+functions of :mod:`trade_analysis.steps`. The registry
+(:mod:`trade_analysis.pipeline_registry`) sums them into ``__default__`` and
 filters the two cadences, ``daily`` and ``weekly``, by tag.
 """
 # Importation des modules

@@ -16,7 +16,7 @@ from typing import Dict
 import pytest
 
 from armature.freshness import ForceSpec, FreshnessRegistry, RegistryEntry, Unit, UnitPlan, units_to_compute
-from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+from trade_analysis.freshness_scope import FORCE_SCOPE_FILTERS
 
 # Instants de référence
 T0 = datetime(2026, 1, 1, tzinfo=timezone.utc)

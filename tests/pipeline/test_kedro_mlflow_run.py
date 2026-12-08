@@ -173,7 +173,7 @@ def test_a_failed_step_publishes_a_failed_report(workflow, monkeypatch: pytest.M
 
     monkeypatch.setenv("WORKFLOW_ID", "wf-failed")
     monkeypatch.setattr(
-        "kedro_pipeline.pipelines.serving.nodes.publish_dashboard",
+        "trade_analysis.pipelines.serving.nodes.publish_dashboard",
         lambda *args, **kwargs: StepResult("serving", 1, 0, failures={"publication": "boom"}),
     )
     with pytest.raises(Exception):
@@ -191,7 +191,7 @@ def test_an_exception_before_the_report_gets_the_reduced_description(
         raise ValueError("catalogue introuvable")
 
     monkeypatch.setenv("WORKFLOW_ID", "wf-crash")
-    monkeypatch.setattr("kedro_pipeline.pipelines.serving.nodes.source_tables", crash)
+    monkeypatch.setattr("trade_analysis.pipelines.serving.nodes.source_tables", crash)
     with pytest.raises(Exception):
         _run_task("publish_serving")
     run = _runs_of(workflow.client, "wf-crash")["publish_serving"]
@@ -245,7 +245,7 @@ def test_project_run_command_passes_the_runtime_parameters(workflow) -> None:
     env = {**os.environ, "WORKFLOW_ID": "wf-project-run"}
     completed = subprocess.run(
         [
-            sys.executable, "-m", "kedro_pipeline", "--pipeline=__default__", "--env=test",
+            sys.executable, "-m", "trade_analysis", "--pipeline=__default__", "--env=test",
             f"--nodes={MAINTENANCE}",
             "--params=runtime.FORCE_STEPS=partners;synthesis,runtime.FORCE_METRICS=,runtime.FORCE_METHODS=",
         ],

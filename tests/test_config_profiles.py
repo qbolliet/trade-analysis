@@ -15,7 +15,7 @@ from typing import Any, Iterator, List, Tuple
 import pytest
 import yaml
 
-from kedro_pipeline.config import active_targets, experiment_name
+from trade_analysis.config import active_targets
 from armature.kedro.config import load_parameters
 
 
@@ -73,7 +73,7 @@ def test_runtime_config_values() -> None:
 
 def test_baci_targets_cover_every_vintage_newest_first() -> None:
     """Cibles BACI : sept millésimes, du plus récent au plus ancien, START_YEAR ≥ 1994."""
-    from scripts.process_baci_hs import resolve_target_start_years
+    from trade_analysis.steps._config import resolve_target_start_years
 
     runtime = BASE["runtime"]
     targets = BASE["baci"]["CLASSIFICATIONS"]["TARGETS"]
@@ -106,15 +106,7 @@ def test_demo_serving_uses_same_catalog_and_its_own_schema() -> None:
     demo = MERGED_DEMO["serving"]
     assert (demo["DBNAME"], demo["DATA_PATH"]) == (prod["DBNAME"], prod["DATA_PATH"])
     assert (prod["SCHEMA"], demo["SCHEMA"]) == ("dashboard", "demo_dashboard")
-    assert experiment_name("serving", "demo").startswith("demo-")
     assert demo["TABLES"] == prod["TABLES"]
-
-
-@pytest.mark.parametrize("block", ["downloads", "baci", "vulnerabilities", "serving"])
-def test_demo_experiments_are_prefixed(block: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Expériences MLflow demo isolées de la production (préfixe demo-)."""
-    monkeypatch.delenv("MLFLOW_EXPERIMENT_NAME", raising=False)
-    assert experiment_name(block, "demo") == f"demo-{experiment_name(block, 'base')}"
 
 
 def test_demo_outputs_are_isolated() -> None:
@@ -246,7 +238,7 @@ def test_flows_are_the_same_for_partners_network_and_synthesis(env: str) -> None
 ])
 def test_nomenclature_vintages_and_provisional_flag(env: str, vintages, provisional) -> None:
     """Millésimes historiques, drapeau provisoire et registre fragmenté par classification."""
-    from kedro_pipeline.config import requested_vintages
+    from trade_analysis.config import requested_vintages
 
     params = load_parameters(env)
     vulnerabilities = params["vulnerabilities"]

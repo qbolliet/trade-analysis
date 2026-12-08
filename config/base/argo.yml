@@ -15,7 +15,7 @@
 namespace: user-qbollietdgddi
 deployment:
   image: ghcr.io/qbolliet/trade-analysis
-  tag: qb-vulnerabilities
+  tag: main
   target_platform: linux/amd64
   context: ./
   dockerfile: docker/Dockerfile

@@ -6,11 +6,11 @@ parameters, configuration resolvers, order of the hooks, guarded MLflow hook
 instead of the kedro-mlflow one). ``CONF_SOURCE`` and ``CONFIG_LOADER_ARGS``
 are also the single source of the arguments of
 :func:`armature.kedro.config.load_parameters`, which reproduces the Kedro
-configuration merge for the transitional scripts.
+configuration merge outside a Kedro session (configuration checks, tests).
 """
 # Importation des modules
 from armature.kedro.settings import project_settings
-from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+from trade_analysis.freshness_scope import FORCE_SCOPE_FILTERS
 
 # Réglages du projet :
 # - espace de noms `trade` : résolveurs `trade.env` (variables du suivi MLflow posées
@@ -21,14 +21,11 @@ from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
 #   surcharges de poste, non versionnées), cloud (exécution dans Argo), demo (périmètre
 #   de présentation), test (exécution locale complète sur données simulées) ;
 # - filtres de périmètre d'un forçage ponctuel (pays, produits, périodes, millésimes),
-#   décrits dans le tag `forced` des runs MLflow ;
-# - motif `experiments` : noms d'expériences MLflow des scripts transitoires, hors des
-#   paramètres (ce ne sont pas des valeurs méthodologiques).
+#   décrits dans le tag `forced` des runs MLflow.
 _SETTINGS = project_settings(
     "trade",
     test_root_env="TRADE_TEST_ROOT",
     scope_filters=FORCE_SCOPE_FILTERS,
-    extra_config_patterns={"experiments": ("experiments*", "experiments*/**")},
     conf_source="config",
 )
 

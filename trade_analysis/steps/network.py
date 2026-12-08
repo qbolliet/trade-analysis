@@ -50,13 +50,13 @@ from statflows.storage.json import Loader, Saver
 # Poignées DuckLake
 from armature.ducklake import DuckLakeTable, attached_catalog_alias
 # Révision méthodologique du verrou (recalcul après correction d'une formule)
-from kedro_pipeline.methodology import revised
+from trade_analysis.methodology import revised
 # Parallélisme intra-pod (carte parallèle, erreurs transmissibles)
 from armature.parallel import parallel_map, serialisable_exception
 # Module d'utilitaires de téléchargement
 from statflows.core.download import _now
 # Registres de fraîcheur v2 (fragments, empreintes, forçage)
-from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+from trade_analysis.freshness_scope import FORCE_SCOPE_FILTERS
 from armature.freshness import (
     ForceSpec,
     FreshnessRegistry,
@@ -69,11 +69,11 @@ from armature.freshness import (
     units_to_compute,
 )
 # Complétude d'une passe BACI (amont, lecture seule)
-from kedro_pipeline.steps.baci import pass_is_complete
+from trade_analysis.steps.baci import pass_is_complete
 # Millésime SH en vigueur une année donnée
-from kedro_pipeline.config import vintage_in_force
+from trade_analysis.config import vintage_in_force
 # Fabriques de configuration
-from kedro_pipeline.steps._config import _BACKEND_KEY, load_flows, network_config_from_params
+from trade_analysis.steps._config import _BACKEND_KEY, load_flows, network_config_from_params
 # Résultat d'étape et runs d'unités
 from armature.steps.result import (
     StepResult,
@@ -84,7 +84,7 @@ from armature.steps.result import (
 )
 
 # Module de suivi d'exécution
-from kedro_pipeline.reporting.metrics import flow_run_metrics
+from trade_analysis.reporting.metrics import flow_run_metrics
 from armature.tracking import RecordingTracker
 # Module de calcul des indicateurs
 from tradestat.trade.vulnerabilities import (

@@ -60,10 +60,10 @@ from armature.deploy.render import render_files, tag_values
 from armature.kedro import config as project_config
 from armature.kedro.config import load_config_section, load_parameters
 from armature.kedro.hooks import run_tags
-from kedro_pipeline.cli import cli as project_cli
-from kedro_pipeline.config import requested_vintages
-from kedro_pipeline.config_check import expected_datasets
-from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+from trade_analysis.cli import cli as project_cli
+from trade_analysis.config import requested_vintages
+from trade_analysis.config_check import expected_datasets
+from trade_analysis.freshness_scope import FORCE_SCOPE_FILTERS
 from armature.freshness import fingerprint
 from armature.tracking.publish import (
     DESCRIPTION_TAG,
@@ -72,9 +72,9 @@ from armature.tracking.publish import (
     publish_failure,
     publish_run_report,
 )
-from kedro_pipeline.methodology import load_lock
-from kedro_pipeline.pipeline_registry import register_pipelines
-from kedro_pipeline.steps._config import (
+from trade_analysis.methodology import load_lock
+from trade_analysis.pipeline_registry import register_pipelines
+from trade_analysis.steps._config import (
     baci_config_from_params,
     coherence_config_from_params,
     load_flows,
@@ -84,18 +84,18 @@ from kedro_pipeline.steps._config import (
     synthesis_config_from_params,
     vulnerability_config_from_params,
 )
-from kedro_pipeline.steps.baci import (
+from trade_analysis.steps.baci import (
     baci_inputs,
     baci_requested,
     concordance_registry_path,
     work_root,
 )
-from kedro_pipeline.steps.coherence import coherence_requested
-from kedro_pipeline.steps.network import network_requested
-from kedro_pipeline.steps.partners import historical_requested, partner_requested
+from trade_analysis.steps.coherence import coherence_requested
+from trade_analysis.steps.network import network_requested
+from trade_analysis.steps.partners import historical_requested, partner_requested
 from armature.steps.serving import build_table_specs, render_context
-from kedro_pipeline.steps.serving import serving_context, source_tables
-from kedro_pipeline.steps.synthesis import source_cursors, synthesis_context_requested
+from trade_analysis.steps.serving import serving_context, source_tables
+from trade_analysis.steps.synthesis import source_cursors, synthesis_context_requested
 from armature.tracking import CapturingTracker
 from armature.tracking.report import RunReport, Units
 
@@ -126,20 +126,23 @@ _MARKED_PATH = re.compile(
 # Longueur maximale d'une représentation de constante dans les références d'API
 API_REPR_LENGTH = 200
 
-# Paquets dont l'API publique est figée
-API_PACKAGES: Tuple[str, ...] = ("tradestat", "kedro_pipeline")
+# Paquets dont l'API publique est figée : nom de la référence -> paquet importé. La référence
+# du projet garde le nom de son paquet à la création des références (`kedro_pipeline`) ;
+# elle est calculée sur le paquet renommé, la règle de paquet de `allowed_changes.yml`
+# admettant le renommage des modules qu'elle décrit
+API_PACKAGES: Dict[str, str] = {"tradestat": "tradestat", "kedro_pipeline": "trade_analysis"}
 
-# Dossiers de code parcourus pour relever les variables d'environnement lues ; les
-# paquets futurs du découpage sont pris en compte dès qu'ils existent, le code de
-# démonstration est exclu (il ne tourne pas en production), de même que les fichiers que
-# le paquet `armature` livre aux charts (script de pré-vol embarqué dans un ConfigMap : il
-# lit l'environnement du pod de contrôle, pas celui du pipeline)
-ENV_SCAN_ROOTS: Tuple[str, ...] = ("armature", "kedro_pipeline", "trade_analysis", "tradestat")
-ENV_SCAN_EXCLUDED: Tuple[str, ...] = ("kedro_pipeline/synthetic", "armature/chart_files")
+# Paquets parcourus pour relever les variables d'environnement lues par la production :
+# le projet depuis le dépôt, le socle et la méthodologie depuis leur version installée.
+# Les fichiers que le paquet `armature` livre aux charts sont exclus (script de pré-vol
+# embarqué dans un ConfigMap : il lit l'environnement du pod de contrôle, pas celui du
+# pipeline)
+ENV_SCAN_ROOTS: Tuple[str, ...] = ("armature", "trade_analysis", "tradestat")
+ENV_SCAN_EXCLUDED: Tuple[str, ...] = ("armature/chart_files",)
 
 # Rendu Helm : nom de release et namespace de la production, charts du projet (backend
-# et frontend, déployés séparément), bibliothèque incluse par le backend, préréglages et
-# valeurs imposées au rendu, identiques à celles de l'intégration continue des charts.
+# et frontend, déployés séparément ; la bibliothèque du backend est une dépendance de son
+# Chart.lock), préréglages et valeurs imposées au rendu, identiques à celles de l'intégration continue des charts.
 # Chaque préréglage rend les deux charts avec la même release : les noms du backend sont
 # ceux de la production, et l'URL de Superset lue par le Job d'import du frontend (qui
 # dépend du nom de release) reste comparable.
@@ -147,7 +150,6 @@ HELM_RELEASE = "trade"
 HELM_NAMESPACE = "trade"
 HELM_BACKEND = "trade-analysis-pipeline"
 HELM_FRONTEND = "trade-analysis-dashboard"
-HELM_LIBRARY = "armature-pipeline"
 _ONYXIA_SET = "superset.ingress.hostname=trade.example.org"
 _GENERIC_SET = "dashboardImport.supersetUrl=http://superset:8088"
 HELM_PRESETS: Dict[str, Dict[str, Dict[str, Any]]] = {
@@ -464,6 +466,31 @@ def chart_values(env: str) -> Dict[str, Dict[str, Any]]:
 # Contrat externe
 # ──────────────────────────────────────────────────────────────────────
 
+# Fonction de localisation du dossier d'un paquet importable
+def package_directory(name: str) -> Optional[Path]:
+    """Return the directory of an importable package, without importing it.
+
+    Args:
+        name: Top-level package name.
+
+    Returns:
+        The package directory (repository or installed copy), ``None`` when the
+        package cannot be found.
+
+    Examples:
+        >>> package_directory("trade_analysis").name
+        'trade_analysis'
+        >>> package_directory("no_such_package") is None
+        True
+    """
+    import importlib.util
+
+    spec = importlib.util.find_spec(name)
+    if spec is None or not spec.submodule_search_locations:
+        return None
+    return Path(list(spec.submodule_search_locations)[0])
+
+
 # Fonction de relevé des clés d'environnement lues par le code
 def environment_keys_read(roots: Sequence[str] = ENV_SCAN_ROOTS) -> List[str]:
     """List the environment variables the production code reads, by static analysis.
@@ -473,18 +500,19 @@ def environment_keys_read(roots: Sequence[str] = ENV_SCAN_ROOTS) -> List[str]:
     ``os.getenv(KEY)``. Only the keys are returned, never a value.
 
     Args:
-        roots: Package directories to scan (absent ones are ignored).
+        roots: Packages to scan, located by their import (absent ones are ignored).
 
     Returns:
         Sorted variable names.
     """
     keys = set()
     for root in roots:
-        base = REPO_ROOT / root
-        if not base.is_dir():
+        base = package_directory(root)
+        if base is None:
             continue
         for path in sorted(base.rglob("*.py")):
-            relative = path.relative_to(REPO_ROOT).as_posix()
+            # Chemin relatif au dossier parent du paquet : `paquet/module.py`
+            relative = path.relative_to(base.parent).as_posix()
             if any(relative.startswith(excluded) for excluded in ENV_SCAN_EXCLUDED):
                 continue
             tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -750,7 +778,6 @@ def compute_contract(env: str) -> Dict[str, Any]:
     mlflow = {
         "experiments_by_node": experiments,
         "mlflow_config": section_of("mlflow", env),
-        "experiments_config": section_of("experiments", env),
         "tags": mlflow_tag_keys(env, params.get("tracking") or {}),
     }
 
@@ -954,7 +981,7 @@ def compute_dag(env: str) -> str:
         The rendered ``dag-<env>.yaml`` text.
     """
     with configuration_environment():
-        return render_files((env,), namespace="trade", package="kedro_pipeline")[f"dag-{env}.yaml"]
+        return render_files((env,), namespace="trade", package="trade_analysis")[f"dag-{env}.yaml"]
 
 
 # Fonction de rendu du SQL de service
@@ -1083,7 +1110,7 @@ def _truncate_reprs(obj: Any, max_length: int = API_REPR_LENGTH) -> Any:
 
 # Fonction de capture de l'API publique d'un paquet
 def compute_api(package: str) -> Dict[str, Any]:
-    """Snapshot the public API of a package with ``tools/api_snapshot.py``.
+    """Snapshot the public API of a package with ``api_snapshot.py`` (next to this module).
 
     The snapshot runs in a subprocess so that importing every module of the
     package leaves the current process untouched. Memory addresses, machine
@@ -1108,7 +1135,7 @@ def compute_api(package: str) -> Dict[str, Any]:
             "PYTHONHASHSEED": "0",
         }
         completed = subprocess.run(
-            [sys.executable, str(REPO_ROOT / "tools" / "api_snapshot.py"), str(output),
+            [sys.executable, str(GOLDEN_DIR / "api_snapshot.py"), str(output),
              "--packages", package, "--public-without-all", "--max-repr-length", "0"],
             cwd=REPO_ROOT, env=environ, capture_output=True, text=True, encoding="utf-8",
             errors="replace", check=False,
@@ -1172,8 +1199,8 @@ def helm_command() -> Tuple[str, ...]:
 def upstream_archives() -> Dict[str, Path]:
     """Locate the upstream chart archives listed by the ``Chart.lock`` files.
 
-    They are downloaded once into the ignored ``helm/<chart>/charts/`` folders;
-    the local library is not needed there (its sources are used directly).
+    They are downloaded once into the ignored ``helm/<chart>/charts/`` folders,
+    the library of the backend (OCI chart published by armature) included.
 
     Returns:
         Archive file name -> path.
@@ -1222,15 +1249,14 @@ def helm_status() -> Optional[str]:
 def _render_tree(folder: Path) -> None:
     """Assemble in ``folder`` the two charts of the project with their dependencies.
 
-    The local library of the backend is placed as a directory (never as a
-    packaged archive, which could be stale); the upstream archives are copied.
+    The dependency archives pinned by the ``Chart.lock`` files are copied, the
+    library of the backend included.
     """
     archives = upstream_archives()
     ignore = shutil.ignore_patterns("charts")
     for chart in (HELM_BACKEND, HELM_FRONTEND):
         shutil.copytree(REPO_ROOT / "helm" / chart, folder / chart, ignore=ignore)
         (folder / chart / "charts").mkdir()
-    shutil.copytree(REPO_ROOT / "helm" / HELM_LIBRARY, folder / HELM_BACKEND / "charts" / HELM_LIBRARY, ignore=ignore)
     for key, path in archives.items():
         chart, name = key.split("/", 1)
         shutil.copy2(path, folder / chart / "charts" / name)
@@ -1429,8 +1455,8 @@ def references() -> List[Reference]:
         items.append(Reference(f"dag-{env}.yaml", "yaml", functools.partial(compute_dag, env)))
     for preset in HELM_PRESETS:
         items.append(Reference(f"k8s-{preset}.yaml", "yaml", functools.partial(compute_k8s, preset), needs_helm=True))
-    for package in API_PACKAGES:
-        items.append(Reference(f"api-{package}.json", "json", functools.partial(compute_api, package)))
+    for label, package in API_PACKAGES.items():
+        items.append(Reference(f"api-{label}.json", "json", functools.partial(compute_api, package)))
     return sorted(items, key=lambda item: item.name)
 
 
@@ -1462,6 +1488,8 @@ def select(patterns: Sequence[str] = ()) -> List[Reference]:
 ALLOWED_CHANGES_PATH = GOLDEN_DIR / "allowed_changes.yml"
 # Champs obligatoires d'une entrée de changement admis
 _ALLOWED_FIELDS: Tuple[str, ...] = ("reference", "path", "before", "after", "justification", "prompt")
+# Valeur de `path` d'une règle de renommage de paquet Python
+PACKAGE_PATH = "package"
 # Nombre maximal de lignes de diff affichées
 MAX_DIFF_LINES = 200
 
@@ -1473,9 +1501,12 @@ class AllowedChange:
 
     Attributes:
         reference: Glob pattern of the reference file names concerned.
-        path: ``text`` (substring replacement in a text reference) or a JSON
-            pointer (``/a/b/0``; ``~1`` stands for ``/`` and ``~0`` for ``~``
-            inside a key; a ``*`` segment matches any key or index).
+        path: ``text`` (substring replacement in a text reference),
+            ``package`` (renaming of a Python package: ``before`` and ``after``
+            are package names, replaced as whole words in every key and string
+            of the reference) or a JSON pointer (``/a/b/0``; ``~1`` stands for
+            ``/`` and ``~0`` for ``~`` inside a key; a ``*`` segment matches any
+            key or index).
         before: Value in the stored reference (``None``: the key is added).
         after: Value now computed (``None``: the key is removed).
         justification: Why the change is admissible.
@@ -1504,8 +1535,9 @@ def load_allowed_changes(path: Path = ALLOWED_CHANGES_PATH) -> List[AllowedChang
         The admitted changes.
 
     Raises:
-        ValueError: If an entry lacks a field, has an empty justification, or
-            has neither a ``before`` nor an ``after`` value.
+        ValueError: If an entry lacks a field, has an empty justification, has
+            neither a ``before`` nor an ``after`` value, or is a package rule
+            whose names are not Python identifiers.
     """
     if not path.exists():
         return []
@@ -1519,6 +1551,10 @@ def load_allowed_changes(path: Path = ALLOWED_CHANGES_PATH) -> List[AllowedChang
             raise ValueError(f"allowed change #{rank}: empty justification")
         if entry["before"] is None and entry["after"] is None:
             raise ValueError(f"allowed change #{rank}: 'before' and 'after' are both null")
+        if entry["path"] == PACKAGE_PATH and not all(
+            str(entry[name] or "").isidentifier() for name in ("before", "after")
+        ):
+            raise ValueError(f"allowed change #{rank}: a package rule renames one identifier into another")
         changes.append(AllowedChange(**{name: entry[name] for name in (*_ALLOWED_FIELDS, "key") if name in entry}))
     return changes
 
@@ -1588,6 +1624,40 @@ def _apply_structured(document: Any, change: AllowedChange) -> int:
     return applied
 
 
+# Fonction de renommage d'un paquet dans une référence
+def _rename_package(value: Any, before: str, after: str) -> Tuple[Any, int]:
+    """Rename a Python package, as a whole word, in every key and string of a value.
+
+    Args:
+        value: Structure or text of a reference.
+        before: Former package name.
+        after: New package name.
+
+    Returns:
+        ``(value, count)``: the renamed copy and the number of replacements.
+
+    Examples:
+        >>> _rename_package({"old.io": ["python -m old", "old_name", "bold"]}, "old", "new")
+        ({'new.io': ['python -m new', 'old_name', 'bold']}, 2)
+    """
+    pattern = re.compile(rf"(?<!\w){re.escape(before)}(?!\w)")
+    count = 0
+
+    def _walk(node: Any) -> Any:
+        nonlocal count
+        if isinstance(node, str):
+            renamed, found = pattern.subn(after, node)
+            count += found
+            return renamed
+        if isinstance(node, dict):
+            return {_walk(key): _walk(item) for key, item in node.items()}
+        if isinstance(node, list):
+            return [_walk(item) for item in node]
+        return node
+
+    return _walk(value), count
+
+
 # Fonction de test de présence d'une clé ou d'un indice
 def _has(container: Any, key: Any) -> bool:
     """Tell whether a mapping has a key, or a list an index."""
@@ -1603,6 +1673,9 @@ def apply_allowed_changes(
     reference: Reference, expected: Any, changes: Sequence[AllowedChange]
 ) -> Tuple[Any, List[AllowedChange]]:
     """Apply the admitted changes of one reference to its stored value.
+
+    The changes apply in the order of the file: a package rule renames what the
+    entries before it produced, so it comes after them.
 
     Args:
         reference: The reference.
@@ -1624,7 +1697,11 @@ def apply_allowed_changes(
     for change in changes:
         if not fnmatch.fnmatch(reference.name, change.reference):
             continue
-        if change.path == "text":
+        if change.path == PACKAGE_PATH:
+            value, count = _rename_package(value, str(change.before), str(change.after))
+            if count == 0:
+                unused.append(change)
+        elif change.path == "text":
             if not isinstance(value, str) or str(change.before) not in value:
                 unused.append(change)
                 continue

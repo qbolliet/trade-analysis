@@ -14,7 +14,7 @@ from typing import Any, Dict, Optional
 
 import pytest
 
-from kedro_pipeline.io.registry_views import (
+from trade_analysis.io.registry_views import (
     DownloadRegistryView,
     period_year,
     products_key,

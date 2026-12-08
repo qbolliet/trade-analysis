@@ -14,14 +14,14 @@ from argo_kedro.pipeline import FusedPipeline, Node
 from kedro.pipeline import Pipeline
 
 # Modules du package
-from kedro_pipeline.pipelines.tags import CADENCE_DAILY, EXPERIMENT_DOWNLOADS, DOWNLOAD
+from trade_analysis.pipelines.tags import CADENCE_DAILY, EXPERIMENT_DOWNLOADS, DOWNLOAD
 from armature.kedro.nodes import reporting_outputs
-from kedro_pipeline.pipelines.downloads.nodes import (
+from trade_analysis.pipelines.downloads.nodes import (
     audit_source_coverage,
     fetch_node,
     publish_source_reference,
 )
-from kedro_pipeline.steps._config import reference_tables
+from trade_analysis.steps._config import reference_tables
 
 # Sources téléchargées : nom de la source -> dataset de la table téléchargée
 SOURCES = {"eurostat": "eurostat.comext", "comtrade": "comtrade.tariffline"}

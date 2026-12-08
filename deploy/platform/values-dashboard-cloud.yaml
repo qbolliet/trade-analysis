@@ -1,0 +1,14 @@
+# Valeurs du frontend de trade-analysis dans l'environnement `cloud` du dépôt plateforme
+# (`apps/trade-analysis/values-dashboard-cloud.yaml`) : préréglage `values-onyxia.yaml` du
+# chart, nom d'hôte explicite.
+platform: onyxia
+superset:
+  enabled: true
+  ingress:
+    enabled: true
+    ingressClassName: onyxia
+    # Convention du SSP Cloud : <namespace>-trade.user.lab.sspcloud.fr
+    hostname: user-qbollietdgddi-trade.user.lab.sspcloud.fr
+# Schéma de service lu par le tableau de bord : vide = celui de la production (`dashboard`)
+dashboardImport:
+  schema: ""

@@ -140,8 +140,8 @@ synthesis:
       # recalculées (registre par contexte)
       LAST_N_PERIODS: null
 
-    # Suivi d'exécution MLflow : un seul run par exécution du script (l'URI du
-    # serveur vient de MLFLOW_TRACKING_URI, le nom d'expérience de experiments.yml).
+    # Suivi d'exécution MLflow : un seul run par exécution du nœud (l'URI du serveur
+    # vient de MLFLOW_TRACKING_URI, l'expérience du tag `experiment.*` du nœud).
     TRACKING:
       # Publication des artefacts de synthèse (palmarès par niveau et méthode,
       # poids ajustés, rapports de sélection « auto », rapport de transport optimal)
@@ -266,7 +266,7 @@ synthesis:
     # Cadence sous --cadence-check (cf. bloc SYNTHESIS)
     CADENCE:
       MIN_INTERVAL_DAYS: 6
-    # Suivi d'exécution MLflow : un seul run par exécution du script de cohérence
+    # Suivi d'exécution MLflow : un seul run par exécution du nœud de cohérence
     TRACKING:
       LOG_ARTIFACTS: true
     # Paramètres méthodologiques : toute clé portant le nom d'un champ de

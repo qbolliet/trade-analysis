@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+from trade_analysis.freshness_scope import FORCE_SCOPE_FILTERS
 from armature.freshness import (
     ForceSpec,
     FreshnessRegistry,
@@ -24,18 +24,17 @@ from armature.freshness import (
     parse_instant,
 )
 from tradestat.trade.aggregation import MethodSpec, SynthesisConfig
-from scripts.compute_synthetic_scores import (
+from trade_analysis.steps._config import incremental_settings
+from trade_analysis.steps.synthesis import (
     CONSENSUS_FINGERPRINT,
     INPUTS_FINGERPRINT,
     build_contexts_query,
     build_scores_query,
     build_source_query,
-    cadence_check_requested,
     context_entry,
     context_registry,
     context_unit,
     expand_synthesis_names,
-    incremental_settings,
     method_fingerprint_params,
     plan_methods,
     plan_pending_contexts,
@@ -279,8 +278,6 @@ def test_cadence_check() -> None:
     assert not skipped_by_cadence(now - timedelta(days=7), now, 6, forced=False)
     assert not skipped_by_cadence(now - timedelta(days=2), now, 6, forced=True)
     assert not skipped_by_cadence(None, now, 6, forced=False)
-    assert cadence_check_requested(True, {}) and cadence_check_requested(False, {"CADENCE_CHECK": "true"})
-    assert not cadence_check_requested(False, {"CADENCE_CHECK": "0"})
 
 
 def test_registry_template_must_name_context_columns(tmp_path: Path) -> None:

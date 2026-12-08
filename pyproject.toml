@@ -1,132 +1,77 @@
 [project]
-name = "tradestat"
+name = "trade-analysis"
 version = "0.1.0"
-description = "International trade analysis toolkit"
+description = "Backend Kedro de l'analyse du commerce international, construit sur armature et tradestat"
 readme = "README.md"
 requires-python = ">=3.13,<3.15"
 dependencies = [
+    # Socle : extra `mlflow` requis (les réglages posent le hook MLflow gardé), `reports`
+    # pour les figures Plotly des rapports HTML de run
+    "armature[mlflow,reports]",
+    # Méthodologie du commerce ; extra `ducklake` : écrivain DuckLake des vulnérabilités
+    "tradestat[ducklake]",
     "statflows[s3,ducklake]",
-    "boto3>=1.43.34",
-    "duckdb>=2.0,<3",
-    "jinja2>=3.1",
-    "joblib>=1.4",
-    # Projet Kedro (orchestration), suivi MLflow et rendu Argo des pipelines
-    "kedro>=1.6,<2",
-    "kedro-mlflow==2.0.3",
-    # Importé par kedro-mlflow 2.0.3 (PickleDataset de ses commandes CLI) sans être
-    # déclaré dans ses dépendances : sans lui, `kedro mlflow …` ne se charge pas
-    "kedro-datasets>=8",
+    # Paquets importés directement par le projet (bornes alignées sur le socle)
     "argo-kedro==0.1.41",
-    "linearmodels>=7.0",
+    "boto3>=1.43.34",
+    "click>=8.1",
+    "duckdb>=2.0,<3",
+    "kedro>=1.6,<2",
+    # PickleDataset et JSONDataset du catalogue
+    "kedro-datasets>=8",
     "narwhals>=2.22.1",
-    "openpyxl>=3.1.5",
+    "numpy>=2.0",
     "pandas>=3.0",
-    "pyarrow>=24.0.0",
-    # Exigé par DuckDB pour convertir les TIMESTAMPTZ en pandas (maintenance DuckLake)
-    "pytz>=2024.1",
+    # Métriques système du rapport de traitement de BACI
+    "psutil>=5.9",
     "pyyaml>=6.0.3",
+    # Système de fichiers S3 des datasets Kedro génériques (identifiants `s3fs`)
     "s3fs>=0.4.2",
-    "scikit-learn>=1.5",
-    "scipy>=1.18.0",
-    "statsmodels>=0.14.6",
-    "threadpoolctl>=3.1",
-    "tqdm>=4.67",
-    "xlrd>=2.0.2",
 ]
 
 [project.optional-dependencies]
-tracking = [
-    # Borne alignée sur kedro-mlflow 2.x
-    "mlflow>=3,<4",
-    # Métriques système (CPU, mémoire, disque, réseau) de l'onglet « System metrics »
-    "psutil>=5.9",
-]
-# Rapport HTML de run (figures Plotly, kedro_pipeline.reporting.figures) : import
-# paresseux, sans plotly le rapport garde ses tables mais perd ses figures.
-reports = [
-    "plotly>=5.24",
-]
-# Score de Kantorovitch orienté (tradestat.trade.aggregation.optimal_transport) :
-# dépendance lourde, non requise pour le reste du package (import paresseux,
-# ImportError explicite en son absence).
-optimal-transport = [
-    "jax>=0.4.30",
-    "ott-jax>=0.4.6",
-]
+# Score de Kantorovitch orienté de la synthèse : dépendance lourde, import paresseux
+optimal-transport = ["tradestat[optimal-transport]"]
+# Site de documentation (`armature docs build` : mkdocs, plugin armature, kedro-viz)
+docs = ["armature[docs]"]
 # Visualisation interactive du pipeline (hors image de production)
-viz = [
-    "kedro-viz==12.4.0",
+viz = ["armature[viz]"]
+
+[dependency-groups]
+dev = [
+    # Dialecte SQLAlchemy de DuckDB, exercé par les fichiers livrés au chart frontend
+    "duckdb-engine>=0.17.0",
+    "import-linter>=2.1",
+    # Rendu des modèles du paquet Superset
+    "jinja2>=3.1",
+    # Validation des manifestes rendus contre le schéma des valeurs
+    "jsonschema>=4.23",
+    "moto[s3]>=5.2.3",
+    "pytest>=9.1.1",
+    "ruff>=0.14",
 ]
-# Site de documentation statique (mkdocs-material + page kedro-viz)
-docs = [
-    "mkdocs-material>=9.5",
-    "kedro-viz==12.4.0",
-    # Lecture des commentaires YAML des paramètres (page de référence générée par le
-    # plugin mkdocs `armature` et par `kedro trade docs-config`)
-    "ruamel.yaml>=0.18",
-]
-
-[project.scripts]
-comtrade-script = "scripts.download_comtrade:main"
-eurostat-script = "scripts.download_eurostat_comext:main"
-baci-hs-script = "scripts.process_baci_hs:main"
-vulnerabilities-eurostat-script = "scripts.compute_trade_vulnerabilities:main"
-vulnerabilities-network-script = "scripts.compute_network_vulnerabilities:main"
-vulnerabilities-synthesis-script = "scripts.compute_synthetic_scores:main"
-vulnerabilities-coherence-script = "scripts.compute_synthesis_coherence:main"
-# Invalidation des empreintes de fraîcheur après correction d'une implémentation
-invalidate-freshness-script = "scripts.invalidate_freshness:main"
-# Couche de service : catalogue DuckLake `serving` lu par Superset (K-03b, PS-29)
-serving-script = "scripts.publish_serving:main"
-# Données fictives (démonstration) : remplace Comtrade / complète Comext
-synthetic-comtrade-script = "scripts.seed_synthetic_comtrade:main"
-complete-synthetic-comext-script = "scripts.complete_synthetic_comext:main"
-
-# Console du socle : copie des fichiers livrés aux charts, construction du site
-armature = "armature.cli:main"
-
-# Plugin mkdocs du site de documentation (pages générées injectées à la construction)
-[project.entry-points."mkdocs.plugins"]
-armature = "armature.docs_site.plugin:ArmaturePlugin"
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-# Paquets construits : la méthodologie, le socle générique, le projet Kedro et les
-# scripts transitoires, cibles des entry points ci-dessus (« scripts » retiré à leur
-# suppression)
-packages = ["tradestat", "armature", "kedro_pipeline", "scripts"]
+packages = ["trade_analysis"]
 
 [tool.kedro]
-# Projet Kedro à la racine du dépôt : paquet `kedro_pipeline` à côté de `tradestat`
-# (source_dir = "." évite un layout src/ qui casserait imports et entry points)
-package_name = "kedro_pipeline"
+# Projet Kedro à la racine du dépôt (source_dir = "." : pas de layout src/)
+package_name = "trade_analysis"
 project_name = "trade-analysis"
 kedro_init_version = "1.6.0"
 source_dir = "."
 
-[dependency-groups]
-dev = [
-    "duckdb-engine>=0.17.0",
-    "import-linter>=2.1",
-    "ipykernel>=7.1.0",
-    "jsonschema>=4.23",
-    "moto[s3]>=5.2.3",
-    "mypy>=1.18",
-    "pandas-stubs>=3.0",
-    "pytest>=9.1.1",
-    "ruff>=0.14",
-    "xlwt>=1.3.0",
-]
-
 [tool.uv]
-# dt-ducklake-manager est une dépendance transitive (extra `ducklake` de statflows) :
-# `statflows` y fixe sa propre version, l'override permet de la surcharger ici.
+# dt-ducklake-manager, dépendance git de statflows, épinglée par la source ci-dessous
 override-dependencies = ["dt-ducklake-manager"]
 
 [tool.uv.sources]
+armature = { git = "https://github.com/qbolliet/armature", tag = "v0.2.0" }
+tradestat = { git = "https://github.com/qbolliet/tradestat", tag = "v0.2.0" }
 statflows = { git = "https://github.com/qbolliet/statflows", tag = "v0.4.1" }
 dt-ducklake-manager = { git = "https://github.com/qbolliet/dt-ducklake-manager", tag = "v0.6.1" }
 
@@ -145,6 +90,13 @@ filterwarnings = [
     "error::pandas.errors.PandasChangeWarning",
     "error::pandas.errors.ChainedAssignmentError",
 ]
+
+[tool.ruff]
+line-length = 110
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
 
 [tool.kedro_telemetry]
 project_id = "a549bd5ccda8411fb4d90ccceef8668f"

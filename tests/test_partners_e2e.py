@@ -1,6 +1,6 @@
 """Test de bout en bout de l'étape partenaires avec le registre de fraîcheur v2.
 
-Sur le modèle de ``tests/test_scripts_synthesis_e2e.py`` : un catalogue DuckLake
+Sur le modèle de ``tests/test_synthesis_e2e.py`` : un catalogue DuckLake
 temporaire (fixture ``ducklake_conn``) reçoit une table de faits Comext fictive,
 puis ``run_partner_step`` est appelé deux fois de suite sur la même connexion,
 avec un registre de fraîcheur local. La première exécution calcule toutes les
@@ -23,7 +23,7 @@ pytest.importorskip("dt_ducklake_manager")
 
 from armature.freshness import ForceSpec, UpstreamMark  # noqa: E402
 from tradestat.trade.vulnerabilities import VulnerabilityConfig  # noqa: E402
-from scripts.compute_trade_vulnerabilities import (  # noqa: E402
+from trade_analysis.steps.partners import (  # noqa: E402
     partner_registry,
     partner_requested,
     partner_units,
@@ -236,7 +236,11 @@ def _vintage_fact_table() -> pd.DataFrame:
 def test_in_force_and_historical_passes_share_one_table(ducklake_conn, tmp_path: Path) -> None:
     from statflows.storage.ducklake.tables import write_dataframe
 
-    from scripts.compute_trade_vulnerabilities import historical_conversions, historical_requested, historical_units
+    from trade_analysis.steps.partners import (
+        historical_conversions,
+        historical_requested,
+        historical_units,
+    )
 
     conn, alias = ducklake_conn
     write_dataframe(

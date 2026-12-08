@@ -26,9 +26,9 @@ from typing import Any, Callable, Dict, Mapping
 # Modules du package
 from armature.kedro.datasets import DuckLakeCatalogs
 from armature.kedro.nodes import finish_step, node_reporting
-from kedro_pipeline.reporting.figures import SECTIONS
-from kedro_pipeline.steps._config import download_location, reference_location, reference_tables
-from kedro_pipeline.steps.downloads import (
+from trade_analysis.reporting.figures import SECTIONS
+from trade_analysis.steps._config import download_location, reference_location, reference_tables
+from trade_analysis.steps.downloads import (
     PLANNERS,
     audit_download,
     download_report_result,

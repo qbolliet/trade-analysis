@@ -18,7 +18,7 @@ import pytest
 # Modules du package
 from armature.kedro.config import load_parameters
 from armature.steps.downloads import plan_download
-from kedro_pipeline.steps import downloads
+from trade_analysis.steps import downloads
 
 # Codelists fixes : un code hors filtre par dimension, pour vérifier le filtrage
 PRODUCTS = ["010121", "280519", "300490", "810510", "854110"]

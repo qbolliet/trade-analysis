@@ -1,13 +1,15 @@
 name: image
 
+# Image du backend publiée sur GHCR : `sha-<court>` (étiquette immuable, utilisée en
+# production) et nom de branche à chaque push, `latest` sur la branche par défaut, version
+# sémantique sur étiquette `v*`. Le SHA du commit est passé en argument de build (GIT_SHA).
 on:
   push:
     branches:
       - main
-      # Branche de travail : permet de publier l'image avant fusion
-      - qb-vulnerabilities
     tags:
       - "v*"
+  # Publication à la demande d'une branche de travail, avant fusion
   workflow_dispatch:
 
 permissions:
@@ -15,8 +17,9 @@ permissions:
   packages: write
 
 jobs:
-  build-and-push:
-    uses: ./.github/workflows/reusable-image.yml
+  image:
+    uses: qbolliet/armature/.github/workflows/reusable-image.yml@v0.2.0
     with:
       image-name: ghcr.io/qbolliet/trade-analysis
       dockerfile: docker/Dockerfile
+    secrets: inherit

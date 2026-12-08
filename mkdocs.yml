@@ -1,7 +1,7 @@
 # Site de documentation statique (GitHub Pages) : pages mkdocs-material du projet (docs/)
 # et pages générées par le plugin `armature` à la construction, jamais écrites dans docs/ :
-# référence des paramètres (configuration.md) et rendu statique de kedro-viz copié dans
-# `site/pipeline/`.
+# paramètres, catalogue, cadences et DAG, valeurs du chart, liens, et rendu statique de
+# kedro-viz copié dans `site/pipeline/`.
 #
 # Construction complète : `uv run --extra docs armature docs build`.
 site_name: trade-analysis
@@ -46,13 +46,21 @@ theme:
 plugins:
   - search:
       lang: fr
-  # Pages générées : référence des paramètres de config/base (page `configuration.md`,
-  # citée dans `nav`) et rendu kedro-viz dans `site/pipeline/`
+  # Pages générées (marqueur `armature:` de `nav`) et rendu kedro-viz dans `site/pipeline/`
   - armature:
       namespace: trade
       configuration_page: configuration.md
       kedro_viz: true
       kedro_viz_dir: pipeline
+      # Page de présentation de kedro-viz écrite par le projet (docs/pipeline.md) : pas
+      # de page générée en double
+      pages: [configuration, catalog, schedules, chart, links]
+      links:
+        Dépôt du pipeline: https://github.com/qbolliet/trade-analysis
+        Image: https://github.com/qbolliet/trade-analysis/pkgs/container/trade-analysis
+        Méthodologie (tradestat): https://github.com/qbolliet/tradestat
+        Socle (armature): https://github.com/qbolliet/armature
+        Plateforme de déploiement: https://github.com/qbolliet/platform
 
 markdown_extensions:
   - admonition
@@ -72,7 +80,7 @@ markdown_extensions:
         - name: mermaid
           class: mermaid
           format: !!python/name:pymdownx.superfences.fence_code_format
-  # Inclusion de fichiers du dépôt (README, architecture) ou de leurs sections balisées
+  # Inclusion de fichiers du dépôt (README)
   - pymdownx.snippets:
       base_path: ["."]
       check_paths: true
@@ -83,7 +91,10 @@ nav:
   - Exploitation: exploitation.md
   - Supervision: supervision.md
   - Tableaux de bord: dashboards.md
-  - Configuration: configuration.md
+  - Écarts au template: template-deviations.md
+  # Pages générées à la construction, à la place du marqueur : paramètres, catalogue,
+  # cadences et DAG, valeurs du chart, liens
+  - Référence du projet: "armature:"
   # Page de présentation du rendu kedro-viz (copié dans site/pipeline/ par le plugin après
   # la construction, d'où un lien HTML brut que mkdocs ne cherche pas dans docs/)
   - Pipeline interactif: pipeline.md

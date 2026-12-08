@@ -7,9 +7,9 @@ from typing import Any, Dict, Mapping
 # Modules du package
 from armature.kedro.datasets import DuckLakeCatalogs
 from armature.kedro.nodes import finish_step, node_reporting
-from kedro_pipeline.reporting.figures import SECTIONS
-from kedro_pipeline.steps._config import serving_location
-from kedro_pipeline.steps.serving import publish_dashboard, source_tables
+from trade_analysis.reporting.figures import SECTIONS
+from trade_analysis.steps._config import serving_location
+from trade_analysis.steps.serving import publish_dashboard, source_tables
 
 
 # Nœud : publication de la couche de service

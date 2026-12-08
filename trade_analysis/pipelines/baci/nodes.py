@@ -18,22 +18,22 @@ from typing import Any, Callable, Dict, Mapping
 import pandas as pd
 
 # Modules du package
-from kedro_pipeline.config import active_targets
-from kedro_pipeline.io.datasets import ConcordanceCache
+from trade_analysis.config import active_targets
+from trade_analysis.io.datasets import ConcordanceCache
 from armature.kedro.datasets import DuckLakeCatalogs
 from armature.freshness import FreshnessRegistry
-from kedro_pipeline.io.registry_views import DownloadRegistryView
-from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+from trade_analysis.io.registry_views import DownloadRegistryView
+from trade_analysis.freshness_scope import FORCE_SCOPE_FILTERS
 from armature.kedro.nodes import finish_step, force_spec, node_reporting, run_id
-from kedro_pipeline.reporting.figures import SECTIONS
-from kedro_pipeline.steps._config import (
+from trade_analysis.reporting.figures import SECTIONS
+from trade_analysis.steps._config import (
     HS_REFERENCE_TABLES,
     download_location,
     reference_location,
     schema_name,
 )
-from kedro_pipeline.steps.baci import BaciScope, prepare_baci, run_baci_vintage
-from kedro_pipeline.steps.downloads import PLANNERS
+from trade_analysis.steps.baci import BaciScope, prepare_baci, run_baci_vintage
+from trade_analysis.steps.downloads import PLANNERS
 from armature.steps.downloads import plan_download
 from armature.steps.result import StepResult, failure_message
 

@@ -9,7 +9,7 @@ from argo_kedro.pipeline import Node
 from kedro.pipeline import Pipeline
 
 # Modules du package
-from kedro_pipeline.pipelines.tags import (
+from trade_analysis.pipelines.tags import (
     CADENCE_DAILY,
     CADENCE_WEEKLY,
     COMPUTE_MEDIUM,
@@ -17,8 +17,8 @@ from kedro_pipeline.pipelines.tags import (
     MUTEX_SERVING,
 )
 from armature.kedro.nodes import reporting_outputs
-from kedro_pipeline.pipelines.serving.nodes import publish_serving_node
-from kedro_pipeline.steps._config import HS_REFERENCE_TABLES, reference_tables
+from trade_analysis.pipelines.serving.nodes import publish_serving_node
+from trade_analysis.steps._config import HS_REFERENCE_TABLES, reference_tables
 
 # Tables sources de la publication (hors référentiels) : argument -> dataset
 SOURCES = {

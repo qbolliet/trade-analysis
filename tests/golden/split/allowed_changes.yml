@@ -15,8 +15,11 @@
 #      données, bucket) restent identiques.
 #   4. Label `helm.sh/chart` : nom et version du chart qui rend une ressource.
 #   5. `code_hash` du verrou de méthodologie : condensat du code source, qui suit
-#      les déplacements de fichiers. La `revision`, elle, ne change JAMAIS (sa
-#      modification déclencherait le recalcul de tous les résultats concernés).
+#      les déplacements de fichiers, ainsi que les modifications du code sans effet
+#      sur les valeurs, acceptées par `kedro <ns> methodology lock --accept` (par
+#      exemple un message d'erreur reformulé dans une version publiée de la
+#      méthodologie). La `revision`, elle, ne change JAMAIS (sa modification
+#      déclencherait le recalcul de tous les résultats concernés).
 #   6. Changements de déploiement :
 #      - les ressources sont déclarées par des Applications ArgoCD plutôt que par
 #        le chart parapluie ;
@@ -50,13 +53,30 @@
 #      commande) et `methodology` (verrou méthodologique, auparavant
 #      `python -m kedro_pipeline.methodology`), prévues par le contrat externe du
 #      découpage. Les commandes existantes et leurs options restent inchangées.
+#   9. Retrait du code et de la configuration non migrés : le monde fictif de
+#      démonstration (`synthetic`, sans usage en production), les utilitaires de
+#      configuration des scripts (`experiment_name`, `read_config_file`), la section
+#      `experiments` (noms d'expérience MLflow des scripts, préfixés `demo-` en
+#      démonstration) et la lecture littérale de `MLFLOW_EXPERIMENT_NAME` par ces
+#      utilitaires. Les tâches Kedro gardent l'expérience du tag
+#      `experiment.*` de leur nœud (`experiments_by_node` inchangé), posée par le
+#      rendu Argo dans `MLFLOW_EXPERIMENT_NAME` et lue par `mlflow.yml`.
+#  10. Étiquette d'image par défaut des charts (`appVersion`) : `main`, étiquette de la
+#      branche principale publiée par la CI du projet, à la place de
+#      `qb-vulnerabilities`, branche de l'ancien dépôt que plus rien ne publie et dont
+#      l'image ne contient pas le paquet `trade_analysis`. Le dépôt d'image, les
+#      ressources et leurs spécifications restent identiques ; la production fixe une
+#      étiquette `sha-<court>` par ses valeurs.
 #
 # Schéma d'une entrée de `changes` :
 #
 #   - reference: motif (glob) des fichiers de référence concernés, ex. "contract-*.json"
 #     path: pointeur JSON dans la référence (/a/b/0 ; `~1` pour `/` et `~0` pour `~`
-#           dans une clé ; un segment `*` couvre toute clé ou tout indice), ou `text`
-#           pour remplacer une sous-chaîne d'une référence textuelle (.sql)
+#           dans une clé ; un segment `*` couvre toute clé ou tout indice), `text`
+#           pour remplacer une sous-chaîne d'une référence textuelle (.sql), ou
+#           `package` pour renommer un paquet Python : `before` et `after` sont des
+#           noms de paquet, remplacés comme mots entiers dans toutes les clés et
+#           chaînes de la référence
 #     before: valeur stockée dans la référence (null : clé ajoutée)
 #     after: valeur désormais calculée (null : clé retirée)
 #     key: true pour renommer une clé du dictionnaire désigné par `path`
@@ -64,6 +84,8 @@
 #     justification: lequel des changements admissibles ci-dessus, et pourquoi
 #     prompt: étape du découpage qui introduit le changement
 #
+# Les entrées s'appliquent dans l'ordre du fichier : une règle `package` renomme aussi ce
+# que les entrées précédentes ont produit, elle figure donc après elles.
 # Une entrée qui ne s'applique plus à rien est signalée comme obsolète.
 changes:
 - reference: api-kedro_pipeline.json
@@ -4742,3 +4764,414 @@ changes:
   after: BeforeHookCreation,HookSucceeded
   justification: 'Déploiement : politique de suppression du hook PreSync du pré-vol, équivalente à la politique Helm `before-hook-creation,hook-succeeded`.'
   prompt: R-06
+- reference: contract-cloud.json
+  path: /argo/command/2
+  before: kedro_pipeline
+  after: trade_analysis
+  justification: '1. Module de la commande des pods : le paquet du projet est renommé `trade_analysis` à la création
+    du dépôt du projet ; arguments, nœuds et paramètres des tâches inchangés.'
+  prompt: R-10
+- reference: contract-demo.json
+  path: /argo/command/2
+  before: kedro_pipeline
+  after: trade_analysis
+  justification: '1. Module de la commande des pods : le paquet du projet est renommé `trade_analysis` à la création
+    du dépôt du projet ; arguments, nœuds et paramètres des tâches inchangés.'
+  prompt: R-10
+- reference: k8s-*.yaml
+  path: /backend/WorkflowTemplate~1trade-pipeline/spec/templates/4/container/command/2
+  before: kedro_pipeline
+  after: trade_analysis
+  justification: '1. Module de la commande des pods : le conteneur du WorkflowTemplate lance `python -m trade_analysis`
+    (paquet du projet renommé) ; arguments, nœuds et paramètres des tâches inchangés.'
+  prompt: R-10
+- reference: fingerprints-*.json
+  path: /methodology_lock/coherence/code_hash
+  before: 940c7df6b387c3c7
+  after: 372099981a804c69
+  justification: '5. code_hash du verrou de méthodologie : la version publiée de la méthodologie (tradestat v0.2.0)
+    reformule des messages d''erreur des sources de « coherence » sans changer aucun calcul. Régénéré par `lock --accept
+    coherence` ; la revision ne change pas.'
+  prompt: R-10
+- reference: fingerprints-*.json
+  path: /methodology_lock/synthesis/code_hash
+  before: 416cc2bee84ff540
+  after: d7f63669bbca59ee
+  justification: '5. code_hash du verrou de méthodologie : la version publiée de la méthodologie (tradestat v0.2.0)
+    reformule des messages d''erreur des sources de « synthesis » sans changer aucun calcul. Régénéré par `lock --accept
+    synthesis` ; la revision ne change pas.'
+  prompt: R-10
+- reference: contract-[ct]*.json
+  path: /mlflow/experiments_config
+  before:
+    EXPERIMENTS:
+      baci: trade-02-baci
+      downloads: trade-01-downloads
+      serving: trade-04-serving
+      vulnerabilities: trade-03-vulnerabilities
+  after: null
+  justification: '9. Retrait de la configuration propre aux scripts non migrés : la section `experiments` n''était lue
+    que par les scripts ; les tâches Kedro prennent l''expérience du tag `experiment.*` de leur nœud (`experiments_by_node`
+    inchangé).'
+  prompt: R-10
+- reference: contract-demo.json
+  path: /mlflow/experiments_config
+  before:
+    EXPERIMENTS:
+      baci: demo-trade-02-baci
+      downloads: demo-trade-01-downloads
+      serving: demo-trade-04-serving
+      vulnerabilities: demo-trade-03-vulnerabilities
+  after: null
+  justification: '9. Retrait de la configuration propre aux scripts non migrés : la section `experiments` n''était lue
+    que par les scripts ; les tâches Kedro prennent l''expérience du tag `experiment.*` de leur nœud (`experiments_by_node`
+    inchangé).'
+  prompt: R-10
+- reference: contract-*.json
+  path: /secrets/environment_keys_read
+  before:
+  - GIT_SHA
+  - IMAGE_TAG
+  - KEDRO_ENV
+  - MLFLOW_EXPERIMENT_NAME
+  - MLFLOW_TRACKING_URI
+  - NUM_CPU
+  - WORKFLOW_ID
+  after:
+  - GIT_SHA
+  - IMAGE_TAG
+  - KEDRO_ENV
+  - MLFLOW_TRACKING_URI
+  - NUM_CPU
+  - WORKFLOW_ID
+  justification: '9. Retrait de la configuration propre aux scripts non migrés : seul leur utilitaire de configuration
+    lisait `MLFLOW_EXPERIMENT_NAME` par son nom littéral. La variable reste posée par le rendu Argo et lue par `mlflow.yml`
+    (résolveur `trade.env`), que le relevé statique du code ne voit pas.'
+  prompt: R-10
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.config/EXPERIMENT_NAME_VARIABLE
+  before:
+    kind: constant
+    qualified_name: kedro_pipeline.config.EXPERIMENT_NAME_VARIABLE
+    value: '''MLFLOW_EXPERIMENT_NAME'''
+  after: null
+  justification: '9. Retrait du code propre aux scripts non migrés : `EXPERIMENT_NAME_VARIABLE` ne servait qu''à leur configuration
+    (noms d''expérience, lecture de fichiers YAML hors session Kedro) ; aucune tâche Kedro ne l''appelle.'
+  prompt: R-10
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.config/experiment_name
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.config.experiment_name
+    signature: '(block: str, env: Optional[str] = None) -> str'
+  after: null
+  justification: '9. Retrait du code propre aux scripts non migrés : `experiment_name` ne servait qu''à leur configuration
+    (noms d''expérience, lecture de fichiers YAML hors session Kedro) ; aucune tâche Kedro ne l''appelle.'
+  prompt: R-10
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.config/read_config_file
+  before:
+    kind: function
+    qualified_name: kedro_pipeline.config.read_config_file
+    signature: '(path: Any, root: Optional[str] = None) -> Dict[str, Any]'
+  after: null
+  justification: '9. Retrait du code propre aux scripts non migrés : `read_config_file` ne servait qu''à leur configuration
+    (noms d''expérience, lecture de fichiers YAML hors session Kedro) ; aucune tâche Kedro ne l''appelle.'
+  prompt: R-10
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.synthetic.comext
+  before:
+    ComextConfig:
+      kind: class
+      methods:
+        from_mapping:
+          kind: method
+          signature: '(section: ''Mapping[str, Any]'') -> "''ComextConfig''"'
+      qualified_name: kedro_pipeline.synthetic.comext.ComextConfig
+      signature: '(usd_to_eur: ''float'' = 0.92, world_prefix: ''str'' = ''WORLD'', extra_eu_prefix: ''str'' = ''EXT_EU'',
+        intra_eu_prefix: ''str'' = ''INT_EU'', union_reporter: ''str'' = ''EU27_2020'', eu_region: ''str'' = ''EU'', products_per_write:
+        ''int'' = 5, nc8_share_min: ''float'' = 0.2) -> None'
+    ComextTemplate:
+      kind: class
+      methods:
+        aggregate_code:
+          kind: method
+          signature: '(self, prefix: ''str'') -> ''str'''
+        from_sample:
+          kind: method
+          signature: '(sample: ''Optional[pd.DataFrame]'', partner_codes: ''Sequence[str]'' = ()) -> "''ComextTemplate''"'
+      qualified_name: kedro_pipeline.synthetic.comext.ComextTemplate
+      signature: '(dtypes: ''Mapping[str, Any]'' = <factory>, constants: ''Mapping[str, Any]'' = <factory>, partner_codes:
+        ''Sequence[str]'' = ()) -> None'
+    TIME_COLUMN:
+      kind: constant
+      qualified_name: kedro_pipeline.synthetic.comext.TIME_COLUMN
+      value: '''TIME_PERIOD'''
+    VALUE_COLUMN:
+      kind: constant
+      qualified_name: kedro_pipeline.synthetic.comext.VALUE_COLUMN
+      value: '''OBS_VALUE'''
+    build_comext:
+      kind: function
+      qualified_name: kedro_pipeline.synthetic.comext.build_comext
+      signature: '(world: ''SyntheticWorld'', iso2_by_iso3: ''Mapping[str, str]'', config: ''ComextConfig'', template: ''ComextTemplate'',
+        *, reporter: ''str'', product: ''str'', dimensions: ''Mapping[str, Any]'', start_period: ''Optional[str]'' = None)
+        -> ''pd.DataFrame'''
+    logger:
+      kind: constant
+      qualified_name: kedro_pipeline.synthetic.comext.logger
+      value: <Logger kedro_pipeline.synthetic.comext (WARNING)>
+  after: null
+  justification: '9. Retrait du code de démonstration non migré : le monde fictif (`synthetic`) ne tourne pas en production,
+    rien n''en dépend ; les tests du projet utilisent un générateur compact propre à leurs fixtures.'
+  prompt: R-10
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.synthetic.comtrade
+  before:
+    CountryReference:
+      kind: class
+      methods:
+        from_codelist:
+          kind: method
+          signature: '(codelist: ''pd.DataFrame'', iso3_codes: ''Sequence[str]'') -> "''CountryReference''"'
+        iso2:
+          kind: method
+          signature: '(self, iso3: ''str'') -> ''str'''
+        m49:
+          kind: method
+          signature: '(self, iso3: ''str'') -> ''int'''
+      qualified_name: kedro_pipeline.synthetic.comtrade.CountryReference
+      signature: '(table: ''pd.DataFrame'') -> None'
+    ReportingConfig:
+      kind: class
+      methods:
+        from_mapping:
+          kind: method
+          signature: '(section: ''Mapping[str, Any]'') -> "''ReportingConfig''"'
+      qualified_name: kedro_pipeline.synthetic.comtrade.ReportingConfig
+      signature: '(report_probability: ''float'' = 0.9, reporter_missing_year: ''float'' = 0.03, value_noise_sigma: ''float''
+        = 0.06, weight_noise_sigma: ''float'' = 0.1, cif_markup_mean: ''float'' = 0.06, cif_markup_sigma: ''float'' = 0.02,
+        fob_import_reporters: ''Tuple[str, ...]'' = (), no_quantity_share: ''float'' = 0.1, nes_share: ''float'' = 0.02, world_rows:
+        ''bool'' = True, classification_code: ''str'' = ''H5'', quantity_unit_default: ''int'' = 8, quantity_unit_by_prefix:
+        ''Mapping[str, int]'' = <factory>) -> None'
+    SyntheticComtradeClient:
+      kind: class
+      methods:
+        clear_freshness_cache:
+          kind: method
+          signature: (self) -> None
+        close:
+          kind: method
+          signature: (self) -> None
+        execute_query:
+          kind: method
+          signature: '(self, query: ''ComtradeQueryRequest'') -> pandas.DataFrame'
+        fetch_updates:
+          kind: method
+          signature: '(self, query: ''Any'', since: ''Optional[datetime]'', n_observations: ''int'' = 10) -> ''pd.DataFrame'''
+        get:
+          kind: method
+          signature: '(self, endpoint: str, params: dict[str, typing.Any] | None = None, headers: dict[str, str] | None =
+            None, timeout: int | None = None) -> requests.models.Response'
+        get_codelist:
+          kind: method
+          signature: '(self, category: str, refresh: bool = False, keep_metadata: bool = False) -> pandas.DataFrame'
+        get_data:
+          kind: method
+          signature: '(self, flows: list[str] | str | None = [''M'', ''X''], products: list[int] | list[str] | int | str |
+            None = None, reporters: list[int] | list[str] | int | str | None = None, partners: list[int] | list[str] | int
+            | str | None = None, partners2: list[int] | list[str] | int | str | None = None, customs: list[str] | str | None
+            = None, mot: list[str] | str | None = None, periods: list[str] | str | None = None, period_start: str | None =
+            None, period_end: str | None = None, type_code: str = ''C'', classification: str = ''HS'', frequency: str = ''annual'',
+            max_records: int | None = None, format_output: str = ''JSON'', count_only: bool | None = None, include_desc: bool
+            = True) -> tuple[pandas.DataFrame, dict]'
+        get_metadata:
+          kind: method
+          signature: '(self, category: str | None = None, refresh: bool = False) -> pandas.DataFrame'
+        get_structure:
+          kind: method
+          signature: '(self, dataflow: str, agency: str = ''COMTRADE'') -> statflows.core.structures.DataflowStructure'
+        get_tariffline_data_availability:
+          kind: method
+          signature: '(self, reporters: list[int] | list[str] | int | str | None = None, periods: list[str] | str | None =
+            None, frequency: str = ''annual'', type_code: str = ''C'', classification: str = ''HS'') -> pandas.DataFrame'
+        get_valid_periods:
+          kind: method
+          signature: '(self, periods: list[str] | str | None = None, period_start: str | None = None, period_end: str | None
+            = None, frequency: str | None = ''monthly'') -> list[str]'
+        resolve_query_structure:
+          kind: method
+          signature: '(self, query: ''ComtradeQueryRequest'') -> statflows.core.structures.DataflowStructure'
+      qualified_name: kedro_pipeline.synthetic.comtrade.SyntheticComtradeClient
+      signature: '(world: ''SyntheticWorld'', reference: ''CountryReference'', reporting: ''ReportingConfig'', *, product_labels:
+        ''Optional[Mapping[str, str]]'' = None, product_universe: ''Optional[Sequence[str]]'' = None, force: ''bool'' = False,
+        table_dtypes: ''Optional[Mapping[str, Any]]'' = None, **kwargs: ''Any'') -> ''None'''
+    TARIFFLINE_COLUMNS:
+      kind: constant
+      qualified_name: kedro_pipeline.synthetic.comtrade.TARIFFLINE_COLUMNS
+      value: ('typeCode', 'freqCode', 'refPeriodId', 'refYear', 'refMonth', 'period', 'reporterCode', 'reporterDesc', 'reporterISO',
+        'flowCode', 'flowDesc', 'partnerCode', 'partnerDesc', 'partnerISO', 'partner2...
+    build_tariffline:
+      kind: function
+      qualified_name: kedro_pipeline.synthetic.comtrade.build_tariffline
+      signature: '(world: ''SyntheticWorld'', reference: ''CountryReference'', reporting: ''ReportingConfig'', year: ''int'',
+        products: ''Sequence[str]'', *, reporters: ''Optional[Sequence[int]]'' = None, partners: ''Optional[Sequence[int]]''
+        = None, flows: ''Sequence[str]'' = (''M'', ''X''), product_labels: ''Optional[Mapping[str, str]]'' = None) -> ''pd.DataFrame'''
+    logger:
+      kind: constant
+      qualified_name: kedro_pipeline.synthetic.comtrade.logger
+      value: <Logger kedro_pipeline.synthetic.comtrade (WARNING)>
+  after: null
+  justification: '9. Retrait du code de démonstration non migré : le monde fictif (`synthetic`) ne tourne pas en production,
+    rien n''en dépend ; les tests du projet utilisent un générateur compact propre à leurs fixtures.'
+  prompt: R-10
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.synthetic.io
+  before:
+    DEFAULT_SYNTHETIC_CONFIG:
+      kind: constant
+      qualified_name: kedro_pipeline.synthetic.io.DEFAULT_SYNTHETIC_CONFIG
+      value: '''config/profiles/demo/synthetic.yaml'''
+    SYNTHETIC_CONFIG_ENV:
+      kind: constant
+      qualified_name: kedro_pipeline.synthetic.io.SYNTHETIC_CONFIG_ENV
+      value: '''SYNTHETIC_CONFIG_PATH'''
+    SYNTHETIC_FLAG:
+      kind: constant
+      qualified_name: kedro_pipeline.synthetic.io.SYNTHETIC_FLAG
+      value: '''synthetic'''
+    align_to_dtypes:
+      kind: function
+      qualified_name: kedro_pipeline.synthetic.io.align_to_dtypes
+      signature: '(frame: ''pd.DataFrame'', dtypes: ''Optional[Mapping[str, Any]]'') -> ''pd.DataFrame'''
+    ensure_isolated_catalog:
+      kind: function
+      qualified_name: kedro_pipeline.synthetic.io.ensure_isolated_catalog
+      signature: '(dbname: ''str'', safety: ''Optional[Mapping[str, Any]]'') -> ''None'''
+    load_registry:
+      kind: function
+      qualified_name: kedro_pipeline.synthetic.io.load_registry
+      signature: '(last_download_path: ''os.PathLike'', bucket: ''Optional[str]'') -> ''Dict[str, Dict[str, Any]]'''
+    load_synthetic_config:
+      kind: function
+      qualified_name: kedro_pipeline.synthetic.io.load_synthetic_config
+      signature: '(config_path: ''Optional[os.PathLike]'' = None) -> ''Dict[str, Any]'''
+    logger:
+      kind: constant
+      qualified_name: kedro_pipeline.synthetic.io.logger
+      value: <Logger kedro_pipeline.synthetic.io (WARNING)>
+    mark_synthetic_entries:
+      kind: function
+      qualified_name: kedro_pipeline.synthetic.io.mark_synthetic_entries
+      signature: '(last_download_path: ''os.PathLike'', bucket: ''Optional[str]'', started_at: ''datetime'') -> ''int'''
+    read_distinct_codes:
+      kind: function
+      qualified_name: kedro_pipeline.synthetic.io.read_distinct_codes
+      signature: '(conn: ''Any'', catalog_alias: ''str'', schema: ''str'', column: ''str'', prefixes: ''Sequence[str]'') ->
+        ''Sequence[str]'''
+    read_table_sample:
+      kind: function
+      qualified_name: kedro_pipeline.synthetic.io.read_table_sample
+      signature: '(conn: ''Any'', catalog_alias: ''str'', schema: ''str'', limit: ''int'' = 20) -> ''Optional[pd.DataFrame]'''
+  after: null
+  justification: '9. Retrait du code de démonstration non migré : le monde fictif (`synthetic`) ne tourne pas en production,
+    rien n''en dépend ; les tests du projet utilisent un générateur compact propre à leurs fixtures.'
+  prompt: R-10
+- reference: api-kedro_pipeline.json
+  path: /kedro_pipeline.synthetic.world
+  before:
+    CountrySpec:
+      kind: class
+      methods: {}
+      qualified_name: kedro_pipeline.synthetic.world.CountrySpec
+      signature: '(iso3: ''str'', size: ''float'', region: ''str'', iso2: ''str'' = '''') -> None'
+    SyntheticWorld:
+      kind: class
+      methods:
+        flows:
+          kind: method
+          signature: '(self, product: ''str'', year: ''int'') -> ''pd.DataFrame'''
+        iso3:
+          kind: property
+          signature: null
+        items_per_kg:
+          kind: method
+          signature: '(self, product: ''str'') -> ''float'''
+        matrices:
+          kind: method
+          signature: '(self, product: ''str'', year: ''int'') -> ''Tuple[np.ndarray, np.ndarray]'''
+        paths:
+          kind: method
+          signature: '(self, product: ''str'') -> ''Tuple[np.ndarray, np.ndarray]'''
+        rng:
+          kind: method
+          signature: '(self, tag: ''int'', product: ''str'', year: ''Optional[int]'' = None) -> ''np.random.Generator'''
+      qualified_name: kedro_pipeline.synthetic.world.SyntheticWorld
+      signature: '(config: ''WorldConfig'') -> ''None'''
+    WorldConfig:
+      kind: class
+      methods:
+        from_mapping:
+          kind: method
+          signature: '(section: ''Mapping[str, Any]'') -> "''WorldConfig''"'
+        years:
+          kind: property
+          signature: null
+      qualified_name: kedro_pipeline.synthetic.world.WorldConfig
+      signature: '(seed: ''int'', year_start: ''int'', year_end: ''int'', countries: ''Tuple[CountrySpec, ...]'', density:
+        ''float'' = 0.4, supply_size_exponent: ''float'' = 0.8, demand_size_exponent: ''float'' = 0.9, region_penalty: ''float''
+        = 1.2, pair_sigma: ''float'' = 0.3, flow_sigma: ''float'' = 0.15, supply_drift_sigma: ''float'' = 0.12, trend_growth:
+        ''float'' = 0.03, year_shocks: ''Mapping[int, float]'' = <factory>, world_trade_median: ''float'' = 150000000.0, world_trade_sigma:
+        ''float'' = 1.4, unit_price_median: ''float'' = 6.0, unit_price_sigma: ''float'' = 1.5, min_value: ''float'' = 2000.0,
+        concentration_default: ''float'' = 1.2, concentration_by_prefix: ''Mapping[str, float]'' = <factory>, producer_share_default:
+        ''float'' = 0.6, producer_share_by_prefix: ''Mapping[str, float]'' = <factory>, supplier_bias: ''Mapping[str, Mapping[str,
+        float]]'' = <factory>) -> None'
+  after: null
+  justification: '9. Retrait du code de démonstration non migré : le monde fictif (`synthetic`) ne tourne pas en production,
+    rien n''en dépend ; les tests du projet utilisent un générateur compact propre à leurs fixtures.'
+  prompt: R-10
+- reference: api-kedro_pipeline.json
+  path: package
+  before: kedro_pipeline
+  after: trade_analysis
+  justification: '2 et 3. Chemins d''import et chaînes `type:` : le paquet du projet est renommé `trade_analysis` à la
+    création du dépôt du projet, sans module de compatibilité ; modules, signatures, datasets et arguments inchangés.'
+  prompt: R-10
+- reference: contract-*.json
+  path: package
+  before: kedro_pipeline
+  after: trade_analysis
+  justification: '2 et 3. Chemins d''import et chaînes `type:` : le paquet du projet est renommé `trade_analysis` à la
+    création du dépôt du projet, sans module de compatibilité ; modules, signatures, datasets et arguments inchangés.'
+  prompt: R-10
+- reference: api-kedro_pipeline.json
+  path: /trade_analysis.pipeline_registry/BUSINESS_PIPELINES/value
+  before: '{''downloads'': <module ''trade_analysis.pipelines.downloads'' from ''<REPO_ROOT>/trade_analysis/pipelines/downloads/__init__.py''>,
+    ''baci'': <module ''trade_analysis.pipelines.baci'' from ''<REPO_ROOT>/kedr...'
+  after: '{''downloads'': <module ''trade_analysis.pipelines.downloads'' from ''<REPO_ROOT>/trade_analysis/pipelines/downloads/__init__.py''>,
+    ''baci'': <module ''trade_analysis.pipelines.baci'' from ''<REPO_ROOT>/trad...'
+  justification: '2. Chemins d''import : représentation tronquée à 200 caractères d''une constante qui cite les chemins de
+    ses modules ; la coupure tombe dans le nom du paquet renommé, que la règle de paquet ne reconnaît pas comme mot entier.
+    Mêmes pipelines, dans le même ordre.'
+  prompt: R-10
+- reference: k8s-*.yaml
+  path: /backend/*/metadata/labels/app.kubernetes.io~1version
+  before: qb-vulnerabilities
+  after: main
+  justification: '10. Étiquette d''image par défaut : `main`, publiée par la CI du projet ; l''ancienne
+    étiquette désigne une image sans le paquet `trade_analysis`.'
+  prompt: R-11
+- reference: k8s-*.yaml
+  path: /backend/Pod~1trade-pipeline-preflight/spec/containers/0/image
+  before: ghcr.io/qbolliet/trade-analysis:qb-vulnerabilities
+  after: ghcr.io/qbolliet/trade-analysis:main
+  justification: '10. Étiquette d''image par défaut : `main`, publiée par la CI du projet ; l''ancienne
+    étiquette désigne une image sans le paquet `trade_analysis`.'
+  prompt: R-11
+- reference: k8s-*.yaml
+  path: /backend/WorkflowTemplate~1trade-pipeline/spec/arguments/parameters/0/value
+  before: qb-vulnerabilities
+  after: main
+  justification: '10. Étiquette d''image par défaut : `main`, publiée par la CI du projet ; l''ancienne
+    étiquette désigne une image sans le paquet `trade_analysis`.'
+  prompt: R-11

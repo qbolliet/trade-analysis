@@ -15,8 +15,8 @@ comtrade:
   DATAFLOW: "C_A_HS"
 
   # Suivi d'exécution MLflow du téléchargement (l'URI du serveur vient de la variable
-  # MLFLOW_TRACKING_URI, le nom d'expérience de experiments.yml). Dépendance
-  # optionnelle : installer l'extra « tracking » (uv sync --extra tracking).
+  # MLFLOW_TRACKING_URI ; l'expérience est celle du tag `experiment.*` du nœud,
+  # posée par le rendu Argo dans MLFLOW_EXPERIMENT_NAME).
   TRACKING:
     # Publication de la table de diagnostic par requête
     LOG_ARTIFACTS: true
@@ -161,8 +161,8 @@ comtrade:
         HOURS: 10
         MINUTES: 0
         SECONDS: 0
-      # Part maximale de requêtes en échec tolérée : au-delà, le script sort en erreur et l'étape
-      # du workflow échoue (0 = aucune tolérance, 1 = jamais d'échec, null = pas de contrôle).
+      # Part maximale de requêtes en échec tolérée : au-delà, le nœud échoue et l'étape
+      # du workflow aussi (0 = aucune tolérance, 1 = jamais d'échec, null = pas de contrôle).
       # Les requêtes en échec ne sont pas marquées comme téléchargées : elles sont retentées au run suivant
       MAX_ERROR_RATIO: 0.5
       categorical_threshold: null

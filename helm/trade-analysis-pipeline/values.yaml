@@ -72,7 +72,7 @@ workflow:
   # Commande des pods ; le nœud, l'environnement et les paramètres sont ajoutés en arguments.
   # Défaut : commande `run` du projet (`kedro run` d'argo-kedro ignore --params).
   # Exemple : [kedro, run]
-  command: [python, -m, kedro_pipeline]
+  command: [python, -m, trade_analysis]
   # Paramètres de workflow ajoutés à `image-tag`, avec leur valeur par défaut, modifiables
   # à la soumission (`-p force-steps=synthesis`). Jamais de « , » dans une valeur : Kedro
   # découpe --params sur les virgules ; plusieurs valeurs se séparent par « ; ».

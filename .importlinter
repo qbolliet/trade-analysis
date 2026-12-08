@@ -1,0 +1,30 @@
+[importlinter]
+root_packages =
+    trade_analysis
+    armature
+    tradestat
+include_external_packages = True
+
+# Sens unique des dépendances : le projet importe le socle et la méthodologie, jamais
+# l'inverse (ils servent d'autres projets et se publient sans lui)
+[importlinter:contract:foundations]
+name = Le socle et la méthodologie n'importent pas le projet
+type = forbidden
+source_modules =
+    armature
+    tradestat
+forbidden_modules =
+    trade_analysis
+
+# La méthodologie se teste et se relit seule : elle ne dépend ni de l'orchestration, ni
+# du suivi, ni du socle
+[importlinter:contract:methodology]
+name = La méthodologie ne dépend ni de Kedro, ni de MLflow, ni du socle
+type = forbidden
+source_modules =
+    tradestat
+forbidden_modules =
+    kedro
+    argo_kedro
+    mlflow
+    armature

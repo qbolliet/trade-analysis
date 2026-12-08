@@ -32,7 +32,7 @@ from typing import Any, FrozenSet, Mapping, Tuple
 
 # Modules du package
 from armature.kedro.invalidation import InvalidableStep, Invalidation
-from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+from trade_analysis.freshness_scope import FORCE_SCOPE_FILTERS
 
 # Empreinte des tables de passage des unités partenaires historiques (même nom que
 # dans l'étape des vulnérabilités partenaires)
@@ -102,7 +102,7 @@ def synthesis_names(parameters: Mapping[str, Any]) -> Tuple[str, ...]:
         ...     "methods": [{"name": "my_mean", "kind": "rank_mean"}]}}}})
         ('synthesis', 'consensus', 'my_mean')
     """
-    from kedro_pipeline.steps._config import synthesis_config_from_params
+    from trade_analysis.steps._config import synthesis_config_from_params
 
     block = (parameters.get("synthesis") or {}).get("SYNTHESIS") or {}
     config = synthesis_config_from_params(block.get("PARAMETERS") or {})

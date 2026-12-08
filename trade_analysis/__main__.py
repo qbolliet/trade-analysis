@@ -1,4 +1,4 @@
-"""Entry point making the project runnable as ``python -m kedro_pipeline``.
+"""Entry point making the project runnable as ``python -m trade_analysis``.
 
 Equivalent to ``kedro run`` from the repository root.
 """

@@ -13,13 +13,13 @@ from typing import Any, List, Optional
 import pandas as pd
 import pytest
 
-from scripts.download_comtrade import (
-    build_split_queries as build_comtrade_queries,
-    cap_queries,
-    plan_queries,
+from trade_analysis.steps.downloads import (
+    build_comtrade_queries,
+    plan_comtrade_queries,
     resolve_periods,
 )
-from scripts.download_eurostat_comext import build_split_queries as build_eurostat_queries
+from armature.steps.downloads import cap_queries
+from trade_analysis.steps.downloads import build_eurostat_queries
 
 
 # ──────────────────────────────────────────────────────────────────────
@@ -153,7 +153,7 @@ def test_plan_queries_uses_runtime_start_and_parameters() -> None:
         "split_filters": {"C_A_HS": _comtrade_filters()},
     }
     runtime = {"ANALYSIS_START_YEAR": {"comtrade": 2024}}
-    queries = plan_queries(config, runtime, _FakePeriodsClient(), _comtrade_dims())
+    queries = plan_comtrade_queries(config, runtime, _FakePeriodsClient(), _comtrade_dims())
     assert [(q.periods, q.products[0]) for q in queries] == [
         ("2025", "010121"), ("2025", "854140"), ("2024", "010121"), ("2024", "854140"),
     ]

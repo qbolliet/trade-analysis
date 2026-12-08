@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 
 from armature.freshness import UpstreamMark, parse_instant
-from kedro_pipeline.io.registry_views import DownloadRegistryView
+from trade_analysis.io.registry_views import DownloadRegistryView
 
 
 def test_registry_view_exposes_data_modification_marks(tmp_path: Path) -> None:

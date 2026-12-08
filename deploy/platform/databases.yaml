@@ -1,0 +1,57 @@
+# Bases PostgreSQL des catalogues DuckLake de trade-analysis, une par catalogue, créées par
+# l'opérateur CloudNativePG sur le cluster partagé. Cible de la migration des services :
+# d'ici là, ces bases vivent dans le service PostgreSQL actuel du namespace. Leurs noms
+# sont ceux de la production (sans préfixe `trade_`), figés par le contrat : les catalogues
+# DuckLake y conservent leurs métadonnées.
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: trade-comtrade
+  namespace: user-qbollietdgddi
+spec:
+  cluster:
+    name: shared-postgres
+  name: comtrade
+  owner: trade_writer
+  # Base conservée si la ressource est supprimée : les métadonnées des catalogues survivent
+  databaseReclaimPolicy: retain
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: trade-eurostat
+  namespace: user-qbollietdgddi
+spec:
+  cluster:
+    name: shared-postgres
+  name: eurostat
+  owner: trade_writer
+  # Base conservée si la ressource est supprimée : les métadonnées des catalogues survivent
+  databaseReclaimPolicy: retain
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: trade-vulnerabilities
+  namespace: user-qbollietdgddi
+spec:
+  cluster:
+    name: shared-postgres
+  name: vulnerabilities
+  owner: trade_writer
+  # Base conservée si la ressource est supprimée : les métadonnées des catalogues survivent
+  databaseReclaimPolicy: retain
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: trade-serving
+  namespace: user-qbollietdgddi
+spec:
+  cluster:
+    name: shared-postgres
+  name: serving
+  owner: trade_writer
+  # Base conservée si la ressource est supprimée : les métadonnées des catalogues survivent
+  databaseReclaimPolicy: retain

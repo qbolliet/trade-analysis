@@ -1,4 +1,4 @@
-"""Tests de la porte de complétude et du périmètre BACI (``scripts/process_baci_hs.py``, PS-14.1).
+"""Tests de la porte de complétude et du périmètre BACI (``trade_analysis.steps.baci``).
 
 Le registre de téléchargement fictif est écrit au format exact de
 ``statflows.core.download.SDMXDownloader`` (racine ``DOWNLOADS``, entrées
@@ -20,16 +20,16 @@ import pytest
 from statflows import ComtradeQueryRequest
 from statflows.core.download import _json_safe
 
-from scripts.download_comtrade import build_split_queries
-from scripts.process_baci_hs import (
+from trade_analysis.steps.downloads import build_comtrade_queries
+from trade_analysis.steps.baci import (
     _read_comtrade_fact_table,
     _share_min,
     completeness_by_year,
     eligible_years,
     is_provisional_scope,
-    resolve_target_start_years,
 )
-from kedro_pipeline.io.registry_views import DownloadRegistryView
+from trade_analysis.steps._config import resolve_target_start_years
+from trade_analysis.io.registry_views import DownloadRegistryView
 
 
 _NULL = {"include": None, "include_regex": None, "exclude": None, "exclude_regex": None}
@@ -37,7 +37,7 @@ _NULL = {"include": None, "include_regex": None, "exclude": None, "exclude_regex
 
 def _planned() -> List[ComtradeQueryRequest]:
     """Liste planifiée fictive : 3 années x 2 lots de 2 produits."""
-    return build_split_queries(
+    return build_comtrade_queries(
         "C_A_HS",
         {
             "reporters": pd.DataFrame({"code": ["251"]}),

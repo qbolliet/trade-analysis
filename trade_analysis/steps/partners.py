@@ -77,9 +77,9 @@ from statflows.storage.json import Loader, Saver
 # Poignée d'écriture des tables DuckLake
 from armature.ducklake import DuckLakeTable, attached_catalog_alias
 # Révision méthodologique du verrou (recalcul après correction d'une formule)
-from kedro_pipeline.methodology import revised
+from trade_analysis.methodology import revised
 # Registres de fraîcheur v2 (fragments, empreintes, forçage)
-from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+from trade_analysis.freshness_scope import FORCE_SCOPE_FILTERS
 from armature.freshness import (
     ForceSpec,
     FreshnessRegistry,
@@ -95,7 +95,7 @@ from armature.freshness import (
     utc_now,
 )
 # Référentiel des millésimes SH (fonctions pures et macros SQL équivalentes)
-from kedro_pipeline.config import (
+from trade_analysis.config import (
     classification_of,
     first_historical_year,
     nomenclature_macros_sql,
@@ -104,7 +104,7 @@ from kedro_pipeline.config import (
     vintage_in_force,
 )
 # Fabriques de configuration (ré-exportées pour les étapes aval)
-from kedro_pipeline.steps._config import (  # noqa: F401
+from trade_analysis.steps._config import (  # noqa: F401
     _BACKEND_KEY,
     _FLOWS_KEY,
     load_flows,
@@ -112,7 +112,7 @@ from kedro_pipeline.steps._config import (  # noqa: F401
     vulnerability_config_from_params,
 )
 # Cache des tables de passage UNSD, partagé avec BACI
-from kedro_pipeline.steps.baci import (
+from trade_analysis.steps.baci import (
     concordances_checksum,
     downward_pairs,
     prepare_concordances,
@@ -126,7 +126,7 @@ from armature.steps.result import (
     shared_runs,
 )
 # Module de suivi d'exécution (objet nul par défaut)
-from kedro_pipeline.reporting.metrics import flow_run_metrics
+from trade_analysis.reporting.metrics import flow_run_metrics
 from armature.tracking import NULL_TRACKER
 # Module de calcul des indicateurs
 from tradestat.trade.vulnerabilities import (
@@ -230,7 +230,7 @@ def partner_units(
     Args:
         marks: Data-modification mark per (reporter, product) pair, as read
             from the download registry
-            (:meth:`~kedro_pipeline.io.registry_views.DownloadRegistryView.pairs_last_modified`).
+            (:meth:`~trade_analysis.io.registry_views.DownloadRegistryView.pairs_last_modified`).
         classification: Classification label of the units
             (:func:`partner_classification`).
 

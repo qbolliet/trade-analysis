@@ -1,0 +1,29 @@
+# Valeurs du backend de trade-analysis dans l'environnement `cloud` du dépôt plateforme
+# (`apps/trade-analysis/values-pipeline-cloud.yaml`). Elles complètent `values.yaml` du
+# chart et reprennent le préréglage `values-onyxia.yaml`, découverte désactivée : le rendu
+# ne dépend que des valeurs.
+kedroEnv: cloud
+discovery:
+  enabled: false
+image:
+  repository: ghcr.io/qbolliet/trade-analysis
+  # Vide : appVersion du chart, soit l'étiquette mobile de la branche principale. À
+  # remplacer dans le dépôt plateforme par une étiquette immuable `sha-<SHA court>` publiée
+  # par la CI du projet
+  tag: ""
+argo:
+  # Version du contrôleur Argo Workflows du cluster
+  version: "3.6"
+# Compte de service existant du namespace
+serviceAccount:
+  create: false
+  name: workflow
+# Secrets existants exposés en entier dans les pods
+postgres:
+  existingSecret: trade-postgres-credentials
+mlflow:
+  existingSecret: trade-mlflow-credentials
+# Clés S3 et Comtrade : défaut `secretEnv` du chart (trade-s3-credentials,
+# comtrade-api-credentials), inchangé
+preflight:
+  s3Path: s3://qbollietdgddi/trade

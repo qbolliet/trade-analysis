@@ -9,11 +9,11 @@ from argo_kedro.pipeline import Node
 from kedro.pipeline import Pipeline
 
 # Modules du package
-from kedro_pipeline.config import active_targets
-from kedro_pipeline.pipelines.tags import BACI_LARGE, CADENCE_WEEKLY, COMPUTE_MEDIUM, EXPERIMENT_BACI
+from trade_analysis.config import active_targets
+from trade_analysis.pipelines.tags import BACI_LARGE, CADENCE_WEEKLY, COMPUTE_MEDIUM, EXPERIMENT_BACI
 from armature.kedro.nodes import reporting_outputs
-from kedro_pipeline.pipelines.baci.nodes import prepare_baci_node, vintage_node
-from kedro_pipeline.steps._config import HS_REFERENCE_TABLES
+from trade_analysis.pipelines.baci.nodes import prepare_baci_node, vintage_node
+from trade_analysis.steps._config import HS_REFERENCE_TABLES
 
 # Tags communs aux tâches BACI
 TAGS = [EXPERIMENT_BACI, CADENCE_WEEKLY]

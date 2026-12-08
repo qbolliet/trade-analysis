@@ -1,6 +1,6 @@
-"""Tests des helpers purs de ``scripts/compute_synthetic_scores.py``.
+"""Tests des helpers purs de l'étape de synthèse (``trade_analysis.steps.synthesis``).
 
-Comportement figé, sans base : construction de la requête source (S-2.3),
+Comportement figé, sans base : construction de la requête source (lecture des métriques),
 et construction de la configuration méthodologique par surcharge. L'écriture
 DuckLake et ``run_synthesis`` ne sont pas exercés ici.
 """
@@ -13,10 +13,10 @@ import logging
 import pytest
 from armature.kedro.config import load_parameters
 
-# Le script importe ``dt_ducklake_manager`` en tête de module
+# L'étape importe ``dt_ducklake_manager`` en tête de module
 pytest.importorskip("dt_ducklake_manager")
 
-from scripts.compute_synthetic_scores import (  # noqa: E402
+from trade_analysis.steps.synthesis import (  # noqa: E402
     build_source_query,
     load_synthesis_flows,
     synthesis_config_from_params,
@@ -240,7 +240,7 @@ def test_read_source_metrics_casts_identifier_columns_to_text() -> None:
     """Les colonnes identifiantes entières deviennent du texte (cohabitation avec « ALL »)."""
     import duckdb
 
-    from scripts.compute_synthetic_scores import read_source_metrics
+    from trade_analysis.steps.synthesis import read_source_metrics
 
     conn = duckdb.connect()
     query = "SELECT 28444190::BIGINT AS product, 'FR' AS reporter, 2022::BIGINT AS year"

@@ -1,27 +1,30 @@
-"""Chaque contrôle configuré vise une métrique effectivement émise par son script (PS-31.2).
+"""Chaque contrôle configuré vise une métrique effectivement émise par son nœud.
 
 Un contrôle sur une métrique que l'étape n'émet jamais serait silencieusement ``skipped`` : le
-verdict du run ne dirait plus rien. Pour chaque script, les métriques sont relevées sur un run
-FICTIF (catalogues DuckLake temporaires, ``CapturingTracker`` en guise de tracker) ; tout contrôle
-des paramètres ``tracking`` dont la métrique manque fait échouer le test, comme le nom d'un nœud de
-la configuration qui ne correspond à aucun script.
+verdict du run ne dirait plus rien. Pour chaque nœud de rapport, les métriques sont relevées sur
+un run local (catalogues DuckLake temporaires, monde simulé de ``tests/pipeline/fakes.py``,
+``CapturingTracker`` en guise de tracker) ; tout contrôle des paramètres ``tracking`` dont la
+métrique manque fait échouer le test, comme le nom d'un nœud de la configuration qui ne
+correspond à aucun nœud Kedro.
 """
 
 from __future__ import annotations
 
-import itertools
+from contextlib import contextmanager
 from dataclasses import replace
 from fnmatch import fnmatchcase
 from pathlib import Path
-from typing import Any, Dict, Iterable
+from typing import Any, Dict, Iterable, Iterator
 
-import numpy as np
 import pandas as pd
 import pytest
 from armature.kedro.config import load_parameters
+from armature.kedro.nodes import NodeReporting
 from armature.tracking import CapturingTracker
-from scripts._run_report import flow_run_metrics
+from trade_analysis.reporting.figures import SECTIONS
+from trade_analysis.reporting.metrics import flow_run_metrics
 from armature.tracking.report import Check, checks_for_node
+from tests.pipeline import fakes
 
 ROOT = Path(__file__).resolve().parents[2]
 TRACKING = load_parameters("base")["tracking"]
@@ -29,27 +32,41 @@ DEMO_TRACKING = load_parameters("demo")["tracking"]
 
 
 def _nodes() -> Dict[str, str]:
-    """Nœuds de rapport de chaque script (l'exemple de millésime donne les nœuds par millésime)."""
-    import scripts.compute_network_vulnerabilities as network
-    import scripts.compute_synthesis_coherence as coherence
-    import scripts.compute_synthetic_scores as synthesis
-    import scripts.compute_trade_vulnerabilities as partners
-    import scripts.download_comtrade as comtrade
-    import scripts.download_eurostat_comext as eurostat
-    import scripts.publish_serving as serving
+    """Nœuds Kedro de rapport de chaque étape (l'exemple de millésime donne les nœuds par millésime)."""
+    from trade_analysis.steps import coherence, network, partners, synthesis
 
     return {
-        "download_eurostat": eurostat.NODE,
-        "download_comtrade": comtrade.NODE,
-        "process_baci": "process_baci_HS2017",
+        "download_eurostat": "download_eurostat",
+        "download_comtrade": "download_comtrade",
+        "process_baci": "process_baci_hs2017",
         "partners": partners.NODE,
-        "network": f"{network.NODE}_HS2017",
+        "network": network.NODE,
         "synthesis": synthesis.NODE,
         "coherence": coherence.NODE,
-        "serving": serving.NODE,
-        # Nœud Kedro sans script : la maintenance des catalogues
+        "serving": "publish_serving",
         "maintenance": "maintain_ducklake",
     }
+
+
+class _NodeReportScope:
+    """Portée de rapport des fonctions d'étape, publiée comme par le nœud Kedro.
+
+    Les fonctions d'étape appellent ``guard(tracker)`` autour du calcul, puis
+    ``publish_result(tracker, résultat)`` ; le rapport est construit et publié par le
+    suivi du nœud (``NodeReporting``), dans le tracker de l'étape.
+    """
+
+    def __init__(self, node: str) -> None:
+        self.node = node
+
+    @contextmanager
+    def guard(self, tracker: Any) -> Iterator[None]:
+        yield
+
+    def publish_result(self, tracker: Any, result: Any) -> None:
+        NodeReporting(
+            node=self.node, tracking=TRACKING, sections=SECTIONS, step_tracker=tracker, report_tracker=tracker
+        ).publish(result)
 
 
 def _checks(node: str) -> list[Check]:
@@ -74,10 +91,10 @@ def test_demo_profile_carries_the_same_tracking_configuration() -> None:
     assert DEMO_TRACKING == TRACKING
 
 
-def test_every_configured_key_matches_a_script_node_and_every_node_has_checks() -> None:
+def test_every_configured_key_matches_a_node_and_every_node_has_checks() -> None:
     nodes = list(_nodes().values())
     for pattern, entries in TRACKING["CHECKS"].items():
-        assert any(fnmatchcase(node, pattern) for node in nodes), f"clé {pattern!r} : aucun script"
+        assert any(fnmatchcase(node, pattern) for node in nodes), f"clé {pattern!r} : aucun nœud"
         assert entries, f"clé {pattern!r} sans contrôle"
     for node in nodes:
         assert _checks(node)
@@ -140,7 +157,7 @@ def test_download_run_metrics_shares() -> None:
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Étapes calculées sur catalogue DuckLake (fictif) — marquées slow
+# Étapes calculées sur catalogue DuckLake (monde simulé) — marquées slow
 # ──────────────────────────────────────────────────────────────────────
 
 slow = pytest.mark.slow
@@ -166,28 +183,20 @@ class _FakeConnector:
 
 
 @slow
-def test_baci_and_network_checks_target_emitted_metrics(
-    ducklake_conn, synthetic_world, synthetic_reference, synthetic_section, tmp_path
-) -> None:
-    """Redressement BACI puis vulnérabilités de réseau sur le monde fictif."""
-    import datetime as dt
-
-    from kedro_pipeline.synthetic.comtrade import ReportingConfig, SyntheticComtradeClient
+def test_baci_and_network_checks_target_emitted_metrics(ducklake_conn, tmp_path) -> None:
+    """Redressement BACI puis vulnérabilités de réseau sur le monde simulé."""
     from tradestat.trade.processing import BaciConfig, HsHarmonizer, required_columns, run_baci
-    from scripts.download_comtrade import build_split_queries
-    from scripts.process_baci_hs import _read_comtrade_fact_table, coverage_metrics
+    from trade_analysis.steps.downloads import build_comtrade_queries
+    from trade_analysis.steps.baci import _read_comtrade_fact_table, coverage_metrics
     # Mise en forme des métriques par l'étape BACI (sections conversion/, gravity/, output/…)
-    from kedro_pipeline.steps.baci import baci_section_metrics
+    from trade_analysis.steps.baci import baci_section_metrics
     from statflows.core.download import download_updates
     from statflows.storage.ducklake.tables import write_dataframe
 
     conn, alias = ducklake_conn
     products = ["280519", "810510", "854110", "300490"]
-    client = SyntheticComtradeClient(
-        synthetic_world, synthetic_reference, ReportingConfig.from_mapping(synthetic_section["REPORTING"]),
-        product_universe=products,
-    )
-    queries = build_split_queries(
+    client = fakes.FakeComtradeClient()
+    queries = build_comtrade_queries(
         "C_A_HS",
         {"reporters": pd.DataFrame({"code": ["251"]}), "products": pd.DataFrame({"code": products})},
         {"frequency": "annual", "flows": ["M", "X"], "type_code": "C", "classification": "HS"},
@@ -202,11 +211,7 @@ def test_baci_and_network_checks_target_emitted_metrics(
     config = replace(BaciConfig(), min_mirror_flows=5, fas_countries=("CAN",))
     columns = list(dict.fromkeys(required_columns(config) + [config.schema.classification_col]))
     declarations = _read_comtrade_fact_table(conn, "C_A_HS", columns, "period", [2019, 2020, 2021])
-    isos = list(synthetic_world.iso3)
-    dist = pd.DataFrame(list(itertools.permutations(isos, 2)), columns=["iso_o", "iso_d"])
-    dist["distw"] = np.random.default_rng(0).uniform(500, 15000, len(dist))
-    dist["contig"] = 0
-    geo = pd.DataFrame({"iso3": isos, "landlocked": 0})
+    dist, geo = fakes.cepii_tables()
 
     tracker = CapturingTracker()
     result, report = run_baci(declarations, dist, geo, config=config, tracker=tracker, log_artifacts=True)
@@ -249,22 +254,19 @@ def test_baci_and_network_checks_target_emitted_metrics(
         result_schema="network_indicators", config=NetworkVulnerabilityConfig(), tracker=net_tracker,
         log_artifacts=False, flows=("import", "export"),
     )
-    # Métriques telles que les émet le script : préfixées par famille et par sens
+    # Métriques telles que les émet le nœud : préfixées par famille et par sens
     assert_checks_target_emitted(_nodes()["network"], flow_run_metrics(net_report, "network"))
 
 
 @slow
-def test_partner_vulnerabilities_checks_target_emitted_metrics(ducklake_conn, synthetic_world) -> None:
-    from kedro_pipeline.synthetic.comext import ComextConfig, ComextTemplate, build_comext
+def test_partner_vulnerabilities_checks_target_emitted_metrics(ducklake_conn) -> None:
     from tradestat.trade.vulnerabilities.runner import run_vulnerabilities
     from statflows.storage.ducklake.tables import write_dataframe
 
     conn, alias = ducklake_conn
-    iso2 = {c.iso3: c.iso2 for c in synthetic_world.config.countries}
     dims = {"freq": "A", "partner": "*", "flow": [1, 2], "indicators": ["QUANTITY_IN_100KG", "VALUE_IN_EUROS"]}
     frames = [
-        build_comext(synthetic_world, iso2, ComextConfig.from_mapping({}), ComextTemplate(),
-                     reporter=reporter, product=product, dimensions=dims)
+        fakes.comext(reporter, product, dims)
         for reporter in ("FR", "DE", "IT", "EU27_2020")
         for product in ("28051910", "81051000", "85411000")
     ]
@@ -276,7 +278,7 @@ def test_partner_vulnerabilities_checks_target_emitted_metrics(ducklake_conn, sy
         conn, source_catalog_alias=alias, source_schema="DS_045409", result_schema="indicators",
         tracker=tracker, log_artifacts=True, flows=("import", "export"),
     )
-    # Métriques telles que les émet le script : préfixées par famille et par sens
+    # Métriques telles que les émet le nœud : préfixées par famille et par sens
     assert_checks_target_emitted(_nodes()["partners"], flow_run_metrics(report, "partners"))
     # Artefacts rangés par sens : jamais de palmarès mêlant import et export
     assert any(path.startswith("vulnerabilities/import/") for path in tracker.tables)
@@ -302,7 +304,7 @@ def _synthesis_config():
 
 
 def _query(catalog_alias: str) -> str:
-    from scripts.compute_synthetic_scores import build_source_query
+    from trade_analysis.steps.synthesis import build_source_query
 
     sources = [
         {"SCHEMA": "indicators", "ALIAS": "p", "COLUMNS": ["HHI", "CDI2", "CDI3"]},
@@ -325,15 +327,14 @@ def _query(catalog_alias: str) -> str:
 @slow
 def test_synthesis_and_coherence_checks_target_emitted_metrics(synthesis_source_tables) -> None:
     from tradestat.trade.aggregation import CoherenceConfig
-    from scripts.compute_synthesis_coherence import run_from_connections as run_coherence
-    from scripts.compute_synthetic_scores import run_from_connections as run_synthesis
-    from scripts._run_report import RunScope
+    from trade_analysis.steps.coherence import run_from_connections as run_coherence
+    from trade_analysis.steps.synthesis import run_from_connections as run_synthesis
 
     conn, alias = synthesis_source_tables.conn, synthesis_source_tables.catalog_alias
     config = _synthesis_config()
 
     synthesis_tracker = CapturingTracker()
-    scope = RunScope(_nodes()["synthesis"], TRACKING)
+    scope = _NodeReportScope(_nodes()["synthesis"])
     reports, failures, _, n_contexts = run_synthesis(
         conn, conn, _query(alias), config, catalog_alias=alias, result_schema="synthesis",
         diagnostics_schema="synthesis_diagnostics", tracker=synthesis_tracker, log_artifacts=False, scope=scope,
@@ -344,7 +345,7 @@ def test_synthesis_and_coherence_checks_target_emitted_metrics(synthesis_source_
     assert synthesis_tracker.tags["health"] == "ok" and "report/report.html" in synthesis_tracker.texts
 
     coherence_tracker = CapturingTracker()
-    coherence_scope = RunScope(_nodes()["coherence"], TRACKING)
+    coherence_scope = _NodeReportScope(_nodes()["coherence"])
     reports, failures, _, _ = run_coherence(
         conn, conn, _query(alias), "synthesis", config,
         CoherenceConfig(topk_depths=(5, 10), rbo_p=0.9, dispute_fraction=0.01, lomo=False, metric_pairs=True),
@@ -358,7 +359,7 @@ def test_synthesis_and_coherence_checks_target_emitted_metrics(synthesis_source_
 
 @slow
 def test_serving_checks_target_emitted_metrics(serving_world) -> None:
-    from kedro_pipeline.steps.serving import publish_dashboard
+    from trade_analysis.steps.serving import publish_dashboard
 
     tracker = CapturingTracker()
     result = publish_dashboard(

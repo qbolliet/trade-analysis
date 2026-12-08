@@ -2,5 +2,5 @@
 
 Each function receives resolved objects (parameter blocks, table handles, freshness
 registries, tracker) and returns a ``StepResult``; it reads neither a YAML file nor an
-environment variable, so the scripts and the Kedro nodes share one implementation.
+environment variable, so the Kedro nodes and the tests call one implementation.
 """

@@ -4,9 +4,9 @@ The mechanism (digests of the normalised syntax tree of the declared code,
 lock file, ``--bump`` / ``--accept`` decisions) lives in
 :mod:`armature.methodology`. This module binds it to the project:
 
-- :data:`~kedro_pipeline.methodology_sources.METHODOLOGY_SOURCES` declares, for
+- :data:`~trade_analysis.methodology_sources.METHODOLOGY_SOURCES` declares, for
   every methodological name, the code its values depend on;
-- the versioned file ``kedro_pipeline/methodology.lock`` records, per name, the
+- the versioned file ``trade_analysis/methodology.lock`` records, per name, the
   digest of that code and a ``revision`` number;
 - ``tests/test_methodology_lock.py`` fails when a digest no longer matches,
   until the developer runs either
@@ -33,7 +33,7 @@ from typing import Any, Dict, Mapping, Optional
 
 # Modules du package
 from armature import methodology as _mechanism
-from kedro_pipeline.methodology_sources import METHODOLOGY_SOURCES
+from trade_analysis.methodology_sources import METHODOLOGY_SOURCES
 
 # Emplacement du verrou versionné du projet
 LOCK_PATH = Path(__file__).with_name("methodology.lock")

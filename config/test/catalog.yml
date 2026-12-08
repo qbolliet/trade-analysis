@@ -132,7 +132,7 @@ baci.scope:
   filepath: "${trade.test_root:}/state/baci/scope.pkl"
 
 baci.concordances:
-  type: kedro_pipeline.io.datasets.ConcordanceCacheDataset
+  type: trade_analysis.io.datasets.ConcordanceCacheDataset
   cache_path: "${trade.test_root:}/unsd/concordances"
   bucket: null
 

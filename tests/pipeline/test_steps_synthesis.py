@@ -19,9 +19,9 @@ pytest.importorskip("dt_ducklake_manager")
 
 from armature.ducklake import DuckLakeLocation, DuckLakeTable  # noqa: E402
 from armature.freshness import FreshnessRegistry  # noqa: E402
-from kedro_pipeline.steps import synthesis as synthesis_step  # noqa: E402
-from kedro_pipeline.steps.coherence import run_coherence_step  # noqa: E402
-from kedro_pipeline.steps.synthesis import context_registry, run_synthesis_step  # noqa: E402
+from trade_analysis.steps import synthesis as synthesis_step  # noqa: E402
+from trade_analysis.steps.coherence import run_coherence_step  # noqa: E402
+from trade_analysis.steps.synthesis import context_registry, run_synthesis_step  # noqa: E402
 from armature.tracking import CapturingTracker  # noqa: E402
 from sqlite_catalog import ALIAS, SqliteCatalogConnector, catalog_paths, open_catalog  # noqa: E402
 

@@ -67,13 +67,13 @@ from statflows.storage.json import Loader, Saver
 # Poignées DuckLake et lecteurs de connexion des workers
 from armature.ducklake import BorrowedReader, DuckLakeTable, attached_catalog_alias
 # Révision méthodologique du verrou (recalcul après correction d'une formule)
-from kedro_pipeline.methodology import revised
+from trade_analysis.methodology import revised
 # Module d'écriture des tables de faits DuckLake (upsert par clé primaire)
 from statflows.storage.ducklake.tables import FACT_TABLE
 # Module d'utilitaires de téléchargement (instants, parsing ISO)
 from statflows.core.download import _now
 # Registres de fraîcheur v2 (unité globale, empreinte, forçage, cascade)
-from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+from trade_analysis.freshness_scope import FORCE_SCOPE_FILTERS
 from armature.freshness import (
     ForceSpec,
     FreshnessRegistry,
@@ -93,8 +93,8 @@ from armature.ducklake.cursors import (
     cursor_fingerprint,
     time_travel,
 )
-# Fabriques de configuration (ré-exportées pour la cohérence et les scripts)
-from kedro_pipeline.steps._config import (  # noqa: F401
+# Fabriques de configuration (ré-exportées pour l'étape de cohérence et les tests)
+from trade_analysis.steps._config import (  # noqa: F401
     _FLOW_COLUMN,
     _PERIOD_COLUMN,
     _VINTAGE_COLUMN,
@@ -111,7 +111,7 @@ from kedro_pipeline.steps._config import (  # noqa: F401
 # Résultat d'étape
 from armature.steps.result import StepResult, capturing
 # Macros SQL de nomenclature et millésime en vigueur (référentiel des millésimes)
-from kedro_pipeline.config import nomenclature_macros_sql
+from trade_analysis.config import nomenclature_macros_sql
 
 # Modules de manipulation de données
 import numpy as np
@@ -1713,7 +1713,7 @@ def run_from_connections(
         log_artifacts: Whether to log the synthesis artifacts (top cells,
             weights, automatic selections, transport reports) to the tracker.
         scope: Run-report scope exposing ``guard(tracker)`` and
-            ``publish_result(tracker, result)`` (the scripts' ``RunScope``).
+            ``publish_result(tracker, result)``.
             When given, the run report (checks, key figures, sections) is built
             from the step result and published inside the tracker's run, after
             the metrics and before returning, and an uncaught exception

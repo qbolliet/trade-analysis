@@ -3,7 +3,7 @@
 Le mécanisme est testé avec un projet fictif dans ``tests/armature/test_invalidation.py`` ;
 ici : noms d'empreintes de chaque étape, sens de flux qualifiant une métrique, filtres de
 périmètre applicables, registres désignés par le catalogue, invalidation d'un registre
-local fictif et point d'entrée historique ``invalidate-freshness-script``.
+local fictif et codes de sortie de la commande.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from armature.freshness import (
     units_to_compute,
 )
 from armature.kedro.invalidation import invalidate
-from kedro_pipeline.invalidation import INVALIDATION
+from trade_analysis.invalidation import INVALIDATION
 
 T0 = datetime(2026, 9, 1, tzinfo=timezone.utc)
 # Empreintes qualifiées par sens de flux, comme celles de l'étape partenaires
@@ -118,7 +118,7 @@ def test_qualified_name_invalidates_only_its_direction(tmp_path: Path, load, par
 
 def test_synthesis_method_invalidated_on_one_period(tmp_path: Path, parameters) -> None:
     """Une méthode configurée s'invalide seule, sur les contextes du périmètre."""
-    from scripts.compute_synthetic_scores import context_registry
+    from trade_analysis.steps.synthesis import context_registry
 
     def _synthesis_registry() -> FreshnessRegistry:
         return context_registry(
@@ -155,7 +155,7 @@ def test_demo_catalog_designates_the_registry_of_each_step(step: str) -> None:
     from armature.kedro.config import project_path
     from armature.kedro.config_check import ExpectedRegistry, designated
 
-    root = project_path("kedro_pipeline")
+    root = project_path("trade_analysis")
     bootstrap_project(root)
     with KedroSession.create(project_path=root, env="demo") as session:
         dataset = session.load_context().catalog.get(INVALIDATION.step(step).registry_dataset)
@@ -164,9 +164,17 @@ def test_demo_catalog_designates_the_registry_of_each_step(step: str) -> None:
     assert registry.path_template.startswith("trade/demo/")
 
 
-def test_the_historical_script_runs_the_command() -> None:
-    from scripts.invalidate_freshness import main
+def test_the_command_refuses_an_unknown_name_and_documents_itself() -> None:
+    from click.testing import CliRunner
+    from kedro.framework.project import configure_project
 
+    from trade_analysis.cli import cli
+
+    # Projet configuré avant la commande : réglages et catalogue trouvés quel que soit
+    # le dossier courant
+    configure_project("trade_analysis")
+    command = ["trade", "invalidate-freshness"]
     # Argument invalide : code 2, aucun registre lu
-    assert main(["--env", "demo", "--step", "partners", "--metrics", "HHHI"]) == 2
-    assert main(["--help"]) == 0
+    refused = CliRunner().invoke(cli, [*command, "--env", "demo", "--step", "partners", "--metrics", "HHHI"])
+    assert refused.exit_code == 2, refused.output
+    assert CliRunner().invoke(cli, [*command, "--help"]).exit_code == 0

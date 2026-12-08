@@ -50,9 +50,9 @@ from statflows.core.registry import DEFAULT_SHARD
 from armature.steps.downloads import DownloadPlan, PlannedQueries, QueryPlanner, run_download
 from armature.steps.result import StepProgress, StepResult
 from armature.tracking import RunTracker
-from kedro_pipeline.io.registry_views import DownloadRegistryView, period_year, split_codes
-from kedro_pipeline.steps.coverage import audit_coverage
-from kedro_pipeline.steps.reference import publish_reference
+from trade_analysis.io.registry_views import DownloadRegistryView, period_year, split_codes
+from trade_analysis.steps.coverage import audit_coverage
+from trade_analysis.steps.reference import publish_reference
 
 # Initialisation du logger
 logger = logging.getLogger(__name__)
@@ -673,7 +673,7 @@ def plan_eurostat(
     return PlannedQueries(planned, shard_key=eurostat_shard_key, reference_codes=reference_codes)
 
 
-# Planificateurs par source (clé : paramètre `source` des nœuds et des scripts)
+# Planificateurs par source (clé : paramètre `source` des nœuds de téléchargement)
 PLANNERS: Dict[str, QueryPlanner] = {"comtrade": plan_comtrade, "eurostat": plan_eurostat}
 
 

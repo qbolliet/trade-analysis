@@ -1,4 +1,4 @@
-"""Tests des référentiels (``kedro_pipeline/steps/reference.py``, PS-28.4, C-22)."""
+"""Tests des référentiels (``trade_analysis/steps/reference.py``, PS-28.4, C-22)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from kedro_pipeline.steps.reference import (
+from trade_analysis.steps.reference import (
     REFERENCE_COLUMNS,
     concordance_table,
     normalize_countries,

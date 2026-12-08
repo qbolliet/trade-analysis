@@ -11,15 +11,11 @@ from __future__ import annotations
 from dataclasses import fields
 from fnmatch import fnmatchcase
 
-import pandas as pd
-import pytest
 
-from armature.steps.result import StepResult
 from armature.tracking import CapturingTracker
 from armature.tracking.publish import node_unit_runs
 from armature.tracking.sections import SectionsRegistry
-from armature.kedro.nodes import NodeReporting, finish_step
-from kedro_pipeline.reporting.metrics import vintage_step
+from trade_analysis.reporting.metrics import vintage_step
 
 TRACKING = {
     "CHECKS": {
@@ -49,36 +45,12 @@ def test_unit_runs_log_into_the_node_run_at_the_vintage_step() -> None:
     assert calls == [({"network/import/cells/n_total": 4.0}, 2017), ({"timing/seconds": 1.0}, 3)]
 
 
-def test_the_report_is_published_after_the_registries_and_before_the_failure() -> None:
-    journal = []
-
-    class _Registry:
-        def save(self) -> None:
-            journal.append("registry")
-
-    class _Tracker(CapturingTracker):
-        def set_tags(self, tags):
-            journal.append("report")
-            super().set_tags(tags)
-
-    tracker = _Tracker()
-    reporting = NodeReporting(
-        "publish_serving", TRACKING, sections=NO_SECTIONS, step_tracker=tracker, report_tracker=tracker
-    )
-    with pytest.raises(RuntimeError) as raised:
-        finish_step(StepResult("serving", 1, 0, failures={"publication": "boom"}), _Registry(), reporting=reporting)
-    assert journal[0] == "registry" and "report" in journal
-    assert raised.value.report_published is True
-    assert tracker.tags["health"] == "failed"
-    assert tracker.tags["mlflow.note.content"].startswith("### ❌ publish_serving — échec")
-
-
 # ── Sections des métriques des étapes ──────────────────────────────────────
 
 
 def test_every_baci_report_field_lands_in_a_pd13_section() -> None:
     from tradestat.trade.processing.baci import BaciReport
-    from kedro_pipeline.steps.baci import BACI_REPORT_SECTIONS, baci_section_metrics
+    from trade_analysis.steps.baci import BACI_REPORT_SECTIONS, baci_section_metrics
 
     report = BaciReport(flows=3, regime_country_years=2, total_reconciled_value=1.5)
     metrics = baci_section_metrics(report)
@@ -91,21 +63,9 @@ def test_every_baci_report_field_lands_in_a_pd13_section() -> None:
 # ── Configuration du suivi ─────────────────────────────────────────────────
 
 
-def test_mlflow_configuration_reads_only_tracking_variables(monkeypatch: pytest.MonkeyPatch) -> None:
-    from armature.kedro.config import load_config_section
-
-    monkeypatch.setenv("MLFLOW_EXPERIMENT_NAME", "trade-02-baci")
-    monkeypatch.setenv("WORKFLOW_ID", "wf-1")
-    monkeypatch.delenv("MLFLOW_TRACKING_URI", raising=False)
-    mlflow_config = load_config_section("mlflow", "base")
-    assert mlflow_config["server"]["mlflow_tracking_uri"] is None
-    assert mlflow_config["tracking"]["experiment"]["name"] == "trade-02-baci"
-    assert mlflow_config["tracking"]["run"]["name"] == "wf-1"
-
-
 def test_stale_run_experiments_are_the_experiments_of_the_nodes() -> None:
     from armature.kedro.config import load_parameters
-    from kedro_pipeline.pipeline_registry import register_pipelines
+    from trade_analysis.pipeline_registry import register_pipelines
 
     parameters = load_parameters("base")
     tags = {
@@ -119,7 +79,7 @@ def test_stale_run_experiments_are_the_experiments_of_the_nodes() -> None:
 
 def test_every_reporting_node_reads_the_tracking_parameters() -> None:
     from armature.kedro.config import load_parameters
-    from kedro_pipeline.pipeline_registry import register_pipelines
+    from trade_analysis.pipeline_registry import register_pipelines
 
     parameters = load_parameters("base")
     pipeline = register_pipelines(parameters)["__default__"]

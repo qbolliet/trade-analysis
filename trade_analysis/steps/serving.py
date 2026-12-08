@@ -35,7 +35,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 # Modules internes
 from tradestat.trade.aggregation.synthesis import CONSENSUS_PREFIX
-from kedro_pipeline.config import nomenclature_macros_sql
+from trade_analysis.config import nomenclature_macros_sql
 from armature.ducklake import DuckLakeLocation
 from armature.serving import ServingCatalog
 from armature.steps.result import StepResult
@@ -46,7 +46,7 @@ from armature.steps.serving import (
     escaped_literal,
     publish_serving,
 )
-from kedro_pipeline.steps.reference import REFERENCE_COLUMNS, reference_schema
+from trade_analysis.steps.reference import REFERENCE_COLUMNS, reference_schema
 
 # Logger
 logger = logging.getLogger(__name__)
@@ -76,8 +76,8 @@ def source_tables(
 ) -> Tuple[Dict[str, DuckLakeLocation], Dict[str, SourceTable]]:
     """Resolve the source catalogs and tables from the upstream configurations.
 
-    The profile's schemas (``demo_*``) are read from the same files the
-    upstream scripts read, so the serving queries always target what the
+    The profile's schemas (``demo_*``) are read from the same parameters the
+    upstream nodes read, so the serving queries always target what the
     pipeline actually wrote.
 
     Args:
@@ -581,7 +581,7 @@ def publish_dashboard(
         ``missing_sources``, all readable by key (``result["rows"]``). A
         failure does not raise: the whole publication was rolled back (no
         table succeeded) and the caller decides (:meth:`StepResult.raise_if_failed`,
-        non-zero exit code of the script).
+        which fails the node and its pod).
 
     Examples:
         >>> result = publish_dashboard(tables, catalog, params=params,

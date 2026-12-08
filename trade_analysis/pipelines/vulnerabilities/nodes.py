@@ -6,23 +6,23 @@ from functools import partial
 from typing import Any, Callable, Dict, Mapping
 
 # Modules du package
-from kedro_pipeline.io.datasets import ConcordanceCache
+from trade_analysis.io.datasets import ConcordanceCache
 from armature.kedro.datasets import DuckLakeCatalogs
 from armature.freshness import FreshnessRegistry
-from kedro_pipeline.io.registry_views import DownloadRegistryView
+from trade_analysis.io.registry_views import DownloadRegistryView
 from armature.tracking.publish import node_unit_runs
-from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+from trade_analysis.freshness_scope import FORCE_SCOPE_FILTERS
 from armature.kedro.nodes import finish_step, force_spec, n_jobs_of, node_reporting, run_id
-from kedro_pipeline.reporting.figures import SECTIONS
-from kedro_pipeline.reporting.metrics import vintage_step
-from kedro_pipeline.steps._config import (
+from trade_analysis.reporting.figures import SECTIONS
+from trade_analysis.reporting.metrics import vintage_step
+from trade_analysis.steps._config import (
     baci_target_schemas,
     download_location,
     schema_name,
     vulnerabilities_location,
 )
-from kedro_pipeline.steps.network import run_network_vulnerabilities
-from kedro_pipeline.steps.partners import load_partner_concordances, run_partner_vulnerabilities
+from trade_analysis.steps.network import run_network_vulnerabilities
+from trade_analysis.steps.partners import load_partner_concordances, run_partner_vulnerabilities
 
 
 # Fonction de la poignée d'une table résultat du catalogue des vulnérabilités

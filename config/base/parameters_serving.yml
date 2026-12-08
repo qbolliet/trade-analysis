@@ -1,8 +1,7 @@
 # Couche de service : catalogue DuckLake `serving` lu directement par Superset.
 #
-# Lu par l'étape de publication (serving-script, puis nœud publish_serving). Les tables
-# de service sont DÉRIVÉES
-# des tables de résultats par les requêtes SQL DuckDB ci-dessous, puis matérialisées dans
+# Lu par l'étape de publication (nœud publish_serving). Les tables de service sont
+# DÉRIVÉES des tables de résultats par les requêtes SQL DuckDB ci-dessous, puis matérialisées dans
 # le catalogue `serving` en UNE transaction (Superset voit l'état précédent jusqu'au
 # COMMIT). Elles sont larges, libellées et prêtes à l'affichage : un utilisateur de
 # Superset n'écrit ni jointure ni requête.
@@ -215,7 +214,7 @@ serving:
       FROM $serving.cell_scores WHERE in_force
 
   # Suivi d'exécution MLflow : un run par publication (URI du serveur : variable
-  # MLFLOW_TRACKING_URI, sinon aucun suivi ; nom d'expérience : experiments.yml).
+  # MLFLOW_TRACKING_URI, sinon aucun suivi ; expérience : tag `experiment.*` du nœud).
 
   # Tables de service, publiées dans cet ordre. PARTITIONED : partition DuckLake par year
   # (élagage des fichiers lus par les filtres du tableau de bord) ; SORT_BY : ordre
