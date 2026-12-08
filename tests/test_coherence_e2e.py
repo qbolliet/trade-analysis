@@ -1,13 +1,14 @@
-"""Test de bout en bout de ``scripts/compute_synthesis_coherence.py``.
+"""Test de bout en bout de l'étape de cohérence (``trade_analysis.steps.coherence``).
 
-Contrairement à ``tests/test_scripts_coherence.py`` (helpers purs), ce module
-exerce la partie « lecture -> run_coherence -> écriture » (S-2.5, S-2.6) sur un
+Contrairement à ``tests/test_coherence_config.py`` (helpers purs), ce module
+exerce la partie « lecture -> run_coherence -> écriture » (diagnostics de cohérence
+par métrique et par méthode) sur un
 catalogue DuckLake temporaire (fixture ``synthesis_source_tables`` de
 ``tests/conftest.py``), sans ``DuckLakeConnector.from_postgres`` ni variable
 d'environnement. La cohérence dépendant des scores, la synthèse est d'abord
-exécutée via ``scripts.compute_synthetic_scores.run_from_connections`` (même
+exécutée via ``trade_analysis.steps.synthesis.run_from_connections`` (même
 schéma « synthesis_diagnostics », famille ``fit``), puis la cohérence via
-``scripts.compute_synthesis_coherence.run_from_connections`` (familles
+``trade_analysis.steps.coherence.run_from_connections`` (familles
 ``metrics`` et ``methods``). Marqué ``slow``.
 """
 
@@ -16,14 +17,14 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-# Les deux scripts importent ``dt_ducklake_manager`` en tête de module
+# Les deux étapes importent ``dt_ducklake_manager`` en tête de module
 pytest.importorskip("dt_ducklake_manager")
 
-from scripts.compute_synthetic_scores import (  # noqa: E402
+from trade_analysis.steps.synthesis import (  # noqa: E402
     build_source_query,
     run_from_connections as run_synthesis_from_connections,
 )
-from scripts.compute_synthesis_coherence import (  # noqa: E402
+from trade_analysis.steps.coherence import (  # noqa: E402
     run_from_connections as run_coherence_from_connections,
 )
 from tradestat.trade.aggregation import (  # noqa: E402
@@ -35,7 +36,7 @@ from tradestat.trade.aggregation import (  # noqa: E402
 
 # ──────────────────────────────────────────────────────────────────────
 # Configuration et requête source de test (mêmes principes que
-# ``tests/test_scripts_synthesis_e2e.py`` ; dupliqués plutôt qu'importés
+# ``tests/test_synthesis_e2e.py`` ; dupliqués plutôt qu'importés
 # d'un module de test à l'autre pour garder chaque fichier autonome)
 # ──────────────────────────────────────────────────────────────────────
 
@@ -160,7 +161,7 @@ def test_coherence_run_from_connections_end_to_end(synthesis_source_tables) -> N
     query = _build_query(catalog_alias)
 
     # Préalable : les scores (schéma « synthesis ») et les diagnostics « fit »
-    # (schéma « synthesis_diagnostics ») du script de synthèse
+    # (schéma « synthesis_diagnostics ») de l'étape de synthèse
     synth_reports, synth_failures, _, _ = run_synthesis_from_connections(
         conn,
         conn,

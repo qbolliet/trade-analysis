@@ -36,12 +36,9 @@ from tradestat.trade.aggregation import (  # noqa: E402
     MethodSpec,
     SynthesisConfig,
 )
-from kedro_pipeline.steps import synthesis as compute_synthetic_scores  # noqa: E402
-from scripts.compute_synthesis_coherence import (  # noqa: E402
-    coherence_requested,
-    run_incremental_coherence,
-)
-from scripts.compute_synthetic_scores import (  # noqa: E402
+from trade_analysis.steps import synthesis as compute_synthetic_scores  # noqa: E402
+from trade_analysis.steps.coherence import coherence_requested, run_incremental_coherence  # noqa: E402
+from trade_analysis.steps.synthesis import (  # noqa: E402
     IncrementalSettings,
     context_registry,
     run_incremental_synthesis,

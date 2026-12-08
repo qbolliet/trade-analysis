@@ -21,8 +21,7 @@ import pytest
 
 from armature.kedro.config import load_parameters
 from armature.ducklake import download_buffering_options
-from scripts.download_comtrade import registry_shard_key as comtrade_shard_key
-from scripts.download_eurostat_comext import registry_shard_key as eurostat_shard_key
+from trade_analysis.steps.downloads import comtrade_shard_key, eurostat_shard_key
 from statflows import ComtradeQueryRequest, EurostatQueryRequestV30
 from statflows.core.download import SDMXDownloader, download_updates
 from statflows.storage.ducklake.tables import write_dataframe

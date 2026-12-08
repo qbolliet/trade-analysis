@@ -27,7 +27,7 @@ pytest.importorskip("dt_ducklake_manager")
 from statflows.storage.ducklake.tables import write_dataframe  # noqa: E402
 
 from armature.ducklake.cursors import StepCursors  # noqa: E402
-from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+from trade_analysis.freshness_scope import FORCE_SCOPE_FILTERS
 from armature.freshness import ForceSpec, FreshnessRegistry  # noqa: E402
 from tradestat.trade.aggregation import (  # noqa: E402
     CoherenceConfig,
@@ -35,11 +35,8 @@ from tradestat.trade.aggregation import (  # noqa: E402
     SynthesisConfig,
     run_synthesis,
 )
-from scripts.compute_synthesis_coherence import (  # noqa: E402
-    coherence_requested,
-    run_incremental_coherence,
-)
-from scripts.compute_synthetic_scores import (  # noqa: E402
+from trade_analysis.steps.coherence import coherence_requested, run_incremental_coherence  # noqa: E402
+from trade_analysis.steps.synthesis import (  # noqa: E402
     IncrementalSettings,
     build_source_query,
     context_registry,

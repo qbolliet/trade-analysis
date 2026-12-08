@@ -17,11 +17,11 @@ import pytest
 pytest.importorskip("dt_ducklake_manager")
 
 from armature.ducklake import DuckLakeLocation, DuckLakeTable  # noqa: E402
-from kedro_pipeline.steps.partners import partner_registry, run_partner_vulnerabilities  # noqa: E402
+from trade_analysis.steps.partners import partner_registry, run_partner_vulnerabilities  # noqa: E402
 from armature.steps.result import StepResult, UnitRun  # noqa: E402
 from armature.tracking import CapturingTracker  # noqa: E402
 from sqlite_catalog import SqliteCatalogConnector, catalog_paths  # noqa: E402
-from test_scripts_partners_e2e import (  # noqa: E402
+from test_partners_e2e import (  # noqa: E402
     _CONCORDANCES,
     _VINTAGE_CODES,
     NOMENCLATURES,
@@ -149,7 +149,7 @@ def test_partner_step_runs_one_tracked_pass_per_nomenclature(tmp_path: Path) -> 
 
 
 def test_failed_pass_is_isolated_and_raised_at_the_end(tmp_path: Path, monkeypatch) -> None:
-    from kedro_pipeline.steps import partners as partners_step
+    from trade_analysis.steps import partners as partners_step
 
     source, result, downloads, block, params, runtime = _setup(tmp_path)
     original = partners_step.compute_partner_units
@@ -170,7 +170,7 @@ def test_failed_pass_is_isolated_and_raised_at_the_end(tmp_path: Path, monkeypat
 
 
 def test_historical_vintages_require_a_correspondence_loader(tmp_path: Path) -> None:
-    from kedro_pipeline.steps.partners import plan_partner_passes
+    from trade_analysis.steps.partners import plan_partner_passes
 
     source, result, downloads, block, params, runtime = _setup(tmp_path)
     with pytest.raises(ValueError, match="correspondence-table loader"):

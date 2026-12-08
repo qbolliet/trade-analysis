@@ -1,7 +1,8 @@
-"""Test de bout en bout de ``scripts/compute_synthetic_scores.py``.
+"""Test de bout en bout de l'étape de synthèse (``trade_analysis.steps.synthesis``).
 
-Contrairement à ``tests/test_scripts_synthesis.py`` (helpers purs), ce module
-exerce la partie « lecture -> run_synthesis -> écriture » (S-2.3, S-2.4) sur un
+Contrairement à ``tests/test_synthesis_queries.py`` (helpers purs), ce module
+exerce la partie « lecture -> run_synthesis -> écriture » (requête source, scores
+et diagnostics d'ajustement) sur un
 catalogue DuckLake temporaire (fixture ``synthesis_source_tables`` de
 ``tests/conftest.py``), sans ``DuckLakeConnector.from_postgres`` ni variable
 d'environnement : ``run_from_connections`` est appelé directement sur la
@@ -14,13 +15,10 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-# Le script importe ``dt_ducklake_manager`` en tête de module
+# L'étape importe ``dt_ducklake_manager`` en tête de module
 pytest.importorskip("dt_ducklake_manager")
 
-from scripts.compute_synthetic_scores import (  # noqa: E402
-    build_source_query,
-    run_from_connections,
-)
+from trade_analysis.steps.synthesis import build_source_query, run_from_connections  # noqa: E402
 from tradestat.trade.aggregation import MethodSpec, SynthesisConfig  # noqa: E402
 from tradestat.trade.aggregation.synthesis import score_columns  # noqa: E402
 
@@ -214,7 +212,7 @@ def test_synthesis_run_from_connections_end_to_end(synthesis_source_tables) -> N
 @pytest.mark.slow
 def test_synthesis_two_flows_never_compared_together(synthesis_source_tables) -> None:
     """Import et export : contextes distincts, ligne export jointe au réseau du flux 2."""
-    from scripts.compute_synthetic_scores import read_source_metrics
+    from trade_analysis.steps.synthesis import read_source_metrics
 
     conn = synthesis_source_tables.conn
     catalog_alias = synthesis_source_tables.catalog_alias
@@ -300,7 +298,7 @@ def _vintage_world(conn, alias: str) -> None:
         conn, pd.DataFrame(network), ["classification", "product", "year", "flow"],
         catalog_alias=alias, schema="network_indicators",
     )
-    from kedro_pipeline.config import nomenclature_macros_sql
+    from trade_analysis.config import nomenclature_macros_sql
 
     for statement in nomenclature_macros_sql(_HS):
         conn.execute(statement)
@@ -318,7 +316,7 @@ def _real_query(alias: str, vintages: str) -> str:
 @pytest.mark.slow
 @pytest.mark.parametrize("vintages", ["in_force", "all"])
 def test_synthesis_vintages_contexts_and_network_join(ducklake_conn, vintages: str) -> None:
-    from scripts.compute_synthetic_scores import read_source_metrics
+    from trade_analysis.steps.synthesis import read_source_metrics
 
     conn, alias = ducklake_conn
     _vintage_world(conn, alias)

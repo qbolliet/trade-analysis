@@ -1,6 +1,6 @@
 """Étape BACI : porte de complétude, blocs de chapitres, E/S DuckDB et reprise.
 
-Les fonctions pures de ``kedro_pipeline.steps.baci`` sont testées sur des cas
+Les fonctions pures de ``trade_analysis.steps.baci`` sont testées sur des cas
 limites ; ``DuckDBPassIO`` et ``DuckLakeYearWriter`` sont exercés de bout en bout
 sur un catalogue DuckLake temporaire (fichiers de travail Parquet en local) et
 comparés au redressement monobloc.
@@ -17,13 +17,18 @@ import pandas as pd
 import pytest
 
 from baci_synthetic import cepii_tables, comtrade_declarations
-from kedro_pipeline.steps.baci import (
+from trade_analysis.steps.baci import (
     DuckDBPassIO,
     DuckLakeYearWriter,
+    baci_requested,
+    baci_unit,
     chapter_blocks,
     chapter_links,
+    compute_fit_id,
     concordance_pairs,
     eligible_years,
+    select_targets,
+    with_year_written,
     work_root,
 )
 from tradestat.trade.processing import (
@@ -31,14 +36,6 @@ from tradestat.trade.processing import (
     HsHarmonizer,
     run_baci,
     run_baci_passes,
-)
-from scripts.process_baci_hs import (
-    baci_requested,
-    baci_unit,
-    compute_fit_id,
-    requested_targets,
-    select_targets,
-    with_year_written,
 )
 from armature.freshness import RegistryEntry, UpstreamMark
 
@@ -128,11 +125,10 @@ def test_chapter_blocks_fail_explicitly_when_a_component_is_too_large() -> None:
 
 def test_baci_targets_restrict_the_vintages() -> None:
     targets = {"HS2022": {"RESULT_SCHEMA": "a"}, "HS2017": {"RESULT_SCHEMA": "b"}, "HS1992": {"RESULT_SCHEMA": "c"}}
-    assert list(select_targets(targets, requested_targets([], {"BACI_TARGETS": "HS1992"}))) == ["HS1992"]
-    # La ligne de commande prime sur l'environnement ; ordre de la configuration conservé
-    chosen = requested_targets(["--targets", "HS1992,HS2022"], {"BACI_TARGETS": "HS2017"})
-    assert list(select_targets(targets, chosen)) == ["HS2022", "HS1992"]
-    assert list(select_targets(targets, requested_targets([], {}))) == list(targets)
+    assert list(select_targets(targets, ["HS1992"])) == ["HS1992"]
+    # Ordre de la configuration conservé, quel que soit l'ordre de la demande
+    assert list(select_targets(targets, ["HS1992", "HS2022"])) == ["HS2022", "HS1992"]
+    assert list(select_targets(targets, None)) == list(targets)
     with pytest.raises(ValueError, match="Unknown BACI targets"):
         select_targets(targets, ["HS2030"])
 
@@ -327,7 +323,7 @@ def test_exists_distinguishes_a_present_file_from_an_absent_one(tmp_path) -> Non
 
 def test_vintage_mark_keeps_the_fit_id_stable_while_data_does_not_change() -> None:
     from armature.freshness import UpstreamMark, parse_instant
-    from kedro_pipeline.steps.baci import vintage_mark
+    from trade_analysis.steps.baci import vintage_mark
 
     t1 = parse_instant("2026-10-01")
     marks = {2018: {("a",): UpstreamMark(t1, 4)}, 2019: {("a",): UpstreamMark(t1, 9), ("b",): UpstreamMark()}}
@@ -346,7 +342,7 @@ def test_vintage_mark_keeps_the_fit_id_stable_while_data_does_not_change() -> No
 
 def test_baci_inputs_cover_cepii_and_the_concordances_actually_used(tmp_path) -> None:
     from armature.freshness import FreshnessRegistry, RegistryEntry
-    from kedro_pipeline.steps.baci import baci_inputs, concordance_checksums, stale_concordance_vintages
+    from trade_analysis.steps.baci import baci_inputs, concordance_checksums, stale_concordance_vintages
 
     dist, geo = cepii_tables()
     # Nouveau fichier de distances : une paire de moins, nouvelle empreinte
@@ -371,7 +367,7 @@ def test_baci_rule_on_marks_respects_the_refresh_interval() -> None:
     from datetime import timedelta
 
     from armature.freshness import UpstreamMark, parse_instant
-    from kedro_pipeline.steps.baci import baci_is_new_data, completed_entry
+    from trade_analysis.steps.baci import baci_is_new_data, completed_entry
 
     unit, now = baci_unit("HS2017"), parse_instant("2026-10-15")
     mark = UpstreamMark(parse_instant("2026-10-01"), 12)
@@ -388,7 +384,7 @@ def test_baci_rule_on_marks_respects_the_refresh_interval() -> None:
 
 def test_comtrade_reads_can_be_pinned_at_a_snapshot(comtrade_catalog) -> None:
     from armature.ducklake.cursors import current_snapshot
-    from kedro_pipeline.steps.baci import classifications_by_year, read_comtrade_year, rows_by_chapter
+    from trade_analysis.steps.baci import classifications_by_year, read_comtrade_year, rows_by_chapter
 
     conn, alias, df = comtrade_catalog
     conn.execute(f"USE {alias}")
@@ -402,7 +398,7 @@ def test_comtrade_reads_can_be_pinned_at_a_snapshot(comtrade_catalog) -> None:
 
 
 def test_vintage_pairs_and_chapter_links_ignore_older_sources() -> None:
-    from kedro_pipeline.steps.baci import vintage_pairs
+    from trade_analysis.steps.baci import vintage_pairs
 
     pairs = [("HS2022", "HS2017"), ("HS2017", "HS2012")]
     assert vintage_pairs(pairs, "HS2017") == pairs
@@ -415,7 +411,7 @@ def test_national_tariff_lines_are_aggregated_to_hs6() -> None:
     """Les lignes tarifaires nationales d'une même sous-position SH6 sont sommées."""
     import duckdb
 
-    from kedro_pipeline.steps.baci import read_comtrade_year
+    from trade_analysis.steps.baci import read_comtrade_year
     from tradestat.trade.processing import HsHarmonizer
 
     conn = duckdb.connect()

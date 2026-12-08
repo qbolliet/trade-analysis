@@ -1,4 +1,4 @@
-"""Tests des helpers purs de ``scripts/compute_synthesis_coherence.py``.
+"""Tests des helpers purs de l'étape de cohérence (``trade_analysis.steps.coherence``).
 
 Comportement figé, sans base : construction de la configuration méthodologique de
 la cohérence par surcharge, sélection des contextes de la table des métriques et
@@ -15,16 +15,16 @@ import pandas as pd
 import pytest
 from armature.kedro.config import load_parameters
 
-# Le script importe ``dt_ducklake_manager`` (via le script de synthèse) en tête de module
+# L'étape importe ``dt_ducklake_manager`` (via l'étape de synthèse) en tête de module
 pytest.importorskip("dt_ducklake_manager")
 
-from scripts.compute_synthesis_coherence import (  # noqa: E402
+from trade_analysis.steps.coherence import (  # noqa: E402
     _aggregate_reports,
-    _sql_literal,
     build_scores_query,
     coherence_config_from_params,
     distinct_contexts,
 )
+from trade_analysis.steps.synthesis import _sql_literal  # noqa: E402
 from tradestat.trade.aggregation import (  # noqa: E402
     CoherenceConfig,
     CoherenceLevelReport,
@@ -70,7 +70,7 @@ def test_coherence_config_from_params_unknown_key_warns(
 ) -> None:
     """Une clé inconnue est ignorée avec un avertissement, sans lever."""
     with caplog.at_level(
-        logging.WARNING, logger="scripts.compute_synthesis_coherence"
+        logging.WARNING, logger="trade_analysis.steps._config"
     ):
         config = coherence_config_from_params({"rbo_p": 0.95, "made_up": 1})
     assert config.rbo_p == 0.95

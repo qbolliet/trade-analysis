@@ -24,7 +24,7 @@ from tradestat.trade.vulnerabilities.runner import (  # noqa: E402
     run_network_vulnerabilities,
     write_network_vintage,
 )
-from scripts.compute_network_vulnerabilities import (  # noqa: E402
+from trade_analysis.steps.network import (  # noqa: E402
     VintageTask,
     annotate_network_in_force,
     compute_vintage_task,

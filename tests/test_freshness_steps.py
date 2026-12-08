@@ -18,7 +18,7 @@ from typing import Dict
 
 import pytest
 
-from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+from trade_analysis.freshness_scope import FORCE_SCOPE_FILTERS
 from armature.freshness import (
     ForceSpec,
     RegistryEntry,
@@ -32,13 +32,13 @@ from tradestat.trade.vulnerabilities import (
     NetworkVulnerabilityConfig,
     VulnerabilityConfig,
 )
-from scripts.compute_network_vulnerabilities import (
+from trade_analysis.steps.network import (
     network_registry,
     network_requested,
     network_upstream,
     plan_network_units,
 )
-from scripts.compute_trade_vulnerabilities import (
+from trade_analysis.steps.partners import (
     historical_requested,
     historical_units,
     partner_classification,
@@ -48,7 +48,7 @@ from scripts.compute_trade_vulnerabilities import (
     plan_partner_units,
     record_computed_units,
 )
-from scripts.process_baci_hs import (
+from trade_analysis.steps.baci import (
     baci_registry,
     baci_requested,
     baci_unit,
