@@ -1,0 +1,31 @@
+name: release-please
+
+# Release du paquet : release-please tient à jour une PR de release (version du
+# pyproject et CHANGELOG.md) ; sa fusion crée l'étiquette `vX.Y.Z` et la release GitHub,
+# et l'étiquette publie l'image versionnée. Les charts ont leur propre version, publiée par
+# les étiquettes `charts-v*`.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+# Pas d'annulation : une release en cours n'est jamais interrompue
+concurrency:
+  group: release-please-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    steps:
+      # Jeton personnel RELEASE_PLEASE_TOKEN à la place de GITHUB_TOKEN : une PR ou une
+      # étiquette créées avec GITHUB_TOKEN ne déclenchent aucun workflow
+      - uses: googleapis/release-please-action@v5
+        with:
+          config-file: .release-please-config.json
+          manifest-file: .release-please-manifest.json
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}

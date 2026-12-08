@@ -1,29 +1,25 @@
 name: docs
 
-# Site de documentation (mkdocs-material, pages générées par le plugin `armature` et rendu
-# kedro-viz) publié sur GitHub Pages.
+# Site de documentation : pages du projet (docs/) et pages injectées par le plugin mkdocs
+# d'armature (configuration, catalogue, cadences et DAG, valeurs du chart, liens,
+# kedro-viz), construit en mode strict, publié sur GitHub Pages depuis `main`.
 # Aucun secret : la construction n'ouvre aucune connexion (jeux de données paresseux).
-# Prérequis unique : Settings → Pages → Source « GitHub Actions » (dépôt public ; un dépôt
-# privé exige une offre payante, sinon télécharger l'artefact `github-pages` du run).
+# Prérequis : Settings → Pages → Source « GitHub Actions ».
 on:
   push:
-    branches:
-      - main
+    branches: [main]
+  # Construction seule : un lien cassé se voit avant la fusion
+  pull_request:
     paths:
       - "docs/**"
       - "mkdocs.yml"
-      - "trade_analysis/**"
-      - "tradestat/**"
-      - "armature/**"
-      - "config/base/**"
-      # Sources incluses dans les pages (README, architecture, tableaux de bord)
       - "README.md"
-      - "PIPELINE_ARCHITECTURE.md"
-      - "superset/README.md"
+      - "config/**"
+      - "trade_analysis/**"
+      - "helm/**"
       - "pyproject.toml"
       - "uv.lock"
       - ".github/workflows/docs.yml"
-      - ".github/workflows/reusable-docs.yml"
   workflow_dispatch:
 
 permissions:
@@ -31,16 +27,15 @@ permissions:
   pages: write
   id-token: write
 
-# Une seule publication à la fois, sans interrompre celle en cours
+# Une seule publication à la fois par branche, sans interrompre celle en cours
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   site:
-    uses: ./.github/workflows/reusable-docs.yml
+    uses: qbolliet/armature/.github/workflows/reusable-docs.yml@v0.2.0
     with:
       uv-args: --extra docs
-      # Publication depuis main seulement (environnement github-pages) ; ailleurs, un
-      # lancement manuel construit le site et dépose l'artefact
       deploy: ${{ github.ref == 'refs/heads/main' }}
+    secrets: inherit

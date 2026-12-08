@@ -1,23 +1,24 @@
 name: helm
 
-# Charts Helm (helm/) : lint, rendu sans cluster des préréglages de chaque chart du projet,
-# validation des manifestes contre les schémas Kubernetes et ceux des CRD Argo ;
-# publication OCI sur ghcr.io des charts du projet à chaque étiquette `charts-v*` (version
-# des charts indépendante de celle de l'image). La bibliothèque armature-pipeline est
-# contrôlée par lint, sans être publiée ici.
+# Les deux charts du projet (backend et frontend) : dépendances, lint, rendu sans cluster
+# des préréglages, validation des manifestes contre les schémas Kubernetes et ceux des CRD
+# Argo ; publication OCI sur ghcr.io à chaque étiquette `charts-v*` (version des charts
+# indépendante de celle de l'image). La bibliothèque armature-pipeline, dépendance OCI du
+# chart backend, est publiée par le dépôt armature.
 on:
   push:
+    # Filtre de branche explicite : avec le seul filtre d'étiquettes, aucun push de branche
+    # ne lancerait le workflow (les chemins ne filtrent pas les étiquettes)
+    branches: [main]
     paths:
       - "helm/**"
       - ".github/workflows/helm.yml"
-      - ".github/workflows/reusable-helm.yml"
     tags:
       - "charts-v*"
   pull_request:
     paths:
       - "helm/**"
       - ".github/workflows/helm.yml"
-      - ".github/workflows/reusable-helm.yml"
   workflow_dispatch:
 
 permissions:
@@ -26,10 +27,9 @@ permissions:
 
 jobs:
   charts:
-    uses: ./.github/workflows/reusable-helm.yml
+    uses: qbolliet/armature/.github/workflows/reusable-helm.yml@v0.2.0
     with:
       charts: helm/trade-analysis-pipeline helm/trade-analysis-dashboard
-      lint-charts: helm/armature-pipeline
       # Valeurs `--set` requises au rendu, sans effet sur la validation
       presets: >-
         [
@@ -57,3 +57,4 @@ jobs:
       crd-schema-location: "https://raw.githubusercontent.com/datreeio/CRDs-catalog/835b0c1e8d4112dd59617930f078aceb64003adf/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
       publish: ${{ startsWith(github.ref, 'refs/tags/charts-v') }}
       oci-repository: oci://ghcr.io/qbolliet/charts
+    secrets: inherit
