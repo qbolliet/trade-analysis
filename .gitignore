@@ -239,3 +239,13 @@ data/
 
 # Dépendances téléchargées des charts Helm (reconstruites par `helm dependency build`)
 helm/*/charts/
+
+# Entrées du template armature absentes ci-dessus : cache d'import-linter, exécutions
+# locales des tests, journaux et magasin MLflow locaux, variantes de fichiers .env,
+# charts empaquetés (le Chart.lock du projet, lui, reste versionné)
+.import_linter_cache/
+.test-run/
+logs/
+mlruns/
+.env.*
+*.tgz

@@ -1,7 +1,6 @@
 """Factories of the typed configurations of the pipeline steps.
 
-Every factory turns a parameter block (a plain mapping, as read by Kedro or by
-the scripts) into the frozen dataclass of a methodology, or into the identity
+Every factory turns a parameter block (a plain mapping, as read by Kedro) into the frozen dataclass of a methodology, or into the identity
 of a DuckLake table, with the same generic rule: a key naming a field overrides
 its default, an unknown key is dropped with a warning, YAML lists become the
 tuples the frozen dataclasses expect.
@@ -17,7 +16,7 @@ import logging
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 # Modules du package
-from kedro_pipeline.config import active_targets
+from trade_analysis.config import active_targets
 from armature.ducklake import DuckLakeLocation
 from armature.parallel import resolve_n_jobs
 from tradestat.trade.aggregation import (
@@ -303,7 +302,7 @@ def synthesis_config_from_params(params: Optional[Mapping[str, Any]]) -> Synthes
     """Build a ``SynthesisConfig`` from the YAML ``PARAMETERS`` section.
 
     Generic construction, twin of ``network_config_from_params`` /
-    ``vulnerability_config_from_params`` of the sibling scripts: every key
+    ``vulnerability_config_from_params`` of the sibling steps: every key
     matching a ``SynthesisConfig`` field name overrides the dataclass default;
     unknown keys are dropped with a warning. YAML lists are coerced to the tuple
     types the frozen dataclass expects, nested pairs included (``polarities``).
@@ -396,9 +395,9 @@ def load_synthesis_flows(
     Args:
         synthesis_block: ``SYNTHESIS`` block of ``config/synthesis.yaml``
             (``FLOWS`` key; the import direction alone when absent).
-        vulnerability_config: Whole ``config/vulnerabilities.yaml``: the codes
+        vulnerability_config: Whole ``vulnerabilities`` parameter block: the codes
             are those of the partner ``PARAMETERS`` (``import_flow`` /
-            ``export_flow``), never literals of this script.
+            ``export_flow``), never literals of this module.
         config: Synthesis configuration (context columns checked).
 
     Returns:
@@ -712,7 +711,7 @@ def reference_location(config: Mapping[str, Any], table: str) -> DuckLakeLocatio
         The location: catalog and data path of the downloaded table, schema
         ``<SCHEMA_PREFIX>_<table>``.
     """
-    from kedro_pipeline.steps.reference import reference_schema
+    from trade_analysis.steps.reference import reference_schema
 
     prefix = config["DOWNLOADS"]["REFERENCE"]["SCHEMA_PREFIX"]
     return download_location(config, schema=schema_name(reference_schema(prefix, table)))

@@ -8,8 +8,8 @@ FROM ghcr.io/astral-sh/uv:0.12.17 AS uv
 # ---------------------------------------------------------------------------
 FROM python:3.13-slim AS builder
 
-# `git` est requis : statflows et dt-ducklake-manager sont installés depuis des
-# dépôts git ([tool.uv.sources]). `build-essential` + `libpq-dev` : psycopg2 (dépendance
+# `git` est requis : armature, tradestat, statflows et dt-ducklake-manager sont installés
+# depuis des dépôts git ([tool.uv.sources]). `build-essential` + `libpq-dev` : psycopg2 (dépendance
 # de dt-ducklake-manager) n'est disponible qu'en sdist ; la libpq d'exécution est fournie
 # à l'étage final par postgresql-client
 RUN apt-get update \
@@ -19,8 +19,9 @@ RUN apt-get update \
 COPY --from=uv /uv /bin/uv
 
 # Extras installés en plus des dépendances de base.
-#   --build-arg UV_EXTRAS="--extra tracking --extra reports --extra optimal-transport"
-ARG UV_EXTRAS="--extra tracking --extra reports --extra optimal-transport"
+# Le suivi MLflow et les rapports viennent des dépendances de base (armature[mlflow,reports]).
+#   --build-arg UV_EXTRAS="--extra optimal-transport"
+ARG UV_EXTRAS="--extra optimal-transport"
 
 # Interpréteur système uniquement : un Python téléchargé par uv vivrait hors de /app
 # et ne serait pas copié dans l'étage final
@@ -40,7 +41,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 #   --build-arg PROJECT_PATHS="mon_paquet armature conf"
 # Montage plutôt que COPY : COPY n'accepte pas une liste de chemins issue d'un argument ;
 # la propriété des fichiers est fixée par le COPY --chown de l'étage final
-ARG PROJECT_PATHS="tradestat armature scripts kedro_pipeline config"
+ARG PROJECT_PATHS="trade_analysis config"
 RUN --mount=type=bind,source=.,target=/src \
     for path in ${PROJECT_PATHS}; do \
         mkdir -p "/app/$(dirname "$path")" && cp -a "/src/$path" "/app/$path" || exit 1; \
@@ -77,6 +78,6 @@ WORKDIR /app
 USER 1000
 
 # Pas d'entrypoint : les pods Argo appellent explicitement la commande
-# (comtrade-script, baci-hs-script, ...)
+# (python -m trade_analysis run --nodes <tâche>)
 ENTRYPOINT []
 CMD ["python", "-c", "import tradestat; print('ok')"]

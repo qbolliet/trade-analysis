@@ -20,7 +20,7 @@ def project() -> Path:
     from kedro.framework.startup import bootstrap_project
 
     metadata = bootstrap_project(ROOT)
-    assert metadata.package_name == "kedro_pipeline"
+    assert metadata.package_name == "trade_analysis"
     assert metadata.project_name == "trade-analysis"
     return ROOT
 
@@ -31,11 +31,11 @@ def test_settings_use_config_folder_and_soft_parameter_merge(project: Path) -> N
 
     from armature.kedro.hooks import RunHooks
     from armature.kedro.mlflow_hook import GuardedMlflowHook
-    from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+    from trade_analysis.freshness_scope import FORCE_SCOPE_FILTERS
 
     assert settings.CONF_SOURCE == "config"
     assert settings.CONFIG_LOADER_ARGS["merge_strategy"] == {"parameters": "soft"}
-    assert {"argo", "mlflow", "experiments"} <= set(settings.CONFIG_LOADER_ARGS["config_patterns"])
+    assert {"argo", "mlflow"} <= set(settings.CONFIG_LOADER_ARGS["config_patterns"])
     assert {"trade.env", "trade.test_root"} <= set(settings.CONFIG_LOADER_ARGS["custom_resolvers"])
     # Hooks du projet dans l'ordre exigé, avec les filtres de périmètre du commerce
     run_hooks, mlflow_hook = settings.HOOKS
@@ -44,18 +44,18 @@ def test_settings_use_config_folder_and_soft_parameter_merge(project: Path) -> N
     assert tuple(settings.DISABLE_HOOKS_FOR_PLUGINS) == ("kedro_mlflow",)
 
 
-def test_python_m_kedro_pipeline_finds_the_project_run_command() -> None:
-    """``python -m kedro_pipeline`` exécute la commande ``run`` du socle."""
+def test_python_m_trade_analysis_finds_the_project_run_command() -> None:
+    """``python -m trade_analysis`` exécute la commande ``run`` du socle."""
     from kedro.framework.cli.utils import find_run_command
 
     from armature.kedro.cli import run
 
-    assert find_run_command("kedro_pipeline") is run
+    assert find_run_command("trade_analysis") is run
 
 
 def test_the_trade_group_holds_the_project_commands() -> None:
     """Commandes ``kedro trade …`` : celles du socle et les deux commandes d'administration."""
-    from kedro_pipeline.cli import cli
+    from trade_analysis.cli import cli
 
     assert sorted(cli.commands["trade"].commands) == [
         "config-check", "docs-config", "invalidate-freshness", "methodology", "render-argo", "run",
@@ -65,7 +65,7 @@ def test_the_trade_group_holds_the_project_commands() -> None:
 def test_registry_has_the_business_pipelines_and_both_cadences(project: Path) -> None:
     """Six pipelines métier, leur somme et les deux cadences planifiées."""
     from armature.kedro.config import load_parameters
-    from kedro_pipeline.pipeline_registry import register_pipelines
+    from trade_analysis.pipeline_registry import register_pipelines
 
     pipelines = register_pipelines(load_parameters("base"))
     assert set(pipelines) == {
@@ -93,7 +93,7 @@ def test_config_check_command_passes(
     project: Path, env: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """``kedro trade config-check`` : catalogue et paramètres cohérents, cron hebdomadaire compris."""
-    from kedro_pipeline.cli import cli
+    from trade_analysis.cli import cli
 
     # Racine temporaire de l'environnement test (lue par le résolveur trade.test_root)
     monkeypatch.setenv("TRADE_TEST_ROOT", str(tmp_path))
@@ -105,7 +105,7 @@ def test_config_check_command_passes(
 def test_config_check_refuses_a_weekly_cron_off_the_weekly_day(project: Path) -> None:
     """Le jour du cron hebdomadaire d'argo.yml répète runtime.WEEKLY_DAY (convention cron)."""
     from armature.kedro.config import load_config_section, load_parameters
-    from kedro_pipeline.config_check import weekly_schedule_mismatches
+    from trade_analysis.config_check import weekly_schedule_mismatches
 
     parameters, argo = load_parameters("base"), load_config_section("argo", "base")
     assert weekly_schedule_mismatches(parameters, {"argo": argo}) == []

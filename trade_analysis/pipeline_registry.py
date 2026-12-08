@@ -9,8 +9,8 @@ from kedro.pipeline import Pipeline
 
 # Modules du package
 from armature.kedro.pipelines import maintenance
-from kedro_pipeline.pipelines import baci, downloads, serving, synthesis, vulnerabilities
-from kedro_pipeline.pipelines.tags import (
+from trade_analysis.pipelines import baci, downloads, serving, synthesis, vulnerabilities
+from trade_analysis.pipelines.tags import (
     CADENCE_DAILY,
     CADENCE_WEEKLY,
     EXPERIMENT_MAINTENANCE,
@@ -58,7 +58,7 @@ def register_pipelines(parameters: Optional[Mapping[str, Any]] = None) -> Dict[s
          'synthesis', 'vulnerabilities', 'weekly']
     """
     from armature.kedro.config import load_parameters
-    from kedro_pipeline.reporting.figures import SECTIONS
+    from trade_analysis.reporting.figures import SECTIONS
 
     parameters = parameters if parameters is not None else load_parameters()
     pipelines: Dict[str, Pipeline] = {

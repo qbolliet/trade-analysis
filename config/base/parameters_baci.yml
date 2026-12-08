@@ -77,8 +77,8 @@ baci:
     KEEP_WORK_FILES: false
 
   # Suivi d'exécution MLflow (l'URI du serveur vient de la variable
-  # MLFLOW_TRACKING_URI, le nom d'expérience de experiments.yml). Dépendance
-  # optionnelle : installer l'extra « tracking » (uv sync --extra tracking).
+  # MLFLOW_TRACKING_URI ; l'expérience est celle du tag `experiment.*` du nœud,
+  # posée par le rendu Argo dans MLFLOW_EXPERIMENT_NAME).
   TRACKING:
     # Publication des artefacts d'étape (taux de conversion, coefficients de
     # gravité, régimes de valorisation inférés, sigma par pays)
@@ -126,7 +126,7 @@ baci:
     # Paires dont les flux internes sont écartés
     excluded_pairs: [["BEL", "LUX"]]
     # Périmètre temporel (années incluses) : null = pas de borne.
-    # A défaut de borne ici, le périmètre est celui du jeu COMTRADE lu par le script 
+    # A défaut de borne ici, le périmètre est celui du jeu COMTRADE lu par l'étape
     # (le filtrage en amont, côté SQL, reste préférable pour la volumétrie)
     period_start: null
     period_end: null
@@ -137,7 +137,7 @@ baci:
     # Agrégats laissés de côté et écartés des données (« Other Asia, nes »)
     nes_skip_codes: [490]
 
-  # Configuration du script multi-millésimes :
+  # Configuration du redressement multi-millésimes :
   # harmonisation des nomenclatures HS puis exécution d'une passe BACI par
   # millésime cible, chacune écrite dans son propre schéma DuckLake.
   CLASSIFICATIONS:

@@ -1,9 +1,8 @@
-"""Fixtures partagées des tests de caractérisation.
+"""Shared fixtures of the project tests.
 
-Ces tests figent le comportement ACTUEL des modules touchés par la migration
-décrite dans ``MIGRATION_PLAN.md`` : ils constituent le contrat de non-régression
-et doivent passer à l'identique avant et après le refactor. Aucun code de
-production n'est modifié.
+Simulated S3 bucket, temporary DuckLake catalogs, synthesis source tables and the
+four file catalogs of the serving layer: every fixture builds its data locally, no
+test reaches the network.
 """
 
 from __future__ import annotations
@@ -72,62 +71,6 @@ def s3_client(s3_bucket: str):
     import boto3
 
     return boto3.client("s3", region_name="us-east-1")
-
-
-# ──────────────────────────────────────────────────────────────────────
-# Jeux de données
-# ──────────────────────────────────────────────────────────────────────
-
-
-@pytest.fixture
-def sample_df() -> pd.DataFrame:
-    """Petit DataFrame déterministe pour les allers-retours parquet."""
-    return pd.DataFrame(
-        {
-            "geo": ["FR", "DE", "IT"],
-            "value": [1.5, 2.5, 3.5],
-        }
-    )
-
-
-@pytest.fixture
-def sample_xls_path(tmp_path: Path) -> Path:
-    """Génère un classeur BIFF ``.xls`` lisible par le moteur ``xlrd``.
-
-    ``xlrd`` 2.x ne lit que le format binaire ``.xls`` et aucun writer ``.xls``
-    n'est disponible côté pandas ; le fichier est donc construit avec ``xlwt``.
-
-    Returns:
-        Chemin vers le ``.xls`` (2 colonnes ``geo``/``value``, 2 lignes).
-    """
-    xlwt = pytest.importorskip("xlwt")
-
-    workbook = xlwt.Workbook()
-    sheet = workbook.add_sheet("Sheet1")
-    for col, header in enumerate(("geo", "value")):
-        sheet.write(0, col, header)
-    for row, (geo, value) in enumerate([("FR", 1.0), ("DE", 2.0)], start=1):
-        sheet.write(row, 0, geo)
-        sheet.write(row, 1, value)
-
-    path = tmp_path / "sample.xls"
-    workbook.save(str(path))
-    return path
-
-
-@pytest.fixture
-def sample_xlsx_path(tmp_path: Path) -> Path:
-    """Génère un classeur ``.xlsx`` (Office Open XML) lisible par le moteur ``openpyxl``.
-
-    Returns:
-        Chemin vers le ``.xlsx`` (2 colonnes ``geo``/``value``, 2 lignes).
-    """
-    pytest.importorskip("openpyxl")
-
-    frame = pd.DataFrame({"geo": ["FR", "DE"], "value": [1.0, 2.0]})
-    path = tmp_path / "sample.xlsx"
-    frame.to_excel(path, index=False, engine="openpyxl")
-    return path
 
 
 # ──────────────────────────────────────────────────────────────────────
@@ -318,70 +261,6 @@ def synthesis_source_tables(ducklake_conn) -> SynthesisSources:
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Monde fictif (données synthétiques) : petit univers, aucun réseau
-# ──────────────────────────────────────────────────────────────────────
-
-# Pays du petit univers : (ISO3, ISO2, code M49 fictif, taille, région)
-SYNTHETIC_COUNTRIES = (
-    ("FRA", "FR", 251, 3.0, "EU"),
-    ("DEU", "DE", 276, 4.0, "EU"),
-    ("ITA", "IT", 380, 2.0, "EU"),
-    ("CHN", "CN", 156, 18.0, "ASIA"),
-    ("USA", "US", 842, 27.0, "NORTH_AMERICA"),
-    ("JPN", "JP", 392, 4.0, "ASIA"),
-    ("KOR", "KR", 410, 2.0, "ASIA"),
-    ("COD", "CD", 180, 0.1, "AFRICA"),
-    ("CAN", "CA", 124, 2.0, "NORTH_AMERICA"),
-    ("BRA", "BR", 76, 2.0, "SOUTH_AMERICA"),
-)
-
-
-@pytest.fixture
-def synthetic_section() -> dict:
-    """Section ``synthetic`` d'un petit monde fictif (10 pays, 2019-2021)."""
-    return {
-        "SEED": 7,
-        "YEARS": {"START": 2019, "END": 2021},
-        "COUNTRIES": [
-            {"iso3": iso3, "iso2": iso2, "size": size, "region": region}
-            for iso3, iso2, _, size, region in SYNTHETIC_COUNTRIES
-        ],
-        "MODEL": {
-            "DENSITY": 0.8,
-            "MIN_VALUE": 100,
-            "CONCENTRATION": {"DEFAULT": 1.0, "BY_PREFIX": {"8105": 0.5}},
-            "SUPPLIER_BIAS": {"8105": {"COD": 5.0}},
-        },
-        "REPORTING": {"FOB_IMPORT_REPORTERS": ["CAN"], "NES_SHARE": 0.02},
-        "COMEXT": {"PRODUCTS_PER_WRITE": 2},
-    }
-
-
-@pytest.fixture
-def synthetic_world(synthetic_section: dict):
-    """Monde fictif construit depuis ``synthetic_section``."""
-    from kedro_pipeline.synthetic.world import SyntheticWorld, WorldConfig
-
-    return SyntheticWorld(WorldConfig.from_mapping(synthetic_section))
-
-
-@pytest.fixture
-def synthetic_reference():
-    """Référence pays (codes M49 fictifs) du petit univers, sans appel réseau."""
-    from kedro_pipeline.synthetic.comtrade import CountryReference
-
-    codelist = pd.DataFrame(
-        {
-            "reporterCode": [m49 for _, _, m49, _, _ in SYNTHETIC_COUNTRIES],
-            "reporterDesc": [iso3.title() for iso3, *_ in SYNTHETIC_COUNTRIES],
-            "reporterCodeIsoAlpha2": [iso2 for _, iso2, *_ in SYNTHETIC_COUNTRIES],
-            "reporterCodeIsoAlpha3": [iso3 for iso3, *_ in SYNTHETIC_COUNTRIES],
-        }
-    )
-    return CountryReference.from_codelist(codelist, [c[0] for c in SYNTHETIC_COUNTRIES])
-
-
-# ──────────────────────────────────────────────────────────────────────
 # Couche de service (PS-29) : quatre catalogues DuckLake fichiers
 # ──────────────────────────────────────────────────────────────────────
 
@@ -410,7 +289,7 @@ SERVING_QUANTITY_FACTOR = 3.0
 
 
 def serving_configs(profile: str = "base") -> dict:
-    """Configurations réelles lues par ``serving-script`` (environnement ``base`` ou ``demo``)."""
+    """Configurations réelles lues par la tâche ``publish_serving`` (environnement ``base`` ou ``demo``)."""
     from armature.kedro.config import load_parameters
 
     parameters = load_parameters(profile)
@@ -471,7 +350,7 @@ def _serving_frames(rng: "np.random.Generator", nomenclatures: dict) -> dict:
     """
     from scipy.stats import rankdata
 
-    from kedro_pipeline.config import classification_of, vintage_in_force
+    from trade_analysis.config import classification_of, vintage_in_force
 
     comext_rows, indicator_rows = [], []
     for year in SERVING_YEARS:
@@ -624,8 +503,8 @@ def build_serving_world(
 
     from armature.ducklake import DuckLakeLocation
     from armature.serving import ServingCatalog
-    from kedro_pipeline.steps.reference import publish_hs_reference, publish_reference
-    from kedro_pipeline.steps.serving import source_tables
+    from trade_analysis.steps.reference import publish_hs_reference, publish_reference
+    from trade_analysis.steps.serving import source_tables
 
     configs = serving_configs("base")
     params, runtime = configs["serving"], configs["runtime"]
@@ -707,3 +586,49 @@ def build_serving_world(
 def serving_world(tmp_path: Path) -> ServingWorld:
     """Catalogues sources fictifs complets (référentiels compris)."""
     return build_serving_world(tmp_path)
+
+
+# Variables d'environnement factices des identifiants : jamais utilisées par les catalogues
+# fichiers, elles permettent de résoudre les credentials de l'environnement base
+SERVING_CREDENTIALS_ENV = {
+    "PGHOST": "h", "PGPORT": "5432", "PGUSER": "u", "PGPASSWORD": "p", "PGDATABASE": "d",
+    "AWS_S3_ENDPOINT": "e", "AWS_ACCESS_KEY_ID": "k", "AWS_SECRET_ACCESS_KEY": "s",
+}
+
+
+def run_publish_serving(world: ServingWorld, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Exécute la tâche Kedro ``publish_serving`` de l'environnement base sur les catalogues fichiers.
+
+    La tâche tourne dans sa propre session, comme dans un pod Argo (FusedRunner
+    d'argo-kedro, hooks du projet) ; seule la fabrique des catalogues DuckLake est
+    remplacée par celle des catalogues fichiers de ``world``.
+
+    Args:
+        world: Catalogues sources écrits par :func:`build_serving_world`.
+        monkeypatch: Remplacement de la fabrique, annulé en fin de test.
+
+    Raises:
+        Exception: L'échec de la tâche (publication en échec, exception imprévue).
+    """
+    from argo_kedro.runners import FusedRunner
+    from kedro.framework.session import KedroSession
+    from kedro.framework.startup import bootstrap_project
+
+    from armature.kedro import config
+    from armature.kedro.datasets import DuckLakeCatalogs, DuckLakeCatalogsDataset
+
+    for name, value in SERVING_CREDENTIALS_ENV.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setenv("KEDRO_ENV", "base")
+    monkeypatch.setenv("KEDRO_DISABLE_TELEMETRY", "true")
+    monkeypatch.setattr(DuckLakeCatalogsDataset, "load", lambda self: DuckLakeCatalogs({}, {}, world.factory))
+    config._cached_section.cache_clear()
+    bootstrap_project(REPO_ROOT)
+    try:
+        with KedroSession.create(project_path=REPO_ROOT, env="base") as session:
+            session.run(
+                pipeline_names=["__default__"], node_names=["publish_serving"],
+                runner=FusedRunner(pipeline_name="__default__"),
+            )
+    finally:
+        config._cached_section.cache_clear()

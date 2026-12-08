@@ -9,9 +9,9 @@ from argo_kedro.pipeline import Node
 from kedro.pipeline import Pipeline
 
 # Modules du package
-from kedro_pipeline.pipelines.tags import CADENCE_WEEKLY, EXPERIMENT_VULNERABILITIES, SYNTHESIS_CPU
+from trade_analysis.pipelines.tags import CADENCE_WEEKLY, EXPERIMENT_VULNERABILITIES, SYNTHESIS_CPU
 from armature.kedro.nodes import reporting_outputs
-from kedro_pipeline.pipelines.synthesis.nodes import (
+from trade_analysis.pipelines.synthesis.nodes import (
     compute_synthesis_coherence,
     compute_synthetic_scores,
 )

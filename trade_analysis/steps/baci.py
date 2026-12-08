@@ -1,8 +1,7 @@
 """BACI step: completeness gate, HS correspondence tables, chunked I/O of the passes.
 
-Pure functions, I/O adapters and step functions shared by the BACI script and the
-Kedro nodes. The methodology lives in
-``tradestat.trade.processing``; this module only moves data.
+Pure functions, I/O adapters and step functions called by the BACI Kedro nodes.
+The methodology lives in ``tradestat.trade.processing``; this module only moves data.
 
 * **Completeness gate** — :func:`completeness_by_year` and :func:`eligible_years`:
   a year enters the BACI scope once its planned Comtrade batches have all been
@@ -47,8 +46,8 @@ from statflows.core.factory import filter_codes
 from statflows.storage.ducklake.tables import FACT_TABLE as _FACT_TABLE
 
 # Modules du package
-from kedro_pipeline.config import active_targets
-from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+from trade_analysis.config import active_targets
+from trade_analysis.freshness_scope import FORCE_SCOPE_FILTERS
 from armature.freshness import (
     ForceSpec,
     FreshnessRegistry,
@@ -66,8 +65,8 @@ from armature.freshness import (
 from armature.ducklake.cursors import time_travel, try_current_snapshot
 from armature.ducklake import attached_catalog_alias
 # Révision méthodologique du verrou (recalcul après correction d'une formule)
-from kedro_pipeline.methodology import revised
-from kedro_pipeline.io.registry_views import ProductsKey
+from trade_analysis.methodology import revised
+from trade_analysis.io.registry_views import ProductsKey
 from armature.steps.result import (
     StepProgress,
     StepResult,
@@ -341,7 +340,7 @@ def completeness_by_year(
         >>> completeness_by_year(planned, {2023: {("01",): "2026-01-01"}})
         {2023: 0.5}
     """
-    from kedro_pipeline.io.registry_views import period_year, products_key
+    from trade_analysis.io.registry_views import period_year, products_key
 
     # Décompte des lots planifiés et téléchargés, par année
     totals: Dict[int, int] = {}
@@ -1194,7 +1193,7 @@ def _read_comtrade_fact_table(
     """Read selected columns of the COMTRADE fact table for some years, read-only.
 
     No longer used by :func:`main` (the passes read one year at a time, see
-    ``kedro_pipeline.steps.baci.read_comtrade_year``); kept for ad-hoc reads of a
+    ``trade_analysis.steps.baci.read_comtrade_year``); kept for ad-hoc reads of a
     few years (tests, notebooks).
 
     Source and result live in two schemas of the same DuckLake catalog (cf.
@@ -2056,12 +2055,12 @@ def prepare_baci(
         ValueError: If a requested target is not configured.
     """
     from tradestat.storage import Loader as TableLoader, Saver as TableSaver
-    from kedro_pipeline.steps._config import (
+    from trade_analysis.steps._config import (
         baci_config_from_params,
         resolve_target_start_years,
         schema_name,
     )
-    from kedro_pipeline.steps.reference import publish_hs_reference
+    from trade_analysis.steps.reference import publish_hs_reference
 
     processed_at = now or datetime.now(timezone.utc)
     config = replace(
@@ -2268,7 +2267,7 @@ def run_baci_vintage(
         Exception: Any failure of the pass, once the resume point is recorded.
     """
     from tradestat.trade.processing import HsHarmonizer, run_baci_passes
-    from kedro_pipeline.steps._config import schema_name
+    from trade_analysis.steps._config import schema_name
 
     tracker = capturing(tracker)
     config = scope.config

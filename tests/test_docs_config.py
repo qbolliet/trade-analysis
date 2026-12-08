@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_docs_config_command_on_repository_config(tmp_path: Path) -> None:
     """La commande documente chaque fichier ``parameters_*.yml`` de config/base, sans secret."""
-    from kedro_pipeline.cli import cli
+    from trade_analysis.cli import cli
 
     output = tmp_path / "configuration.md"
     result = CliRunner().invoke(cli, ["trade", "docs-config", "--output", str(output)])

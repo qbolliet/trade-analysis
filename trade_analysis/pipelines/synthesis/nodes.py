@@ -2,8 +2,8 @@
 
 Both steps run by context (classification, frequency, flow, indicator,
 period) and recompute the stale contexts only. The cadence is carried by the
-weekly schedule: the minimum-interval check of the scripts is never requested
-here.
+weekly schedule: the minimum-interval check between two computations is never
+requested here.
 """
 # Importation des modules
 from __future__ import annotations
@@ -13,12 +13,12 @@ from typing import Any, Dict, Mapping
 # Modules du package
 from armature.kedro.datasets import DuckLakeCatalogs
 from armature.freshness import FreshnessRegistry
-from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+from trade_analysis.freshness_scope import FORCE_SCOPE_FILTERS
 from armature.kedro.nodes import finish_step, force_spec, n_jobs_of, node_reporting, run_id
-from kedro_pipeline.reporting.figures import SECTIONS
-from kedro_pipeline.steps._config import schema_name, vulnerabilities_location
-from kedro_pipeline.steps.coherence import run_coherence_step
-from kedro_pipeline.steps.synthesis import run_synthesis_step
+from trade_analysis.reporting.figures import SECTIONS
+from trade_analysis.steps._config import schema_name, vulnerabilities_location
+from trade_analysis.steps.coherence import run_coherence_step
+from trade_analysis.steps.synthesis import run_synthesis_step
 
 
 # Fonction de la poignée d'une table de la synthèse

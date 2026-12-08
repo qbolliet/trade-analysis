@@ -12,7 +12,7 @@ on:
     paths:
       - "docs/**"
       - "mkdocs.yml"
-      - "kedro_pipeline/**"
+      - "trade_analysis/**"
       - "tradestat/**"
       - "armature/**"
       - "config/base/**"

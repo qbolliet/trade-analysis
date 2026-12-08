@@ -3,7 +3,7 @@
 # produits dont le code commence par 2805, 2846, 8105, 8112, 2844, 3004, 8541, 8542,
 # 8507 (≈ 100 codes SH6), Comtrade ≥ 2015, BACI HS2017 seul. Le demo ne diffère de la
 # production QUE par le périmètre et par l'isolement de ses sorties (catalogues et
-# schémas préfixés demo_, chemins trade/demo/…, expériences MLflow demo-) : même ordre
+# schémas préfixés demo_, chemins trade/demo/…, runs MLflow étiquetés kedro_env=demo) : même ordre
 # de téléchargement, pas de plafond de requêtes. Ce fichier ne contient que les
 # SURCHARGES du bloc comtrade de base (fusion récursive des mappings, remplacement des
 # listes) ; sélection par KEDRO_ENV=demo ou `--env demo`.

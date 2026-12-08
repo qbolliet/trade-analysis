@@ -12,7 +12,7 @@ import pytest
 from kedro.io import DatasetError
 
 from armature.kedro.datasets import ClientFactoryDataset
-from kedro_pipeline.io.datasets import ConcordanceCache, ConcordanceCacheDataset
+from trade_analysis.io.datasets import ConcordanceCache, ConcordanceCacheDataset
 
 
 def test_client_factory_dataset_validates_at_load_and_accepts_provider_aliases() -> None:
@@ -41,8 +41,8 @@ def test_concordance_cache_dataset_checks_identity() -> None:
 def test_the_maintenance_pipeline_carries_the_trade_declarations() -> None:
     """Maintenance du socle avec les sections du rapport, tags et type de machine du commerce."""
     from armature.kedro.config import load_parameters
-    from kedro_pipeline.pipeline_registry import register_pipelines
-    from kedro_pipeline.reporting.figures import SECTIONS
+    from trade_analysis.pipeline_registry import register_pipelines
+    from trade_analysis.reporting.figures import SECTIONS
 
     (node,) = register_pipelines(load_parameters("base"))["maintenance"].nodes
     assert node.name == "maintain_ducklake" and node.machine_type == "io-small"

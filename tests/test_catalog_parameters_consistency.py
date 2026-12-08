@@ -2,8 +2,8 @@
 
 Le catalogue répète les emplacements lus par les étapes dans les paramètres (base de
 métadonnées, alias, schéma — ``RESULT_SCHEMA`` ou dataflow assaini —, bucket, chemin de
-données, gabarit des registres) : tout écart ferait écrire un nœud ailleurs que le script
-équivalent. Le test échoue au premier écart, avec son détail.
+données, gabarit des registres) : tout écart ferait écrire un nœud ailleurs que l'emplacement
+lu par l'étape en aval. Le test échoue au premier écart, avec son détail.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ import pytest
 
 from armature.kedro.config import load_parameters
 from armature.kedro.config_check import ExpectedRegistry, ExpectedServing, catalog_mismatches
-from kedro_pipeline.config_check import expected_datasets
+from trade_analysis.config_check import expected_datasets
 from armature.ducklake import DuckLakeLocation
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,7 +25,7 @@ def _catalog(env: str):
     from kedro.config import OmegaConfigLoader
     from kedro.io import DataCatalog
 
-    from kedro_pipeline.settings import CONFIG_LOADER_ARGS
+    from trade_analysis.settings import CONFIG_LOADER_ARGS
 
     loader = OmegaConfigLoader(conf_source=str(ROOT / "config"), env=env, **CONFIG_LOADER_ARGS)
     return DataCatalog.from_config(loader["catalog"], loader["credentials"])

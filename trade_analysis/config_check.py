@@ -19,7 +19,7 @@ from armature.ducklake import DuckLakeLocation
 from armature.kedro.config_check import ExpectedRegistry, ExpectedServing
 
 # Modules internes
-from kedro_pipeline.config import active_targets
+from trade_analysis.config import active_targets
 
 # Section de configuration Argo, point d'entrée hebdomadaire et clé de son jour de référence
 ARGO_SECTION = "argo"
@@ -51,7 +51,7 @@ def expected_datasets(parameters: Mapping[str, Any]) -> Dict[str, Any]:
         Mapping ``dataset name -> expectation``: a :class:`DuckLakeLocation` for
         a table, an :class:`ExpectedRegistry` for a freshness registry, an
         :class:`ExpectedServing` for ``serving.tables``, a
-        :class:`~kedro_pipeline.io.datasets.ConcordanceCache` for the
+        :class:`~trade_analysis.io.datasets.ConcordanceCache` for the
         correspondence-table cache ``baci.concordances``. BACI datasets are named
         ``baci.<vintage in lower case>`` (one per enabled target), reference
         tables ``reference.<source>.<table>``.
@@ -64,9 +64,9 @@ def expected_datasets(parameters: Mapping[str, Any]) -> Dict[str, Any]:
         >>> expected_datasets(load_parameters("base"))["baci.hs2017"].schema
         'baci_hs2017'
     """
-    from kedro_pipeline.io.datasets import ConcordanceCache
-    from kedro_pipeline.steps.reference import reference_schema
-    from kedro_pipeline.steps.serving import source_tables
+    from trade_analysis.io.datasets import ConcordanceCache
+    from trade_analysis.steps.reference import reference_schema
+    from trade_analysis.steps.serving import source_tables
 
     eurostat, comtrade = parameters["eurostat"], parameters["comtrade"]
     vulnerabilities, synthesis = parameters["vulnerabilities"], parameters["synthesis"]

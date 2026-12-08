@@ -9,15 +9,15 @@ from argo_kedro.pipeline import Node
 from kedro.pipeline import Pipeline
 
 # Modules du package
-from kedro_pipeline.pipelines.tags import (
+from trade_analysis.pipelines.tags import (
     CADENCE_DAILY,
     CADENCE_WEEKLY,
     COMPUTE_MEDIUM,
     EXPERIMENT_VULNERABILITIES,
 )
 from armature.kedro.nodes import reporting_outputs
-from kedro_pipeline.pipelines.baci.pipeline import target_vintages
-from kedro_pipeline.pipelines.vulnerabilities.nodes import (
+from trade_analysis.pipelines.baci.pipeline import target_vintages
+from trade_analysis.pipelines.vulnerabilities.nodes import (
     compute_network_vulnerabilities,
     compute_partner_vulnerabilities,
 )

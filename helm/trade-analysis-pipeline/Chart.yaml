@@ -17,7 +17,7 @@ sources:
 maintainers:
   - name: qbolliet
 dependencies:
-  # Bibliothèque des templates du backend (dépôt armature à terme, chart OCI épinglé)
+  # Bibliothèque des templates du backend, publiée par le dépôt armature (chart OCI épinglé)
   - name: armature-pipeline
-    version: 0.1.0
-    repository: file://../armature-pipeline
+    version: 0.2.0
+    repository: oci://ghcr.io/qbolliet/charts

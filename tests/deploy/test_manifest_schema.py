@@ -2,8 +2,9 @@
 
 Les manifestes sont produits par ``helm template`` (tests ignorés sans Helm : ``helm`` sur
 le PATH, variable ``HELM_BIN`` ou ``wsl -e helm``) à partir des fichiers de données du DAG,
-le chart étant assemblé dans un dossier temporaire avec la bibliothèque ``armature-pipeline``
-en sous-dossier (jamais une archive empaquetée, qui pourrait être périmée). ``argo lint`` n'est pas disponible partout : ils
+le chart étant assemblé dans un dossier temporaire avec l'archive de la bibliothèque
+``armature-pipeline`` que fixe son ``Chart.lock`` (chart OCI publié par armature, téléchargé
+une fois dans ``charts/`` ; tests ignorés sans elle). ``argo lint`` n'est pas disponible partout : ils
 sont validés par un schéma JSON minimal (champs requis, types, noms Kubernetes) et par des
 contrôles croisés (templates référencés, dépendances, gestionnaire de fin). Si la CLI
 ``argo`` est présente, ``argo lint --offline`` s'y ajoute. La validation complète contre les
@@ -28,7 +29,7 @@ jsonschema = pytest.importorskip("jsonschema")
 ROOT = Path(__file__).resolve().parents[2]
 CHART_NAME = "trade-analysis-pipeline"
 CHART = ROOT / "helm" / CHART_NAME
-LIBRARY = ROOT / "helm" / "armature-pipeline"
+LOCK = CHART / "Chart.lock"
 SECRETS = {"trade-s3-credentials", "comtrade-api-credentials", "trade-postgres-credentials", "trade-mlflow-credentials"}
 
 
@@ -58,11 +59,24 @@ pytestmark = pytest.mark.skipif(HELM is None, reason="Helm absent")
 
 @pytest.fixture(scope="module")
 def chart_tree(tmp_path_factory) -> Path:
-    """Dossier temporaire du chart, bibliothèque placée dans ``charts/`` depuis ses sources."""
+    """Dossier temporaire du chart, avec les seules archives de dépendances que fixe ``Chart.lock``.
+
+    L'archive est désignée par sa version verrouillée, dont le ``Chart.lock`` porte
+    l'empreinte : elle ne peut être périmée. Toute autre archive de ``charts/`` est écartée.
+    """
+    dependencies = yaml.safe_load(LOCK.read_text(encoding="utf-8")).get("dependencies") or []
+    archives = [CHART / "charts" / f"{dep['name']}-{dep['version']}.tgz" for dep in dependencies]
+    missing = [archive.name for archive in archives if not archive.exists()]
+    if missing:
+        pytest.skip(
+            f"archives des dépendances absentes ({', '.join(missing)}) : "
+            "uv run python refactoring/update_golden.py --helm-deps (réseau)"
+        )
     folder = tmp_path_factory.mktemp("helm")
-    ignore = shutil.ignore_patterns("charts")
-    shutil.copytree(CHART, folder / CHART_NAME, ignore=ignore)
-    shutil.copytree(LIBRARY, folder / CHART_NAME / "charts" / LIBRARY.name, ignore=ignore)
+    shutil.copytree(CHART, folder / CHART_NAME, ignore=shutil.ignore_patterns("charts"))
+    (folder / CHART_NAME / "charts").mkdir()
+    for archive in archives:
+        shutil.copy2(archive, folder / CHART_NAME / "charts" / archive.name)
     return folder
 
 # Nom DNS-1123 (ressources, templates, tâches)
@@ -272,7 +286,7 @@ def test_pod_environment_and_secrets(template) -> None:
     assert env["MLFLOW_SYSTEM_METRICS_SAMPLING_INTERVAL"]["value"] == "30"
     assert env["AWS_SESSION_TOKEN"]["value"] == ""
     # Commande projet (kedro run ignorerait --params) et séparateur des forçages
-    assert container["command"] == ["python", "-m", "kedro_pipeline"]
+    assert container["command"] == ["python", "-m", "trade_analysis"]
     assert "--env=cloud" in container["args"] and "--pipeline=__default__" in container["args"]
     params = next(arg for arg in container["args"] if arg.startswith("--params="))
     assert "runtime.FORCE_STEPS={{workflow.parameters.force-steps}}" in params

@@ -31,8 +31,8 @@ from typing import Any, Dict, Mapping, Optional, Sequence
 import pandas as pd
 
 # Modules du package
-from kedro_pipeline.io.registry_views import period_year, products_key, split_codes
-from kedro_pipeline.steps.baci import completeness_by_year
+from trade_analysis.io.registry_views import period_year, products_key, split_codes
+from trade_analysis.steps.baci import completeness_by_year
 from armature.steps.result import StepResult, capturing
 from armature.tracking import RunTracker
 
@@ -191,7 +191,7 @@ def audit_coverage(
     Args:
         table: :class:`~armature.ducklake.DuckLakeTable` of the
             downloaded fact table (lazy or bound to an open connection).
-        registry: :class:`~kedro_pipeline.io.registry_views.DownloadRegistryView`
+        registry: :class:`~trade_analysis.io.registry_views.DownloadRegistryView`
             of the source.
         planned: Planned queries of the source (uncapped), in plan order.
         source: ``"eurostat"`` or ``"comtrade"``.

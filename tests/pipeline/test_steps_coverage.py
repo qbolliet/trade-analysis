@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 
 from armature.ducklake import DuckLakeTable
-from kedro_pipeline.steps.coverage import audit_coverage, coverage_metrics_of, coverage_query
+from trade_analysis.steps.coverage import audit_coverage, coverage_metrics_of, coverage_query
 from armature.tracking import CapturingTracker
 
 T0 = datetime(2026, 9, 1, tzinfo=timezone.utc)

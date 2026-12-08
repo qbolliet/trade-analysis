@@ -13,7 +13,7 @@ from typing import Dict
 import pytest
 
 from armature.kedro.config import load_parameters
-from kedro_pipeline.pipeline_registry import register_pipelines
+from trade_analysis.pipeline_registry import register_pipelines
 
 ROOT = Path(__file__).resolve().parents[2]
 VINTAGES = ("hs1992", "hs1996", "hs2002", "hs2007", "hs2012", "hs2017", "hs2022")
@@ -53,7 +53,7 @@ def _catalog(env: str = "base"):
     from kedro.config import OmegaConfigLoader
     from kedro.io import DataCatalog
 
-    from kedro_pipeline.settings import CONFIG_LOADER_ARGS
+    from trade_analysis.settings import CONFIG_LOADER_ARGS
 
     loader = OmegaConfigLoader(conf_source=str(ROOT / "config"), env=env, **CONFIG_LOADER_ARGS)
     return DataCatalog.from_config(loader["catalog"], loader["credentials"])
@@ -119,7 +119,7 @@ def test_every_output_is_declared_in_the_catalog(pipelines) -> None:
 
 def test_baci_tasks_follow_the_enabled_targets() -> None:
     """Un nœud de redressement par cible active (entrée nulle = millésime désactivé)."""
-    from kedro_pipeline.pipelines.baci import create_pipeline
+    from trade_analysis.pipelines.baci import create_pipeline
 
     parameters = load_parameters("base")
     parameters["baci"]["CLASSIFICATIONS"]["TARGETS"] = {
@@ -134,12 +134,12 @@ def test_baci_tasks_follow_the_enabled_targets() -> None:
 @pytest.mark.parametrize("env", ["base", "demo"])
 def test_handles_built_by_the_nodes_designate_the_catalog_tables(env: str) -> None:
     """Les poignées écrites par les nœuds désignent exactement les tables du catalogue."""
-    from kedro_pipeline.config_check import expected_datasets
+    from trade_analysis.config_check import expected_datasets
     from armature.kedro.datasets import DuckLakeCatalogs
-    from kedro_pipeline.pipelines.baci.nodes import vintage_schema
-    from kedro_pipeline.pipelines.synthesis.nodes import synthesis_table
-    from kedro_pipeline.pipelines.vulnerabilities.nodes import result_table
-    from kedro_pipeline.steps._config import (
+    from trade_analysis.pipelines.baci.nodes import vintage_schema
+    from trade_analysis.pipelines.synthesis.nodes import synthesis_table
+    from trade_analysis.pipelines.vulnerabilities.nodes import result_table
+    from trade_analysis.steps._config import (
         HS_REFERENCE_TABLES,
         baci_target_schemas,
         download_location,

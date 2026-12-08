@@ -173,7 +173,7 @@ baci.scope:
 # Cache des tables de correspondance SH (Parquet), préparé par BACI et complété au
 # besoin par les métriques partenaires (= baci.CLASSIFICATIONS.CONCORDANCE_PATH, baci.BUCKET)
 baci.concordances:
-  type: kedro_pipeline.io.datasets.ConcordanceCacheDataset
+  type: trade_analysis.io.datasets.ConcordanceCacheDataset
   cache_path: trade/datasets/unsd/concordances
   bucket: qbollietdgddi
 
@@ -188,7 +188,7 @@ baci.concordances:
 "mlflow.metrics.{node}":
   type: armature.kedro.mlflow_datasets.MlflowRunMetricsDataset
   prefix: ""
-  unit_step: kedro_pipeline.reporting.metrics.vintage_step
+  unit_step: trade_analysis.reporting.metrics.vintage_step
 
 # Tables d'artefacts des étapes (download/queries.csv, tonnage/conversion_rates.csv…),
 # écrites en CSV à la racine des artefacts du run ; le rapport (report/*, tables/*) est

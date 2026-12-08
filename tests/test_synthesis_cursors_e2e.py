@@ -31,8 +31,8 @@ from armature.freshness import (  # noqa: E402
     FreshnessRegistry,
     Unit,
 )
-from kedro_pipeline.steps import synthesis as synthesis_module  # noqa: E402
-from kedro_pipeline.steps.synthesis import (  # noqa: E402
+from trade_analysis.steps import synthesis as synthesis_module  # noqa: E402
+from trade_analysis.steps.synthesis import (  # noqa: E402
     IncrementalSettings,
     build_source_query,
     context_registry,

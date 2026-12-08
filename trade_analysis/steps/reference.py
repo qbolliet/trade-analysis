@@ -27,7 +27,7 @@ from typing import Any, Dict, Iterator, Mapping, Optional, Sequence, Tuple
 import pandas as pd
 
 # Modules internes
-from kedro_pipeline.config import classification_of, vintage_in_force
+from trade_analysis.config import classification_of, vintage_in_force
 from armature.steps.result import StepResult
 
 # Logger
@@ -159,7 +159,7 @@ def normalize_products(
 
     Codelists are not versioned by the providers: codes are attached to the
     classification in force in ``year`` (the download year) with
-    :func:`~kedro_pipeline.config.classification_of` — HS vintage for 2/4/6
+    :func:`~trade_analysis.config.classification_of` — HS vintage for 2/4/6
     digits, ``CN<year>`` for 8 digits. Non-numeric codes (``TOTAL``…) are
     attached to the HS vintage in force, with a ``NULL`` level.
 

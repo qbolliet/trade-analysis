@@ -33,7 +33,7 @@ VINTAGES = ("hs1992", "hs1996", "hs2002", "hs2007", "hs2012", "hs2017", "hs2022"
 
 @pytest.fixture(scope="module")
 def files() -> Dict[str, str]:
-    return render_files(namespace="trade", package="kedro_pipeline")
+    return render_files(namespace="trade", package="trade_analysis")
 
 
 @pytest.fixture(scope="module")
@@ -108,7 +108,7 @@ def test_default_crons_and_system_metrics(cloud) -> None:
 
 
 def test_rendering_is_deterministic(files) -> None:
-    assert render_files(namespace="trade", package="kedro_pipeline") == files
+    assert render_files(namespace="trade", package="trade_analysis") == files
 
 
 def test_versioned_files_are_up_to_date(files) -> None:

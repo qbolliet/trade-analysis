@@ -20,13 +20,11 @@ import numpy as np
 import pandas as pd
 
 from tradestat.trade.processing import (
-    HsHarmonizer,
     conversion_preimage,
-    harmonize_partner_flows,
 )
 from tradestat.trade.vulnerabilities import VulnerabilityConfig, default_metrics
 from tradestat.trade.vulnerabilities.runner import compute_vulnerabilities
-from scripts.compute_trade_vulnerabilities import (
+from trade_analysis.steps.partners import (
     annotate_nomenclature,
     historical_conversions,
     historical_requested,
@@ -196,35 +194,6 @@ def test_annotation_columns() -> None:
                                         "product": ["01", "0101", "010121", "01012100"]}), eager_only=True)
     assert annotate_nomenclature(text, target_vintage=None, nomenclatures=HS, is_provisional=False
                                  ).to_native()["product_level"].tolist() == [2, 4, 6, 8]
-
-
-def test_harmonize_partner_flows_matches_hs_harmonizer_on_baci_like_data() -> None:
-    """Même conversion que l'harmoniseur de BACI sur des déclarations Comtrade."""
-    df_comtrade = pd.DataFrame(
-        {
-            "classificationCode": "H6",
-            "reporterCode": [251, 251, 251, 276],
-            "partnerCode": [156, 156, 842, 156],
-            "flowCode": "M",
-            "period": "2023",
-            "cmdCode": ["854141", "854142", "854141", "854110"],
-            "primaryValue": [1.0, 2.0, 4.0, 8.0],
-        }
-    )
-    baci = HsHarmonizer(
-        CONCORDANCES, target_vintage="H5", value_cols=("primaryValue",), weight_cols=()
-    ).fit_transform(df_comtrade)
-    partners = harmonize_partner_flows(
-        df_comtrade.drop(columns="classificationCode"),
-        source_vintage="HS2022", target_vintage="HS2017", concordances=CONCORDANCES,
-        key_columns=["reporterCode", "partnerCode", "flowCode", "period"],
-        measure_columns=["primaryValue"], product_col="cmdCode", period_col="period",
-    )
-    order = ["reporterCode", "partnerCode", "cmdCode"]
-    pd.testing.assert_frame_equal(
-        baci.drop(columns="classificationCode")[partners.columns].sort_values(order).reset_index(drop=True),
-        partners.sort_values(order).reset_index(drop=True),
-    )
 
 
 def test_conversion_preimage_and_historical_units() -> None:

@@ -1,4 +1,4 @@
-"""Tests des fonctions pures de millésimes (``kedro_pipeline/config.py``, PS-28.1).
+"""Tests des fonctions pures de millésimes (``trade_analysis/config.py``, PS-28.1).
 
 Les macros SQL générées doivent rendre exactement le même résultat que les fonctions
 Python sur toute la plage 1988 → 2030 : c'est ce qui garantit que la couche de service
@@ -10,7 +10,7 @@ from __future__ import annotations
 import duckdb
 import pytest
 
-from kedro_pipeline.config import (
+from trade_analysis.config import (
     classification_of,
     first_historical_year,
     historical_vintages,

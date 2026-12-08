@@ -14,7 +14,7 @@ import pandas as pd
 import pytest
 import yaml
 
-from kedro_pipeline.steps.serving import publish_dashboard
+from trade_analysis.steps.serving import publish_dashboard
 
 from tests.conftest import REPO_ROOT
 

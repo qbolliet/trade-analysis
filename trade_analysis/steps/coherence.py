@@ -40,7 +40,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 # Poignée d'écriture des tables DuckLake (remplacement transactionnel, traçabilité)
 from armature.ducklake import BorrowedReader, DuckLakeTable, attached_catalog_alias
 # Révision méthodologique du verrou (recalcul après correction d'une formule)
-from kedro_pipeline.methodology import revised
+from trade_analysis.methodology import revised
 # Parallélisme intra-pod (carte parallèle, erreurs transmissibles)
 from armature.parallel import parallel_map, serialisable_exception
 # Module d'utilitaires de téléchargement (instants, parsing ISO)
@@ -66,7 +66,7 @@ from tradestat.trade.aggregation import (
     run_coherence,
 )
 # Fabriques de configuration
-from kedro_pipeline.steps._config import (  # noqa: F401
+from trade_analysis.steps._config import (  # noqa: F401
     coherence_config_from_params,
     incremental_settings,
     load_synthesis_flows,
@@ -74,12 +74,10 @@ from kedro_pipeline.steps._config import (  # noqa: F401
     synthesis_config_from_params,
 )
 # Helpers partagés avec l'étape de synthèse (cf. docstring)
-from kedro_pipeline.steps.synthesis import (
-    STEP as SYNTHESIS_STEP,  # noqa: F401  (ré-exportée par le script)
+from trade_analysis.steps.synthesis import (
     IncrementalOutcome,
     IncrementalSettings,
     _run_result,
-    _sql_literal,  # noqa: F401  (ré-exportée par le script)
     build_contexts_query,
     build_scores_query,
     build_source_query,
@@ -94,7 +92,7 @@ from kedro_pipeline.steps.synthesis import (
     skipped_by_cadence,
 )
 # Registres de fraîcheur v2 (empreinte, forçage, cascade)
-from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+from trade_analysis.freshness_scope import FORCE_SCOPE_FILTERS
 from armature.freshness import (
     ForceSpec,
     FreshnessRegistry,
@@ -108,7 +106,7 @@ from armature.freshness import (
 from armature.steps.result import StepResult, capturing
 from tradestat.trade.methodology import methodology_params
 # Macros SQL de nomenclature (référentiel des millésimes)
-from kedro_pipeline.config import nomenclature_macros_sql
+from trade_analysis.config import nomenclature_macros_sql
 
 # Initialisation du logger
 logger = logging.getLogger(__name__)
@@ -459,7 +457,7 @@ def run_from_connections(
         diagnostics_conn: Open connection to write the ``diagnostics_schema``
             fact table (``metrics`` and ``methods`` families).
         source_query: Metrics query built by
-            :func:`~kedro_pipeline.steps.synthesis.build_source_query`
+            :func:`~trade_analysis.steps.synthesis.build_source_query`
             (same as the synthesis step).
         scores_schema: Schema the score table lives in.
         synthesis_config: Configuration the scores were produced with.
@@ -470,7 +468,7 @@ def run_from_connections(
         log_artifacts: Whether to log the coherence artifacts (rank-correlation
             matrices, leave-one-metric-out tables) to the tracker.
         scope: Run-report scope exposing ``guard(tracker)`` and
-            ``publish_result(tracker, result)`` (the scripts' ``RunScope``).
+            ``publish_result(tracker, result)``.
             When given, the run report (checks, key figures, sections) is built
             from the step result and published inside the tracker's run, after
             the metrics and before returning, and an uncaught exception
@@ -873,7 +871,7 @@ def run_coherence_step(
 
     Returns:
         The step result (see
-        :func:`~kedro_pipeline.steps.synthesis.run_synthesis_step`).
+        :func:`~trade_analysis.steps.synthesis.run_synthesis_step`).
     """
     tracker = capturing(tracker)
     synthesis_block, block = params["SYNTHESIS"], params["COHERENCE"]

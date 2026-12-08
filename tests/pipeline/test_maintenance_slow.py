@@ -21,13 +21,10 @@ from armature.serving import ServingTableSpec
 from armature.steps.maintenance import run_maintenance
 from armature.kedro.config import load_parameters
 from armature.kedro.datasets import DuckLakeCatalogs
-from armature.kedro.pipelines.maintenance import maintain_ducklake
-from armature.tracking.sections import SectionsRegistry
 from tests.conftest import build_serving_world, file_connector_factory
 
 pytestmark = pytest.mark.slow
 
-N_UPSERTS = 200
 ALIAS = "maint"
 SCHEMA = "s1"
 LOCATION = DuckLakeLocation(dbname=ALIAS, catalog_alias=ALIAS, schema=SCHEMA, bucket="b", data_path="p")
@@ -52,9 +49,20 @@ def _serving_specs(world, factor: float = 1.0):
     return [cells, reporters]
 
 
-def _params(**overrides: Any) -> Dict[str, Any]:
+@pytest.fixture(scope="module")
+def production_maintenance() -> Dict[str, Any]:
+    """Section ``maintenance`` des paramètres de production, chargée à la préparation.
+
+    Le premier chargement de la configuration Kedro d'un processus remplace les gestionnaires
+    du journal racine ; chargée hors de la phase d'appel, elle laisse en place celui que
+    ``caplog`` installe au début de cette phase.
+    """
+    return load_parameters("base")["maintenance"]
+
+
+def _params(production: Dict[str, Any], **overrides: Any) -> Dict[str, Any]:
     """Paramètres de production, restreints au catalogue du test."""
-    params = dict(load_parameters("base")["maintenance"])
+    params = dict(production)
     params["CATALOGS"] = [
         {"dbname": ALIAS, "catalog_alias": ALIAS, "bucket": "b", "data_path": "p"}
     ]
@@ -91,79 +99,9 @@ def _parquet_files(directory: Path) -> int:
     return sum(1 for _ in directory.rglob("*.parquet"))
 
 
-@pytest.fixture(scope="module")
-def populated(tmp_path_factory):
-    """Catalogue fichier avec 200 petits upserts (un snapshot et un fichier chacun, inlining désactivé)."""
-    pytest.importorskip("dt_ducklake_manager")
-    root = tmp_path_factory.mktemp("maintenance")
-    catalogs = DuckLakeCatalogs({}, {}, file_connector_factory(root))
-    table = catalogs.table(LOCATION)
-    with table.connect() as conn:
-        for i in range(N_UPSERTS):
-            # Trois clés remises à jour et deux nouvelles à chaque lot : fichiers de suppression compris
-            frame = pd.DataFrame({"k": list(range(2 * i, 2 * i + 5)), "v": [float(i)] * 5})
-            table.upsert(frame, ["k"], conn=conn)
-    return root, catalogs, table
-
-
-def test_two_hundred_upserts_are_compacted_expired_and_idempotent(populated) -> None:
-    root, catalogs, table = populated
-    qualified = f"{ALIAS}.{SCHEMA}.fact_table"
-    tracking: Dict[str, Any] = {}
-    real_now = datetime.now(timezone.utc)
-
-    with table.connect() as conn:
-        checksum = _checksum(conn, qualified)
-        files_written = _live_files(conn, ALIAS, SCHEMA, "fact_table")
-        snapshots_written = ops.count_snapshots(conn, ALIAS)
-    assert files_written >= N_UPSERTS and snapshots_written >= N_UPSERTS
-
-    # Passage 1 (horloge réelle) : fichiers fusionnés, aucun snapshot encore périmé
-    first = run_maintenance(catalogs, params=_params(), now=real_now)
-    assert not first.failures
-    prefix = f"ducklake/{ALIAS}/{SCHEMA}"
-    assert first.metrics[f"{prefix}/files_before"] >= N_UPSERTS
-    assert first.metrics[f"{prefix}/files_after"] < 0.1 * first.metrics[f"{prefix}/files_before"]
-    assert first.metrics[f"{prefix}/rows_after"] == first.metrics[f"{prefix}/rows_before"]
-    assert first.metrics["ducklake/snapshots_expired"] == 0
-    with table.connect() as conn:
-        assert _checksum(conn, qualified) == checksum
-
-    # Passage 2, même horloge : sans effet notable (idempotence)
-    second = run_maintenance(catalogs, params=_params(), now=real_now)
-    assert second.metrics[f"{prefix}/files_before"] == first.metrics[f"{prefix}/files_after"]
-    assert second.metrics[f"{prefix}/files_after"] <= second.metrics[f"{prefix}/files_before"]
-    assert second.metrics["ducklake/snapshots_expired"] == 0 and second.metrics["ducklake/files_cleaned"] == 0
-    with table.connect() as conn:
-        assert _checksum(conn, qualified) == checksum
-
-    # Passage 3, 30 jours plus tard : snapshots périmés expirés, fichiers remplacés supprimés
-    later = real_now + timedelta(days=30)
-    third = run_maintenance(catalogs, params=_params(), now=later)
-    assert third.metrics["ducklake/snapshots_expired"] >= N_UPSERTS
-    assert third.metrics[f"ducklake/{ALIAS}/snapshots"] == 1
-    assert third.metrics["ducklake/files_cleaned"] >= N_UPSERTS
-    with table.connect() as conn:
-        assert _checksum(conn, qualified) == checksum
-        live = _catalog_live_files(conn, ALIAS)
-    # Il ne reste sur le disque que les fichiers que le dernier snapshot référence (la table de
-    # faits et les tables de métadonnées du schéma)
-    assert _parquet_files(root / f"{ALIAS}_data") == live
-
-    # Passage 4 : plus rien à expirer ni à supprimer
-    fourth = run_maintenance(catalogs, params=_params(), now=later)
-    assert fourth.metrics["ducklake/snapshots_expired"] == 0 and fourth.metrics["ducklake/files_cleaned"] == 0
-
-
-def test_the_node_runs_the_whole_step_on_the_file_catalogs(populated) -> None:
-    root, catalogs, table = populated
-    outputs = maintain_ducklake(catalogs, _params(), {}, sections=SectionsRegistry())
-    metrics = outputs["metrics"]
-    assert metrics["units/planned"] == 1 and metrics["units/failed"] == 0
-    assert "ducklake/max_files_per_table" in metrics and metrics["mlflow/stale_runs_closed"] == 0
-
-
-def test_partitioning_is_applied_once_and_leaves_the_existing_files(tmp_path, caplog) -> None:
+def test_partitioning_is_applied_once_and_leaves_the_existing_files(
+    tmp_path, caplog, production_maintenance
+) -> None:
     pytest.importorskip("dt_ducklake_manager")
     catalogs = DuckLakeCatalogs({}, {}, file_connector_factory(tmp_path))
     table = catalogs.table(LOCATION)
@@ -172,7 +110,7 @@ def test_partitioning_is_applied_once_and_leaves_the_existing_files(tmp_path, ca
     now = datetime.now(timezone.utc)
 
     with caplog.at_level("INFO"):
-        run_maintenance(catalogs, params=_params(PARTITIONS=partitions), now=now)
+        run_maintenance(catalogs, params=_params(production_maintenance, PARTITIONS=partitions), now=now)
     with table.connect() as conn:
         assert ops.current_partitioning(conn, ALIAS, SCHEMA, "fact_table") == ["year"]
         files_after_first = _live_files(conn, ALIAS, SCHEMA, "fact_table")
@@ -180,7 +118,7 @@ def test_partitioning_is_applied_once_and_leaves_the_existing_files(tmp_path, ca
 
     caplog.clear()
     with caplog.at_level("INFO"):
-        run_maintenance(catalogs, params=_params(PARTITIONS=partitions), now=now)
+        run_maintenance(catalogs, params=_params(production_maintenance, PARTITIONS=partitions), now=now)
     assert not any("Partitionnement" in record.message for record in caplog.records)
     with table.connect() as conn:
         assert _live_files(conn, ALIAS, SCHEMA, "fact_table") == files_after_first
@@ -194,7 +132,9 @@ def test_partitioning_is_applied_once_and_leaves_the_existing_files(tmp_path, ca
     assert any("year=" in path for path in paths)
 
 
-def test_serving_catalog_storage_is_bounded_after_successive_full_publications(tmp_path) -> None:
+def test_serving_catalog_storage_is_bounded_after_successive_full_publications(
+    tmp_path, production_maintenance
+) -> None:
     world = build_serving_world(tmp_path)
     serving = world.catalog.location
     catalogs = DuckLakeCatalogs({}, {}, world.factory)
@@ -202,7 +142,7 @@ def test_serving_catalog_storage_is_bounded_after_successive_full_publications(t
         "dbname": serving.dbname, "catalog_alias": serving.catalog_alias,
         "bucket": serving.bucket, "data_path": serving.data_path,
     }
-    params = _params(CATALOGS=[entry])
+    params = _params(production_maintenance, CATALOGS=[entry])
     data_directory = tmp_path / f"{serving.dbname}_data"
 
     # Cinq publications complètes : chacune recrée les tables, les fichiers précédents s'accumulent

@@ -13,7 +13,7 @@ import pandas as pd
 import pytest
 
 from armature.steps.serving import render_context, render_sql
-from kedro_pipeline.steps.serving import (
+from trade_analysis.steps.serving import (
     flow_label_sql,
     individual_partner_sql,
     product_level_label_sql,

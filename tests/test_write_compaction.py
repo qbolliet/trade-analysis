@@ -10,10 +10,9 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-import pytest
-
 ROOT = Path(__file__).resolve().parents[1]
-SOURCES = ("armature", "kedro_pipeline", "tradestat", "scripts", "tools")
+# Sources du projet : le paquet Kedro et les outils du dépôt
+SOURCES = ("trade_analysis", "tools")
 
 
 def _calls(name: str):

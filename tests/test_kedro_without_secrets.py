@@ -63,7 +63,7 @@ def test_s3_is_checked_once_postgres_is_set(empty_environment, monkeypatch) -> N
     from kedro.io import DataCatalog
 
     from armature.ducklake import MissingCredentialsError
-    from kedro_pipeline.settings import CONFIG_LOADER_ARGS
+    from trade_analysis.settings import CONFIG_LOADER_ARGS
 
     for name, value in {"PGHOST": "h", "PGUSER": "u", "PGPASSWORD": "p"}.items():
         monkeypatch.setenv(name, value)

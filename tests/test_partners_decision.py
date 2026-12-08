@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Dict, Tuple
 
 from armature.freshness import UpstreamMark, parse_instant
-from kedro_pipeline.steps.partners import (
+from trade_analysis.steps.partners import (
     partner_registry,
     plan_partner_passes,
     record_computed_units,
