@@ -43,7 +43,10 @@ chacune est relue au regard des écarts ci-dessous.
 | Plateforme | une Application, `values-cloud.yaml`, namespace et bases préfixés | deux Applications (backend et frontend), valeurs `cloud` et `demo`, namespace `user-qbollietdgddi`, `releaseName: trade`, bases `comtrade` / `eurostat` / `vulnerabilities` / `serving`, secret `comtrade-api-credentials`, synchronisation manuelle | noms de la production (contrat) ; bascule sous contrôle |
 | Environnement `demo` | absent | conservé (`config/demo/`, préréglages, valeurs de plateforme) | environnement de présentation, maintenu jusqu'à son retrait programmé |
 | Tests | `tests/fakes.py`, `test_models.py`, `test_pipeline_run.py`, `test_project.py` | tests du projet (étapes, nœuds, rapports, références du découpage), monde simulé de `tests/pipeline/fakes.py` | couverture existante du domaine |
-| Documentation, site, CI, image | pages `methodology` / `operations`, workflows réutilisables du socle, `Dockerfile` du template | pages, `mkdocs.yml`, `.github/workflows/` et `docker/Dockerfile` du dépôt d'origine | repris lors du câblage de la CI et de l'image du projet |
+| Documentation | pages `methodology` / `operations`, nom des pages générées sous `armature/` | pages `architecture`, `exploitation`, `supervision`, `dashboards` ; page des paramètres en `configuration.md` ; page kedro-viz écrite par le projet | site existant du projet |
+| CI | un job de tests | job supplémentaire des références Kubernetes (Helm et charts amont) | contrat externe de la production |
+| Publication des charts | étiquettes `v*`, version commune avec l'image | étiquettes `charts-v*`, version des charts indépendante | un changement de code ne republie pas les charts |
+| Image | `uv` 0.11, aucun extra | `uv` épinglé en version corrective, extra `optimal-transport`, deux étages commentés | image de production inchangée |
 
 Le chart du frontend (`trade-analysis-dashboard`, Superset) n'est pas un écart. Le
 template ne couvre que le backend, et un projet ajoute son frontend.

@@ -1,5 +1,10 @@
 # trade-analysis
 
+[![ci](https://github.com/qbolliet/trade-analysis/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/qbolliet/trade-analysis/actions/workflows/ci.yml)
+[![image](https://github.com/qbolliet/trade-analysis/actions/workflows/image.yml/badge.svg?branch=main)](https://github.com/qbolliet/trade-analysis/actions/workflows/image.yml)
+[![helm](https://github.com/qbolliet/trade-analysis/actions/workflows/helm.yml/badge.svg)](https://github.com/qbolliet/trade-analysis/actions/workflows/helm.yml)
+[![docs](https://github.com/qbolliet/trade-analysis/actions/workflows/docs.yml/badge.svg?branch=main)](https://qbolliet.github.io/trade-analysis/)
+
 Pipeline de production des vulnérabilités commerciales. Il couvre tout le parcours :
 
 1. téléchargement des flux Comtrade et Eurostat Comext ;
@@ -52,9 +57,26 @@ uv run armature chart sync --check helm/trade-analysis-pipeline
 
 ## Déploiement
 
-Les charts `helm/trade-analysis-pipeline` (backend) et `helm/trade-analysis-dashboard`
-(Superset) sont déployés par ArgoCD depuis le dépôt plateforme. `deploy/platform/` en est le
-fragment ; son `README.md` décrit les secrets attendus et la promotion d'une version.
+Le projet publie :
+
+| Artefact | Adresse | Publication |
+|---|---|---|
+| image | `ghcr.io/qbolliet/trade-analysis` | `image.yml` : `sha-<court>` et branche à chaque push sur `main`, version sur étiquette `v*` |
+| chart backend | `oci://ghcr.io/qbolliet/charts/trade-analysis-pipeline` | `helm.yml`, sur étiquette `charts-v*` |
+| chart frontend (Superset) | `oci://ghcr.io/qbolliet/charts/trade-analysis-dashboard` | idem |
+
+Ce qui tourne sur le cluster est décrit dans
+[`qbolliet/platform`](https://github.com/qbolliet/platform), déployé par ArgoCD.
+`deploy/platform/` est le fragment de référence à y reporter ; son `README.md` décrit les
+secrets attendus et la promotion d'une version.
+
+## Documentation
+
+- [Site du projet](https://qbolliet.github.io/trade-analysis/) : architecture,
+  exploitation, supervision, tableaux de bord, référence de configuration et pipeline
+  interactif. Construction locale : `uv run --extra docs armature docs build`.
+- [Méthodologie (`tradestat`)](https://github.com/qbolliet/tradestat)
+- [Socle (`armature`)](https://github.com/qbolliet/armature)
 
 Les règles de travail dans ce dépôt sont dans `CLAUDE.md`. Les écarts au template
 d'armature sont décrits dans la page « Écarts au template » de la documentation.
