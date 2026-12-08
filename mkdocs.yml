@@ -84,6 +84,7 @@ nav:
   - Supervision: supervision.md
   - Tableaux de bord: dashboards.md
   - Configuration: configuration.md
+  - Écarts au template: template-deviations.md
   # Page de présentation du rendu kedro-viz (copié dans site/pipeline/ par le plugin après
   # la construction, d'où un lien HTML brut que mkdocs ne cherche pas dans docs/)
   - Pipeline interactif: pipeline.md
