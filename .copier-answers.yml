@@ -1,0 +1,22 @@
+# Réponses du template armature : ne pas modifier à la main (`copier update` les relit)
+_commit: v0.2.0
+_src_path: gh:qbolliet/armature
+armature_path: ''
+armature_version: 0.2.0
+entry_points:
+-   cron: 0 1 * * *
+    name: daily
+-   cron: 0 2 * * 6
+    name: weekly
+frontend_url: ''
+github_owner: qbolliet
+image_name: ghcr.io/qbolliet/trade-analysis
+kedro_namespace: trade
+package_name: trade_analysis
+project_name: trade-analysis
+python_version: '3.13'
+resource_prefix: trade
+s3_bucket: qbollietdgddi
+serving_reader: true
+statflows_provider: eurostat
+use_statflows_downloads: true

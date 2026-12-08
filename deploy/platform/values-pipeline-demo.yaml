@@ -1,0 +1,23 @@
+# Valeurs du backend de trade-analysis dans l'environnement `demo` du dépôt plateforme
+# (`apps/trade-analysis/values-pipeline-demo.yaml`) : celles de `cloud`, avec l'environnement
+# Kedro `demo` (périmètre de présentation, sorties isolées) et les planifications suspendues
+# (lancement manuel).
+kedroEnv: demo
+discovery:
+  enabled: false
+image:
+  repository: ghcr.io/qbolliet/trade-analysis
+  tag: ""
+argo:
+  version: "3.6"
+serviceAccount:
+  create: false
+  name: workflow
+postgres:
+  existingSecret: trade-postgres-credentials
+mlflow:
+  existingSecret: trade-mlflow-credentials
+preflight:
+  s3Path: s3://qbollietdgddi/trade
+schedules:
+  suspend: true

@@ -1,0 +1,36 @@
+# Application ArgoCD du frontend de trade-analysis (Superset et import du tableau de bord,
+# lecture du catalogue de service), environnement `cloud`. À reporter dans le dépôt
+# plateforme (`apps/trade-analysis/application-dashboard.yaml`).
+#
+# Environnement `demo` : remplacer `values-dashboard-cloud.yaml` par
+# `values-dashboard-demo.yaml` (et `-cloud` par `-demo` dans le nom de l'Application).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: trade-analysis-dashboard-cloud
+  namespace: argocd
+  # Aucun finaliseur de suppression en cascade : la base de métadonnées de Superset n'est
+  # pas détruite avec l'Application
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: user-qbollietdgddi
+  sources:
+    # Chart frontend publié par le projet (registre OCI, sans préfixe oci://)
+    - repoURL: ghcr.io/qbolliet/charts
+      chart: trade-analysis-dashboard
+      targetRevision: 0.1.0
+      helm:
+        # Même nom de release que le backend : l'URL de Superset lue par le Job d'import en
+        # dépend
+        releaseName: trade
+        valueFiles:
+          - $values/apps/trade-analysis/values-dashboard-cloud.yaml
+    - repoURL: https://github.com/qbolliet/platform.git
+      targetRevision: main
+      ref: values
+  # Synchronisation manuelle jusqu'à la bascule
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=false

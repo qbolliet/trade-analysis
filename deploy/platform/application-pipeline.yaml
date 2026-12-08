@@ -1,0 +1,42 @@
+# Application ArgoCD du backend de trade-analysis (pipeline Kedro ordonnancé par Argo
+# Workflows), environnement `cloud`. À reporter dans le dépôt plateforme
+# (`apps/trade-analysis/application-pipeline.yaml`) ; le chart vient du registre OCI du
+# projet, les valeurs d'environnement du dépôt plateforme (`$values`).
+#
+# Environnement `demo` : remplacer `values-pipeline-cloud.yaml` par
+# `values-pipeline-demo.yaml` (et `-cloud` par `-demo` dans le nom de l'Application). Les
+# deux environnements partagent les noms de ressources : un seul par namespace.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: trade-analysis-pipeline-cloud
+  namespace: argocd
+  # Aucun finaliseur de suppression en cascade : supprimer l'Application ne détruit ni les
+  # workflows en cours ni l'historique des runs
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    # Namespace actuel de la production (le même que `namespace` de config/base/argo.yml)
+    namespace: user-qbollietdgddi
+  sources:
+    # Chart backend publié par le projet (registre OCI, sans préfixe oci://)
+    - repoURL: ghcr.io/qbolliet/charts
+      chart: trade-analysis-pipeline
+      # Promotion d'une version : une PR change cette ligne et `image.tag` des valeurs
+      targetRevision: 0.1.0
+      helm:
+        # Nom de l'actuelle release Helm : `app.kubernetes.io/instance` et les noms des
+        # ressources du backend restent ceux de la production
+        releaseName: trade
+        valueFiles:
+          - $values/apps/trade-analysis/values-pipeline-cloud.yaml
+    # Dépôt plateforme : valeurs d'environnement (adresse à remplacer)
+    - repoURL: https://github.com/qbolliet/platform.git
+      targetRevision: main
+      ref: values
+  # Synchronisation manuelle jusqu'à la bascule : l'adoption des ressources de la release
+  # Helm actuelle se fait sous contrôle, puis `automated` est activé
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=false

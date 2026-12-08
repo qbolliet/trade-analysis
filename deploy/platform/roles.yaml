@@ -1,0 +1,21 @@
+# Rôles PostgreSQL de trade-analysis : fragment de `spec.managed.roles` du Cluster
+# CloudNativePG partagé (à fusionner dans sa liste, pas un manifeste autonome). L'opérateur
+# crée chaque rôle et tient son mot de passe dans le Secret nommé par `passwordSecret`.
+# Cible de la migration des services : d'ici là, le backend et le frontend utilisent les
+# identifiants de `trade-postgres-credentials`.
+managed:
+  roles:
+    # Écriture : pipelines du backend (propriétaire des bases des catalogues)
+    - name: trade_writer
+      ensure: present
+      login: true
+      connectionLimit: 20
+      passwordSecret:
+        name: trade-writer-password
+    # Lecture seule du catalogue de service : frontend du projet
+    - name: trade_reader
+      ensure: present
+      login: true
+      connectionLimit: 10
+      passwordSecret:
+        name: trade-reader-password
