@@ -133,14 +133,14 @@ files:
   destination: project
   target: docs/history/REFACTORING_ARCHITECTURE.md
   prompt: K-18
-  note: 'Documentation du découpage : reste à la racine pendant le découpage, archivée dans docs/history/ du projet
-    en K-18.'
+  note: 'Documentation du découpage : sans copie dans le projet, la référence étant celle de ../tradestat/
+    jusqu''à son archivage.'
 - path: REFACTORING_PROMPTS.md
   destination: project
   target: docs/history/REFACTORING_PROMPTS.md
   prompt: K-18
-  note: 'Documentation du découpage : reste à la racine pendant le découpage, archivée dans docs/history/ du projet
-    en K-18.'
+  note: 'Documentation du découpage : sans copie dans le projet, la référence étant celle de ../tradestat/
+    jusqu''à son archivage.'
 - path: armature/__init__.py
   destination: armature
   target: armature/__init__.py
