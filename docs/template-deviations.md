@@ -11,9 +11,12 @@ chacune est relue au regard des écarts ci-dessous.
 
 ## Repris du template
 
-- **`pyproject.toml`** : dépendances `armature[mlflow,reports]` et `tradestat` installées
-  par étiquette git, extras `docs` / `viz` / `optimal-transport`, groupe `dev`,
-  `.python-version`.
+- **`pyproject.toml`** : dépendances `armature[mlflow,reports,ducklake,downloads]` et
+  `tradestat` installées par étiquette git, `dt-ducklake-manager` épinglé par
+  `[tool.uv.sources]` (il prévaut sur l'étiquette que `statflows` déclare), extras `docs` /
+  `viz` / `optimal-transport`, groupe `dev`, `.python-version`, Python 3.13 seulement.
+  `statflows` reste en v0.4.1 tant que `tradestat` v0.2.0 importe son sous-paquet
+  `statflows.storage.ducklake`, absent de la v0.5.0.
 - **Réglages et commandes** : `settings.py` par `project_settings`, `cli.py` par
   `make_cli`, et `python -m trade_analysis` comme commande des pods.
 - **Chart backend** : construit sur la bibliothèque `armature-pipeline` (registre OCI),
@@ -45,7 +48,7 @@ chacune est relue au regard des écarts ci-dessous.
 | Tests | `tests/fakes.py`, `test_models.py`, `test_pipeline_run.py`, `test_project.py` | tests du projet (étapes, nœuds, rapports, références du découpage), monde simulé de `tests/pipeline/fakes.py` | couverture existante du domaine |
 | Documentation | pages `methodology` / `operations`, nom des pages générées sous `armature/` | pages `architecture`, `exploitation`, `supervision`, `dashboards` ; page des paramètres en `configuration.md` ; page kedro-viz écrite par le projet | site existant du projet |
 | CI | un job de tests | job supplémentaire des références Kubernetes (Helm et charts amont) | contrat externe de la production |
-| Publication des charts | étiquettes `v*`, version commune avec l'image | étiquettes `charts-v*`, version des charts indépendante | un changement de code ne republie pas les charts |
+| Publication des charts | étiquettes `v*`, version commune avec l'image | étiquettes `charts-vX.Y.Z`, version commune aux deux charts et indépendante de l'image, égalité contrôlée par la CI, étiquette jamais réutilisée | un changement de code ne republie pas les charts ; les deux charts se déploient ensemble |
 | Image | `uv` 0.11, aucun extra | `uv` épinglé en version corrective, extra `optimal-transport`, deux étages commentés | image de production inchangée |
 
 Le chart du frontend (`trade-analysis-dashboard`, Superset) n'est pas un écart. Le

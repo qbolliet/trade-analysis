@@ -3,7 +3,8 @@
 The download steps already fetch the codelists of their dimensions; the BACI
 step already caches the UNSD concordance tables. This module turns them into
 normalised reference tables and upserts them, idempotently (primary keys),
-into the catalog of each source through :func:`statflows.write_dataframe`.
+into the catalog of each source through
+:func:`dt_ducklake_manager.tables.write_dataframe`.
 
 ``write_dataframe`` always writes a ``<schema>.fact_table``: each reference
 table therefore lives in its own schema, ``<SCHEMA_PREFIX>_<table>`` (e.g.
@@ -437,7 +438,7 @@ def _write_tables(
         names) and ``rows`` (per table), readable by key; never raises (a
         connection failure is reported under ``"connection"``).
     """
-    from statflows.storage.ducklake.tables import write_dataframe
+    from dt_ducklake_manager.tables import write_dataframe
 
     result: Dict[str, Any] = {"step": step, "tables": [], "rows": {}, "failures": {}}
     try:

@@ -191,7 +191,7 @@ def test_baci_and_network_checks_target_emitted_metrics(ducklake_conn, tmp_path)
     # Mise en forme des métriques par l'étape BACI (sections conversion/, gravity/, output/…)
     from trade_analysis.steps.baci import baci_section_metrics
     from statflows.core.download import download_updates
-    from statflows.storage.ducklake.tables import write_dataframe
+    from dt_ducklake_manager.tables import write_dataframe
 
     conn, alias = ducklake_conn
     products = ["280519", "810510", "854110", "300490"]
@@ -261,7 +261,7 @@ def test_baci_and_network_checks_target_emitted_metrics(ducklake_conn, tmp_path)
 @slow
 def test_partner_vulnerabilities_checks_target_emitted_metrics(ducklake_conn) -> None:
     from tradestat.trade.vulnerabilities.runner import run_vulnerabilities
-    from statflows.storage.ducklake.tables import write_dataframe
+    from dt_ducklake_manager.tables import write_dataframe
 
     conn, alias = ducklake_conn
     dims = {"freq": "A", "partner": "*", "flow": [1, 2], "indicators": ["QUANTITY_IN_100KG", "VALUE_IN_EUROS"]}

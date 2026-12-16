@@ -3,7 +3,8 @@
 - bloc ``DOWNLOADS.<DATAFLOW>.BUFFERING`` de chaque configuration de téléchargement,
   traduit en arguments de ``download_updates`` ;
 - clés de fragment du registre (reporter pour Eurostat, année pour Comtrade) ;
-- contrôle : sans option d'ajout de colonne, ``write_dataframe`` refuse une nouvelle
+- contrôle : sans option d'ajout de colonne, ``write_dataframe``
+  (``dt-ducklake-manager``, par lequel les téléchargements écrivent) refuse une nouvelle
   colonne.
 
 Les fonctions génériques (``download_buffering_options``, ``compute_write_options``)
@@ -24,7 +25,7 @@ from armature.ducklake import download_buffering_options
 from trade_analysis.steps.downloads import comtrade_shard_key, eurostat_shard_key
 from statflows import ComtradeQueryRequest, EurostatQueryRequestV30
 from statflows.core.download import SDMXDownloader, download_updates
-from statflows.storage.ducklake.tables import write_dataframe
+from dt_ducklake_manager.tables import write_dataframe
 
 ROOT = Path(__file__).resolve().parents[1]
 # Blocs de téléchargement × environnements (production et demo)

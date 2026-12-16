@@ -15,7 +15,7 @@ import importlib.util
 import sys
 from pathlib import Path
 from types import ModuleType
-from typing import Dict, List
+from typing import Dict, List, Tuple
 
 import pytest
 
@@ -243,13 +243,14 @@ def test_report_groups_by_prompt() -> None:
 # Dépôt réel
 # ──────────────────────────────────────────────────────────────────────
 
-# Cibles du projet volontairement absentes de l'arbre : déplacement reporté à la
-# réorganisation de la documentation (cible -> chemin actuel) et tests des scripts non
-# migrés, réécrits sur les tâches Kedro sous un nouveau nom (cible -> nouveau fichier)
-DEFERRED_TARGETS: Dict[str, str] = {
-    "docs/history/REFACTORING_ARCHITECTURE.md": "REFACTORING_ARCHITECTURE.md",
-    "docs/history/REFACTORING_PROMPTS.md": "REFACTORING_PROMPTS.md",
-}
+# Cibles du projet volontairement absentes de l'arbre : documents du découpage, dont la
+# seule copie de référence est celle de ../tradestat/ jusqu'à leur archivage (une copie
+# locale divergerait), et tests des scripts non migrés, réécrits sur les tâches Kedro sous
+# un nouveau nom (cible -> nouveau fichier)
+ABSENT_TARGETS: Tuple[str, ...] = (
+    "docs/history/REFACTORING_ARCHITECTURE.md",
+    "docs/history/REFACTORING_PROMPTS.md",
+)
 RENAMED_SCRIPT_TESTS: Dict[str, str] = {
     "tests/test_publish_serving_script.py": "tests/test_publish_serving_node.py",
     "tests/test_scripts_coherence.py": "tests/test_coherence_config.py",
@@ -280,12 +281,13 @@ def _project_targets() -> List[str]:
 
 
 def test_every_project_target_exists() -> None:
-    """Each target of the project exists, or is a declared deferred move or renamed script test."""
-    replacements = {**DEFERRED_TARGETS, **RENAMED_SCRIPT_TESTS}
+    """Each target of the project exists, or is a declared absence or renamed script test."""
     missing = [
         target for target in _project_targets()
-        if not (REPO_ROOT / replacements.get(target, target)).exists()
+        if target not in ABSENT_TARGETS
+        and not (REPO_ROOT / RENAMED_SCRIPT_TESTS.get(target, target)).exists()
     ]
     assert missing == [], f"project targets absent from the repository: {missing}"
-    stale = sorted(target for target in replacements if (REPO_ROOT / target).exists())
-    assert stale == [], f"declared as moved or renamed but still present: {stale}"
+    declared = (*ABSENT_TARGETS, *RENAMED_SCRIPT_TESTS)
+    stale = sorted(target for target in declared if (REPO_ROOT / target).exists())
+    assert stale == [], f"declared as absent or renamed but still present: {stale}"

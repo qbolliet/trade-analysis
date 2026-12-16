@@ -3,11 +3,12 @@ name = "trade-analysis"
 version = "0.1.1"
 description = "Backend Kedro de l'analyse du commerce international, construit sur armature et tradestat"
 readme = "README.md"
-requires-python = ">=3.13,<3.15"
+requires-python = ">=3.13,<3.14"
 dependencies = [
     # Socle : extra `mlflow` requis (les réglages posent le hook MLflow gardé), `reports`
-    # pour les figures Plotly des rapports HTML de run
-    "armature[mlflow,reports]",
+    # pour les figures Plotly des rapports HTML de run, `ducklake` pour les tables, les
+    # curseurs, le service et la maintenance, `downloads` pour l'étape de téléchargement
+    "armature[mlflow,reports,ducklake,downloads]",
     # Méthodologie du commerce ; extra `ducklake` : écrivain DuckLake des vulnérabilités
     "tradestat[ducklake]",
     "statflows[s3,ducklake]",
@@ -15,6 +16,8 @@ dependencies = [
     "argo-kedro==0.1.41",
     "boto3>=1.43.34",
     "click>=8.1",
+    # Écriture et lecture des tables de faits DuckLake
+    "dt-ducklake-manager>=0.7.1",
     "duckdb>=2.0,<3",
     "kedro>=1.6,<2",
     # PickleDataset et JSONDataset du catalogue
@@ -66,14 +69,14 @@ kedro_init_version = "1.6.0"
 source_dir = "."
 
 [tool.uv]
-# dt-ducklake-manager, dépendance git de statflows, épinglée par la source ci-dessous
+# dt-ducklake-manager : la source ci-dessous prévaut sur l'étiquette git que statflows déclare
 override-dependencies = ["dt-ducklake-manager"]
 
 [tool.uv.sources]
-armature = { git = "https://github.com/qbolliet/armature", tag = "v0.2.0" }
+armature = { git = "https://github.com/qbolliet/armature", tag = "v0.3.0" }
 tradestat = { git = "https://github.com/qbolliet/tradestat", tag = "v0.2.0" }
 statflows = { git = "https://github.com/qbolliet/statflows", tag = "v0.4.1" }
-dt-ducklake-manager = { git = "https://github.com/qbolliet/dt-ducklake-manager", tag = "v0.6.1" }
+dt-ducklake-manager = { git = "https://github.com/qbolliet/dt-ducklake-manager", tag = "v0.7.1" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

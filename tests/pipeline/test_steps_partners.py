@@ -81,7 +81,7 @@ def _table(root: Path, schema: str) -> DuckLakeTable:
 
 
 def _setup(tmp_path: Path):
-    from statflows.storage.ducklake.tables import write_dataframe
+    from dt_ducklake_manager.tables import write_dataframe
 
     (tmp_path / "data").mkdir()
     source, result = _table(tmp_path, "comext"), _table(tmp_path, "indicators")

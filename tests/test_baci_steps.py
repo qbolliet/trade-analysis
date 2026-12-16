@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timezone
+from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -285,7 +286,8 @@ def test_memory_of_the_passes_is_bounded_by_one_chunk(tmp_path) -> None:
     for n_years in (4, 12):
         years = tuple(range(2010, 2010 + n_years))
         df = comtrade_declarations(seed=1, density=0.3, years=years)
-        monobloc = _peak_mib(lambda: run_baci(df, df_dist, df_geo, config=BaciConfig()))
+        # Arguments liés à la construction : `df` est supprimé avant la mesure des passes
+        monobloc = _peak_mib(partial(run_baci, df, df_dist, df_geo, config=BaciConfig()))
         conn = duckdb.connect()
         conn.execute('CREATE SCHEMA "C_A_HS"')
         conn.register("_src", df)

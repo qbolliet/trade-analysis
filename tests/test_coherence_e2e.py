@@ -138,7 +138,7 @@ def _build_query(catalog_alias: str, flow_codes=(1,)) -> str:
 
 def _read_diagnostics(conn, catalog_alias: str) -> pd.DataFrame:
     """Read back the whole ``synthesis_diagnostics`` fact table."""
-    from statflows.storage.ducklake.tables import FACT_TABLE
+    from dt_ducklake_manager.tables import FACT_TABLE
 
     return conn.execute(
         f'SELECT * FROM "{catalog_alias}"."synthesis_diagnostics"."{FACT_TABLE}"'

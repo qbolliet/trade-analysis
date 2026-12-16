@@ -24,7 +24,7 @@ import pytest
 
 pytest.importorskip("dt_ducklake_manager")
 
-from statflows.storage.ducklake.tables import write_dataframe  # noqa: E402
+from dt_ducklake_manager.tables import write_dataframe  # noqa: E402
 
 from armature.ducklake.cursors import StepCursors  # noqa: E402
 from trade_analysis.freshness_scope import FORCE_SCOPE_FILTERS
