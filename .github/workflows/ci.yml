@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   tests:
-    uses: qbolliet/armature/.github/workflows/reusable-tests.yml@v0.2.0
+    uses: qbolliet/armature/.github/workflows/reusable-tests.yml@v0.3.0
     with:
       # Version de l'image Docker : les références d'API (signatures) en dépendent
       python-version: "3.13"

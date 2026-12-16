@@ -51,6 +51,18 @@ de ce document servent un cluster **sans ArgoCD** (recette, poste de développem
 | `global.platform` (frontend) | `global.platform` / `platform` du chart `trade-analysis-dashboard`, inchangés |
 | `argoWorkflows.*`, `mlflow.*` (dépendances amont) | supprimés (dépôt `platform`) |
 
+## Version des charts
+
+Les deux charts applicatifs se publient ensemble, sur une étiquette `charts-vX.Y.Z` :
+- **une version commune** : `trade-analysis-pipeline` et `trade-analysis-dashboard` portent
+  toujours la même `version`, même quand un seul a changé ;
+- **une étiquette égale à cette version** : la CI (`helm.yml`, `tag-prefix: charts-v`)
+  compare l'étiquette au champ `version` de chaque `Chart.yaml` et échoue avant
+  l'empaquetage au moindre écart ;
+- **jamais réutilisée** : republier un chart, c'est choisir une nouvelle version, puis ouvrir
+  une PR dans `platform`. Une version réécrite changerait ce qui est déjà déployé sans
+  qu'aucun commit de `platform` ne le montre.
+
 ## Ce qu'Onyxia fournit
 
 Relevé du 2026-10-29 sur le namespace `user-qbollietdgddi`. Les commandes utilisées
