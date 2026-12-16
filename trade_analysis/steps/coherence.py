@@ -707,7 +707,6 @@ def run_incremental_coherence(
             raise ValueError("n_jobs > 1 requires a `reader` (connector factory), not a shared connection.")
         reader = BorrowedReader(read_conn)
     context_columns = list(synthesis_config.context_columns)
-    cell_columns = (synthesis_config.reporter_col, synthesis_config.product_col)
     table = DuckLakeTable(diagnostics_conn, catalog_alias, diagnostics_schema)
     outcome = IncrementalOutcome()
 

@@ -296,7 +296,10 @@ def test_committed_menu_defaults_are_drawn_units() -> None:
     top N pays du produit par défaut de l'onglet Par produit, menus cohérents."""
     dashboard = yaml.safe_load((SOURCE / "dashboards" / "Vulnerabilites.yaml").read_text(encoding="utf-8"))
     filters = {f["id"]: f for f in dashboard["metadata"]["native_filter_configuration"]}
-    value = lambda name: filters[name]["defaultDataMask"]["filterState"]["value"]
+
+    def value(name: str):
+        return filters[name]["defaultDataMask"]["filterState"]["value"]
+
     products, reporters = value("NATIVE_FILTER-PAYS-EXTRA"), value("NATIVE_FILTER-PRODUIT-EXTRA")
     assets = superset_bundle.load_assets(SOURCE)
     top_n = superset_bundle._top_n(assets)
