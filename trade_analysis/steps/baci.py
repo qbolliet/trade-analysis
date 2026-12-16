@@ -43,7 +43,8 @@ import pandas as pd
 # Stockage JSON (registre du cache)
 from statflows.storage.json import Loader as JsonLoader, Saver as JsonSaver
 from statflows.core.factory import filter_codes
-from statflows.storage.ducklake.tables import FACT_TABLE as _FACT_TABLE
+# Nom de la table de faits du contrat de données DuckLake
+from dt_ducklake_manager.tables import FACT_TABLE as _FACT_TABLE
 
 # Modules du package
 from trade_analysis.config import active_targets
@@ -450,7 +451,7 @@ def classifications_by_year(
         >>> classifications_by_year(conn, "s", years=[2017, 2023])
         {2017: ['H5'], 2023: ['H5', 'H6']}
     """
-    from statflows.storage.ducklake.tables import FACT_TABLE
+    from dt_ducklake_manager.tables import FACT_TABLE
 
     year_expr = _year_sql(period_col)
     rows = conn.execute(
@@ -651,7 +652,7 @@ def rows_by_chapter(
     Returns:
         Mapping ``chapter -> declarations``.
     """
-    from statflows.storage.ducklake.tables import FACT_TABLE
+    from dt_ducklake_manager.tables import FACT_TABLE
 
     chapter = _chapter_sql(product_col)
     rows = conn.execute(
@@ -707,7 +708,7 @@ def read_comtrade_year(
         >>> read_comtrade_year(conn, "s", ["cmdCode"], year=2017, chapters=["28"])["cmdCode"].tolist()
         ['280511']
     """
-    from statflows.storage.ducklake.tables import FACT_TABLE
+    from dt_ducklake_manager.tables import FACT_TABLE
 
     # Lignes tarifaires nationales (7 à 13 chiffres) ramenées à leur sous-position SH6 :
     # les six premiers chiffres sont communs à tous les pays, et l'harmonisation

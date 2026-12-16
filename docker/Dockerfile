@@ -19,7 +19,8 @@ RUN apt-get update \
 COPY --from=uv /uv /bin/uv
 
 # Extras installés en plus des dépendances de base.
-# Le suivi MLflow et les rapports viennent des dépendances de base (armature[mlflow,reports]).
+# Le suivi MLflow, les rapports, DuckLake et le téléchargement viennent des dépendances de
+# base (armature[mlflow,reports,ducklake,downloads]).
 #   --build-arg UV_EXTRAS="--extra optimal-transport"
 ARG UV_EXTRAS="--extra optimal-transport"
 

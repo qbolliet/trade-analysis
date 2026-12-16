@@ -22,11 +22,24 @@ dans des catalogues DuckLake : métadonnées dans PostgreSQL, fichiers Parquet s
 |---|---|---|
 | [`tradestat`](https://github.com/qbolliet/tradestat) | méthodologie (redressement BACI, indicateurs, synthèse, cohérence) : paquet publié, sans Kedro, MLflow ni socle | jamais de calcul méthodologique ici ; une évolution de méthode se fait dans `tradestat`, puis on monte de version |
 | [`armature`](https://github.com/qbolliet/armature) | socle générique : registres de fraîcheur, accès DuckLake, suivi et rapports MLflow, rendu Argo, chart bibliothèque `armature-pipeline`, commandes `kedro trade …`, template copier | ce que le projet déclare : étapes, nœuds, paramètres, sections de rapport, filtres de périmètre |
-| `statflows` | acquisition des données brutes (clients SDMX, registres de téléchargement, stockage S3 et DuckLake) | les planificateurs de requêtes du projet |
+| `statflows` | acquisition des données brutes (clients SDMX, registres de téléchargement, stockage S3) | les planificateurs de requêtes du projet |
+| [`dt-ducklake-manager`](https://github.com/qbolliet/dt-ducklake-manager) | tables DuckLake : contrat de schéma, écriture idempotente, flux de changements (`dt_ducklake_manager.tables`) | les appels à ces utilitaires, aucun utilitaire de table propre |
 
 `armature` et `tradestat` n'importent jamais ce projet (`uv run lint-imports`). Ils sont
 installés par étiquette git dans `pyproject.toml`. Une source `path` éditable ne sert qu'en
 local et n'est jamais commitée.
+
+### Dépendances et extras
+
+- `armature[mlflow,reports,ducklake,downloads]` : le cœur n'impose ni DuckLake ni
+  `statflows`, chaque brique utilisée se déclare par son extra.
+- `tradestat[ducklake]`, `statflows[s3,ducklake]`, `dt-ducklake-manager`. La source de
+  `dt-ducklake-manager` dans `[tool.uv.sources]` prévaut sur l'étiquette que `statflows`
+  déclare (`override-dependencies`).
+- `statflows` reste en v0.4.1 tant que `tradestat` v0.2.0 importe
+  `statflows.storage.ducklake`, absent de la v0.5.0 : les deux montent ensemble.
+- Extras du projet : `optimal-transport` (installé dans l'image), `docs`, `viz`.
+- Python 3.13 seulement (`>=3.13,<3.14`) : les références d'API en dépendent.
 
 | Chemin | Contenu |
 |---|---|
@@ -35,7 +48,7 @@ local et n'est jamais commitée.
 | `trade_analysis/reporting/` | chiffres clés et sections du rapport de run de chaque étape |
 | `trade_analysis/io/` | datasets propres au projet (cache des correspondances SH), vues des registres |
 | `config/` | configuration Kedro : `base`, `cloud`, `demo`, `local`, `test` |
-| `helm/trade-analysis-pipeline/` | chart backend (dépendance OCI `armature-pipeline`) |
+| `helm/trade-analysis-pipeline/` | chart backend (dépendance OCI `armature-pipeline`) ; règle de version des deux charts : `helm/README.md` |
 | `helm/trade-analysis-dashboard/` | chart frontend (Superset, import du tableau de bord) |
 | `superset/` | export versionné du tableau de bord |
 | `deploy/platform/` | fragment à reporter dans le dépôt plateforme |

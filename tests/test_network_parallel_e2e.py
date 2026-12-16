@@ -46,7 +46,7 @@ FLOWS = ("import", "export")
 @pytest.fixture
 def baci_catalog(tmp_path: Path):
     """Catalogue SQLite avec un schéma BACI factice par millésime."""
-    from statflows.storage.ducklake.tables import write_dataframe
+    from dt_ducklake_manager.tables import write_dataframe
 
     (tmp_path / "data").mkdir()
     conn = open_catalog(*catalog_paths(tmp_path))

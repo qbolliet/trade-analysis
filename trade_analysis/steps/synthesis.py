@@ -69,7 +69,7 @@ from armature.ducklake import BorrowedReader, DuckLakeTable, attached_catalog_al
 # Révision méthodologique du verrou (recalcul après correction d'une formule)
 from trade_analysis.methodology import revised
 # Module d'écriture des tables de faits DuckLake (upsert par clé primaire)
-from statflows.storage.ducklake.tables import FACT_TABLE
+from dt_ducklake_manager.tables import FACT_TABLE
 # Module d'utilitaires de téléchargement (instants, parsing ISO)
 from statflows.core.download import _now
 # Registres de fraîcheur v2 (unité globale, empreinte, forçage, cascade)

@@ -309,7 +309,7 @@ def test_fragments_reject_unsafe_identifiers() -> None:
 
 def test_cell_scores_read_real_nomenclature_columns(tmp_path: Path) -> None:
     """Table partenaires avec lignes historiques : colonnes lues, jointures au millésime."""
-    from statflows.storage.ducklake.tables import write_dataframe
+    from dt_ducklake_manager.tables import write_dataframe
 
     world = build_serving_world(tmp_path)
     indicators = world.tables["indicators"]

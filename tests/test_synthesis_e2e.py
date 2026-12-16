@@ -120,7 +120,7 @@ def _build_query(catalog_alias: str, flow_codes=(1,)) -> str:
 
 def _read_scores(conn, catalog_alias: str) -> pd.DataFrame:
     """Read back the whole ``synthesis`` fact table."""
-    from statflows.storage.ducklake.tables import FACT_TABLE
+    from dt_ducklake_manager.tables import FACT_TABLE
 
     return conn.execute(
         f'SELECT * FROM "{catalog_alias}"."synthesis"."{FACT_TABLE}"'
@@ -267,7 +267,7 @@ _PRODUCTS = [854110, 10121, 854140, 300490]
 def _vintage_world(conn, alias: str) -> None:
     """Partenaires : 2019 en vigueur (HS2017), 2023 en vigueur (HS2022) et historique (HS2017)."""
     import numpy as np
-    from statflows.storage.ducklake.tables import write_dataframe
+    from dt_ducklake_manager.tables import write_dataframe
 
     rng = np.random.default_rng(11)
     rows = []

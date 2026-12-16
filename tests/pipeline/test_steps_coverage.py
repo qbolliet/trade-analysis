@@ -51,7 +51,7 @@ def test_metrics_without_planned_query_or_pace() -> None:
 
 
 def test_eurostat_audit_on_a_local_catalog(ducklake_conn) -> None:
-    from statflows.storage.ducklake.tables import write_dataframe
+    from dt_ducklake_manager.tables import write_dataframe
 
     conn, alias = ducklake_conn
     rows = [
@@ -89,7 +89,7 @@ def test_eurostat_audit_on_a_local_catalog(ducklake_conn) -> None:
 
 
 def test_comtrade_audit_shares_by_year(ducklake_conn) -> None:
-    from statflows.storage.ducklake.tables import write_dataframe
+    from dt_ducklake_manager.tables import write_dataframe
 
     conn, alias = ducklake_conn
     write_dataframe(

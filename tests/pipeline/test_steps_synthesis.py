@@ -90,7 +90,7 @@ class _SqliteFactory:
 
 
 def _write_sources(root: Path) -> None:
-    from statflows.storage.ducklake.tables import write_dataframe
+    from dt_ducklake_manager.tables import write_dataframe
 
     rng = np.random.default_rng(0)
     indicators = pd.DataFrame([
@@ -219,7 +219,7 @@ def test_failed_context_is_listed_and_raised_after_the_others(catalog: Path, mon
 
 def test_synthesis_and_coherence_rank_each_nomenclature_level_apart(tmp_path: Path) -> None:
     """Niveau de nomenclature en colonne de contexte : SH6 et NC8 jamais classés ensemble."""
-    from statflows.storage.ducklake.tables import write_dataframe
+    from dt_ducklake_manager.tables import write_dataframe
 
     (tmp_path / "data").mkdir()
     conn = open_catalog(*catalog_paths(tmp_path))

@@ -189,7 +189,7 @@ def synthesis_source_tables(ducklake_conn) -> SynthesisSources:
     Returns:
         :class:`SynthesisSources` décrivant la grille écrite.
     """
-    from statflows.storage.ducklake.tables import write_dataframe
+    from dt_ducklake_manager.tables import write_dataframe
 
     conn, catalog_alias = ducklake_conn
     rng = np.random.default_rng(0)
@@ -499,7 +499,7 @@ def build_serving_world(
         omit: Tables sources à ne pas écrire (sources facultatives absentes).
     """
     pytest.importorskip("dt_ducklake_manager")
-    from statflows.storage.ducklake.tables import write_dataframe
+    from dt_ducklake_manager.tables import write_dataframe
 
     from armature.ducklake import DuckLakeLocation
     from armature.serving import ServingCatalog

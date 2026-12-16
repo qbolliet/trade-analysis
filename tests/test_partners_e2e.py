@@ -72,7 +72,7 @@ def _comext_fact_table() -> pd.DataFrame:
 
 
 def test_partner_step_second_run_recomputes_nothing(ducklake_conn, tmp_path: Path) -> None:
-    from statflows.storage.ducklake.tables import write_dataframe
+    from dt_ducklake_manager.tables import write_dataframe
 
     conn, alias = ducklake_conn
     write_dataframe(
@@ -150,7 +150,7 @@ def test_partner_step_second_run_recomputes_nothing(ducklake_conn, tmp_path: Pat
 
 def test_adding_export_computes_only_export_rows(ducklake_conn, tmp_path: Path) -> None:
     """Passer de FLOWS=[import] à [import, export] : seules les lignes export sont écrites."""
-    from statflows.storage.ducklake.tables import write_dataframe
+    from dt_ducklake_manager.tables import write_dataframe
 
     conn, alias = ducklake_conn
     write_dataframe(
@@ -234,7 +234,7 @@ def _vintage_fact_table() -> pd.DataFrame:
 
 
 def test_in_force_and_historical_passes_share_one_table(ducklake_conn, tmp_path: Path) -> None:
-    from statflows.storage.ducklake.tables import write_dataframe
+    from dt_ducklake_manager.tables import write_dataframe
 
     from trade_analysis.steps.partners import (
         historical_conversions,
