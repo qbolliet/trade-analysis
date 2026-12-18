@@ -1,86 +1,106 @@
-# Déclaration de trade-analysis dans le dépôt plateforme
+# Déclaration de trade-analysis à un dépôt plateforme
 
-Ce dossier est un **fragment à reporter** dans le dépôt plateforme. Aucun outil du projet
-ne l'applique. Il décrit ce que le backend (pipeline Kedro ordonnancé par Argo Workflows)
-et le frontend (Superset) attendent du cluster.
+Ce dossier déclare le projet à un dépôt plateforme réconcilié par ArgoCD (contrat de projet,
+version 1). Il se copie **sans modification** dans `projects/trade-analysis/` de ce dépôt. Le
+projet s'active ensuite dans le fichier d'instance (`projects.trade-analysis.environments`).
 
-Les noms des ressources sont ceux de la production actuelle :
+| Fichier | Contenu |
+|---|---|
+| `project.yaml` | composants `pipeline` (chart `trade-analysis-pipeline`) et `dashboard` (chart `trade-analysis-dashboard`, Superset), environnements `cloud` et `demo`, bases, rôles et secrets attendus |
+| `values/pipeline.yaml`, `values/dashboard.yaml` | valeurs communes aux deux environnements |
+| `values/pipeline-cloud.yaml`, `values/pipeline-demo.yaml` | environnement Kedro, noms propres à la recette, planifications suspendues en recette |
+| `values/dashboard-demo.yaml` | catalogue de service et schéma de la recette, dernière année classée de son périmètre |
 
-- namespace `user-qbollietdgddi` ;
-- release `trade` ;
-- secrets existants ;
-- bases des catalogues DuckLake.
+Aucune valeur d'instance n'y figure : l'image, la version d'Argo, le compte de service, le
+bucket, le point d'accès et la région S3, la classe d'Ingress et le nom d'hôte arrivent par les
+variables `${…}` des `instanceValues`, que la plateforme remplace. Le bucket et le point d'accès
+parviennent aux pods par les variables `S3_BUCKET` et `AWS_S3_ENDPOINT`, que la configuration
+Kedro lit au démarrage : l'image ne contient ni bucket ni namespace.
 
-L'adoption par ArgoCD ne renomme donc rien côté backend.
-
-| Fichier | Destination dans le dépôt plateforme | Rôle |
-|---|---|---|
-| `application-pipeline.yaml` | `apps/trade-analysis/application-pipeline.yaml` | Application ArgoCD du backend : chart OCI `trade-analysis-pipeline`, `releaseName: trade`, valeurs `$values` |
-| `application-dashboard.yaml` | `apps/trade-analysis/application-dashboard.yaml` | Application ArgoCD du frontend : chart OCI `trade-analysis-dashboard`, même release |
-| `values-pipeline-cloud.yaml`, `values-pipeline-demo.yaml` | `apps/trade-analysis/` | valeurs du backend par environnement : environnement Kedro, version d'Argo, secrets, découverte désactivée |
-| `values-dashboard-cloud.yaml`, `values-dashboard-demo.yaml` | `apps/trade-analysis/` | valeurs du frontend par environnement : nom d'hôte, schéma de service du tableau de bord |
-| `external-secrets.yaml` | `apps/trade-analysis/external-secrets.yaml` | secrets alimentés par le coffre |
-| `databases.yaml` | `postgres/databases/trade-analysis.yaml` | une base CloudNativePG par catalogue DuckLake (migration des services) |
-| `roles.yaml` | fusionné dans `spec.managed.roles` du Cluster partagé | rôle d'écriture, rôle de lecture du frontend (migration des services) |
-
-Chaque fichier de valeurs rend exactement les mêmes ressources que les préréglages
-`values-onyxia.yaml` (et `values-demo.yaml`) des charts. Contrôle sans cluster, depuis la
-racine du dépôt du projet, une fois les dépendances des charts téléchargées :
+Contrôle, aussi lancé par la CI du projet (`tests/deploy/`) :
 
 ```bash
-helm template trade helm/trade-analysis-pipeline -n user-qbollietdgddi -f deploy/platform/values-pipeline-cloud.yaml
-helm template trade helm/trade-analysis-dashboard -n user-qbollietdgddi -f deploy/platform/values-dashboard-cloud.yaml
+uv run armature platform check
 ```
 
 ## Environnements
 
-`cloud` (production) et `demo` (périmètre de présentation) partagent les noms des
-ressources. **Un seul des deux est déployé dans un namespace.** Pour passer de l'un à
-l'autre, les deux Applications désignent les fichiers `-demo` au lieu des fichiers
-`-cloud`. En `demo` :
+Les deux environnements cohabitent dans le namespace de l'instance, avec des noms distincts.
 
-- les planifications sont suspendues ;
-- le tableau de bord lit le schéma `demo_dashboard`.
+| | `cloud` (production) | `demo` (recette permanente) |
+|---|---|---|
+| Releases | `trade`, `trade-dashboard` | `trade-demo`, `trade-demo-dashboard` |
+| Nom d'hôte | `trade` | `trade-demo` |
+| WorkflowTemplate, mutex | `trade-pipeline`, `trade-pipeline-run` | `trade-pipeline-demo`, `trade-pipeline-demo-run` |
+| Bases | `comtrade`, `eurostat`, `vulnerabilities`, `serving` | `demo_comtrade`, `demo_eurostat`, `demo_vulnerabilities`, `demo_serving` |
+| Données S3 | `trade/` du bucket, hors `trade/demo/` | `trade/demo/` |
+| Planifications | actives | suspendues : la recette se lance à la main |
+
+`demo` porte un périmètre réduit de données réelles (BACI HS2017, une centaine de produits,
+Comtrade à partir de 2015). Il sert à recetter chaque version importante avant la production. Il
+ne partage avec elle aucune base, aucun registre ni aucun préfixe S3. Son tableau de bord lit son
+propre catalogue de service, `demo_serving`. Les fichiers CEPII d'entrée y sont une copie de
+ceux de la production, déposée une fois sous `trade/demo/datasets/cepii/`.
+
+## Bases et rôles
+
+Une base PostgreSQL par catalogue DuckLake, propriété du rôle `trade_writer`. Le rôle
+`trade_reader` lit les catalogues de service (`serving`, `demo_serving`) : c'est le compte de
+Superset. Quand la plateforme ne déploie pas PostgreSQL elle-même, elle ne crée ni les bases ni
+les rôles : la liste de `project.yaml` dit ce qu'il faut créer à la main, droits de lecture de
+`trade_reader` sur les deux bases de service compris.
 
 ## Secrets attendus
 
 | Secret | Clés | Lu par |
 |---|---|---|
-| `trade-postgres-credentials` | `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`, `PGADMINUSER` | backend (`postgres.existingSecret`), frontend (lecture du catalogue de service) |
-| `trade-s3-credentials` | `S3_ACCESS_KEY`, `S3_SECRET_KEY` | backend (`secretEnv`), frontend |
-| `trade-mlflow-credentials` | `MLFLOW_TRACKING_URI` (et identifiants du serveur s'il en demande) | backend (`mlflow.existingSecret`) |
-| `comtrade-api-credentials` | `COMTRADE_FREE_SUBSCRIPTION_KEY`, `COMTRADE_PREMIUM_INSTITUTIONNAL_SUBSCRIPTION_KEY` | backend (`secretEnv`) |
-| `trade-superset-credentials` | `SUPERSET_SECRET_KEY`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `DB_PASS` | frontend |
+| `trade-postgres-credentials` | `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`, `PGADMINUSER` | pipeline (`postgres.existingSecret`) ; tableau de bord : `PGHOST` et `PGPORT` seulement |
+| `trade-writer-password`, `trade-reader-password` | `username`, `password` | mots de passe des rôles, tenus par l'opérateur PostgreSQL ; `trade-reader-password` est lu par Superset |
+| `trade-s3-credentials` | `S3_ACCESS_KEY`, `S3_SECRET_KEY` | pipeline (`secretEnv`), Superset |
+| `trade-mlflow-credentials` | `MLFLOW_TRACKING_URI`, `MLFLOW_TRACKING_USERNAME`, `MLFLOW_TRACKING_PASSWORD` | pipeline (`mlflow.existingSecret`) |
+| `comtrade-api-credentials` | `COMTRADE_FREE_SUBSCRIPTION_KEY`, `COMTRADE_PREMIUM_INSTITUTIONNAL_SUBSCRIPTION_KEY` | pipeline (`secretEnv`) |
+| `trade-superset-credentials` | `SUPERSET_SECRET_KEY`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `DB_PASS` | Superset, Job d'import |
 
-`comtrade-api-credentials` garde le nom du secret existant, hors préfixe `trade-`.
-
+`comtrade-api-credentials` porte le nom fixé par le portail Comtrade, hors préfixe `trade-`.
 Aucune valeur n'est versionnée. Avant chaque synchronisation, le contrôle de pré-vol du
-backend (hook `PreSync`) vérifie la présence des secrets, sans jamais en afficher les
-valeurs.
+pipeline (hook `PreSync`) vérifie la présence des secrets sans jamais en afficher une valeur.
 
 ## Ressources partagées
 
-Ressources du backend :
+Toutes sont préfixées par `trade` :
 
-- compte de service `workflow` ;
-- WorkflowTemplate `trade-pipeline` ;
-- CronWorkflow `trade-pipeline-daily` et `trade-pipeline-weekly`.
+- releases et ressources Argo du tableau ci-dessus ;
+- préfixe `trade/` du bucket de l'instance ;
+- expériences MLflow `trade-*`, communes aux deux environnements : les runs portent le tag
+  `kedro_env`.
 
-Stockage et suivi :
+Le compte de service `workflow` est fourni par le service Argo Workflows. Les bases `comtrade`,
+`eurostat`, `vulnerabilities` et `serving` gardent leur nom historique, sans préfixe.
 
-- préfixe `s3://qbollietdgddi/trade/` ;
-- expériences MLflow `trade-*`.
+## Publier une version
 
-Bases :
+1. release-please tient une PR de release : la version du projet y monte dans `pyproject.toml`,
+   dans les deux `Chart.yaml` et dans les versions de charts de `project.yaml`. Sa fusion crée
+   l'étiquette `v<version>`.
+2. L'étiquette publie l'image `trade-analysis:<version>` et les deux charts
+   `trade-analysis-pipeline` et `trade-analysis-dashboard` à la même version, dans les
+   registres du projet (`.github/workflows/image.yml` et `helm.yml`).
+3. **Une release = une PR dans le dépôt plateforme.** Elle recopie ce dossier dans
+   `projects/trade-analysis/` et change `imageTag` dans le fichier d'instance : d'abord pour
+   `demo`, où la recette se lance à la main, puis pour `cloud`.
+4. ArgoCD synchronise, à la main : pré-vol, puis WorkflowTemplate, CronWorkflow et tableau de
+   bord. Pour revenir en arrière, `git revert` de la PR.
 
-- bases `comtrade`, `eurostat`, `vulnerabilities` et `serving` ;
-- rôles `trade_writer` et `trade_reader` (lecture du catalogue de service).
+## Changer de namespace ou d'instance
 
-## Bascule et promotion d'une version
+Le namespace, le domaine, le bucket et les registres ne sont écrits que dans le fichier
+d'instance du dépôt plateforme. Changer de namespace se fait en trois temps :
 
-1. La synchronisation reste manuelle jusqu'à la bascule. ArgoCD adopte alors les
-   ressources de la release Helm actuelle, sous contrôle. On active `automated` ensuite.
-2. Le tag `v<version>` du projet publie l'image et les charts à la même version.
-3. Une PR du dépôt plateforme change `targetRevision` dans les Applications, et `image.tag`
-   dans les valeurs du backend.
-4. Pour revenir en arrière : `git revert` de la PR.
+1. modifier ce fichier ;
+2. recréer les secrets ci-dessus dans le nouveau namespace ;
+3. déplacer les données : dump des bases PostgreSQL et copie du préfixe `trade/` du bucket.
+   On peut aussi repartir de zéro. Un catalogue DuckLake garde l'emplacement de ses fichiers :
+   changer de bucket sans copier les données fait échouer les runs.
+
+Les empreintes de fraîcheur ne dépendent ni du bucket ni du point d'accès : une fois les
+données copiées, rien n'est recalculé.

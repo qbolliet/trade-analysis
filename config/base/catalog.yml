@@ -24,20 +24,20 @@ _ducklake: &ducklake
 _registry: &registry
   type: armature.kedro.datasets.FreshnessRegistryDataset
   credentials: s3
-  bucket: qbollietdgddi
+  bucket: "${trade.env:S3_BUCKET,qbollietdgddi}"
 
 # ── Données brutes téléchargées ───────────────────────────────────────────────
 # Flux Comext (dataflow DS-045409, schéma assaini DS_045409)
 eurostat.comext:
   <<: *ducklake
   location: {dbname: eurostat, catalog_alias: eurostat, schema: DS_045409,
-             bucket: qbollietdgddi, data_path: trade/datasets/comext}
+             bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/datasets/comext}
 
 # Déclarations UN Comtrade (dataflow C_A_HS)
 comtrade.tariffline:
   <<: *ducklake
   location: {dbname: comtrade, catalog_alias: comtrade, schema: C_A_HS,
-             bucket: qbollietdgddi, data_path: trade/datasets/comtrade}
+             bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/datasets/comtrade}
 
 # Référentiels (libellés, tables de passage) : un schéma par table, reference_<table>,
 # dans le catalogue de chaque source (ex. reference.eurostat.products,
@@ -45,40 +45,40 @@ comtrade.tariffline:
 "reference.eurostat.{table}":
   <<: *ducklake
   location: {dbname: eurostat, catalog_alias: eurostat, schema: "reference_{table}",
-             bucket: qbollietdgddi, data_path: trade/datasets/comext}
+             bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/datasets/comext}
 
 "reference.comtrade.{table}":
   <<: *ducklake
   location: {dbname: comtrade, catalog_alias: comtrade, schema: "reference_{table}",
-             bucket: qbollietdgddi, data_path: trade/datasets/comtrade}
+             bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/datasets/comtrade}
 
 # ── BACI : un schéma par millésime SH, dans le catalogue Comtrade ────────────
 # baci.hs2022, baci.hs2017 … baci.hs1992 (schéma baci_<millésime en minuscules>)
 "baci.{vintage}":
   <<: *ducklake
   location: {dbname: comtrade, catalog_alias: comtrade, schema: "baci_{vintage}",
-             bucket: qbollietdgddi, data_path: trade/datasets/comtrade}
+             bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/datasets/comtrade}
 
 # ── Résultats : catalogue `vulnerabilities` (un seul chemin de données) ───────
 vulnerabilities.partners:
   <<: *ducklake
   location: {dbname: vulnerabilities, catalog_alias: vulnerabilities, schema: indicators,
-             bucket: qbollietdgddi, data_path: trade/datasets/vulnerabilities/}
+             bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/datasets/vulnerabilities/}
 
 vulnerabilities.network:
   <<: *ducklake
   location: {dbname: vulnerabilities, catalog_alias: vulnerabilities, schema: network_indicators,
-             bucket: qbollietdgddi, data_path: trade/datasets/vulnerabilities/}
+             bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/datasets/vulnerabilities/}
 
 synthesis.scores:
   <<: *ducklake
   location: {dbname: vulnerabilities, catalog_alias: vulnerabilities, schema: synthesis,
-             bucket: qbollietdgddi, data_path: trade/datasets/vulnerabilities/}
+             bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/datasets/vulnerabilities/}
 
 synthesis.diagnostics:
   <<: *ducklake
   location: {dbname: vulnerabilities, catalog_alias: vulnerabilities, schema: synthesis_diagnostics,
-             bucket: qbollietdgddi, data_path: trade/datasets/vulnerabilities/}
+             bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/datasets/vulnerabilities/}
 
 # ── Registres de fraîcheur, un par étape ──────────────────────────────────────
 state.baci:
@@ -121,14 +121,14 @@ serving.tables:
   type: armature.kedro.datasets.ServingCatalogDataset
   credentials: ducklake
   location: {dbname: serving, catalog_alias: serving, schema: dashboard,
-             bucket: qbollietdgddi, data_path: trade/datasets/serving/}
+             bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/datasets/serving/}
   sources:
     eurostat: {dbname: eurostat, catalog_alias: eurostat, schema: DS_045409,
-               bucket: qbollietdgddi, data_path: trade/datasets/comext}
+               bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/datasets/comext}
     comtrade: {dbname: comtrade, catalog_alias: comtrade, schema: C_A_HS,
-               bucket: qbollietdgddi, data_path: trade/datasets/comtrade}
+               bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/datasets/comtrade}
     vulnerabilities: {dbname: vulnerabilities, catalog_alias: vulnerabilities, schema: indicators,
-                      bucket: qbollietdgddi, data_path: trade/datasets/vulnerabilities/}
+                      bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/datasets/vulnerabilities/}
 
 # ── Écritures : fabrique des poignées construites par les nœuds ───────────────
 # Un nœud ne peut pas recevoir un dataset qu'il produit : il construit la poignée de
@@ -173,7 +173,7 @@ comtrade.download_plan:
 # millésime tourne dans son propre pod et le relit
 baci.scope:
   type: kedro_datasets.pickle.PickleDataset
-  filepath: s3://qbollietdgddi/trade/state/baci/scope.pkl
+  filepath: s3://${trade.env:S3_BUCKET,qbollietdgddi}/trade/state/baci/scope.pkl
   credentials: s3fs
 
 # Cache des tables de correspondance SH (Parquet), préparé par BACI et complété au
@@ -181,7 +181,7 @@ baci.scope:
 baci.concordances:
   type: trade_analysis.io.datasets.ConcordanceCacheDataset
   cache_path: trade/datasets/unsd/concordances
-  bucket: qbollietdgddi
+  bucket: "${trade.env:S3_BUCKET,qbollietdgddi}"
 
 # ── Suivi des nœuds : run MLflow de la tâche (ouvert par le hook kedro-mlflow) ──
 # Métriques : les étapes les journalisent en direct (séries par année, par requête, par

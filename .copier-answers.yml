@@ -1,8 +1,10 @@
 # Réponses du template armature : ne pas modifier à la main (`copier update` les relit)
-_commit: v0.2.0
+_commit: v0.4.0
 _src_path: gh:qbolliet/armature
+api_exposure: false
 armature_path: ''
-armature_version: 0.2.0
+armature_version: 0.4.0
+downloads: true
 entry_points:
 -   cron: 0 1 * * *
     name: daily
@@ -17,6 +19,7 @@ project_name: trade-analysis
 python_version: '3.13'
 resource_prefix: trade
 s3_bucket: qbollietdgddi
+s3_endpoint: minio.lab.sspcloud.fr
 serving_reader: true
 statflows_provider: eurostat
-use_statflows_downloads: true
+storage: ducklake

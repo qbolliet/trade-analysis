@@ -11,7 +11,8 @@ Superset existant ({{ .Values.dashboardImport.supersetUrl }}) : configuration à
   - monter le ConfigMap {{ include "trade-analysis-dashboard.servingConfigMap" . }} sur /app/trade ;
   - ajouter à superset_config.py :
       exec(open("/app/trade/superset_serving.py", encoding="utf-8").read(), globals())
-  - exposer dans les pods les secrets {{ .Values.global.dashboard.readerSecret }} et {{ .Values.global.dashboard.s3Secret }}.
+  - exposer dans les pods le secret {{ .Values.global.dashboard.s3Secret }}, et PGHOST, PGPORT,
+    PGUSER, PGPASSWORD du rôle PostgreSQL de lecture seule (trade_reader).
 {{- end }}
 {{- if .Values.dashboardImport.enabled }}
 

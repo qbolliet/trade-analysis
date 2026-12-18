@@ -125,7 +125,7 @@ aux échanges (valeur ou quantité, filtre « Grandeur »).
   des deux côtés (le diagramme refuse les cycles), et la dépendance hors UE ressort. La
   somme des flux qui arrivent dans un pays de l'UE est égale à ses échanges totaux.
 
-En démonstration (2021, en valeur), « Autres pays hors UE » et la barre « Autres pays »
+En recette (2021, en valeur), « Autres pays hors UE » et la barre « Autres pays »
 pèsent peu à l'import (médiane de 4 % des échanges d'un produit pour le Sankey) et
 davantage à l'export, où les clients sont plus dispersés (médiane de 19 %).
 
@@ -145,7 +145,7 @@ l'année du filtre « Année », qui ne sert qu'à choisir les unités par défa
 couverte dépend de l'indicateur :
 - le **rang** et les indicateurs de **réseau** (concentration mondiale, poids des pays
   pivots, cloisonnement, point de défaillance unique) n'existent que les années couvertes
-  par le réseau mondial BACI (2017–2021 en démonstration) ;
+  par le réseau mondial BACI (2017–2021 en recette) ;
 - les indicateurs **partenaires** (concentration des partenaires, part hors UE, rapport aux
   flux de sens inverse) et les échanges couvrent toutes les années.
 
@@ -177,7 +177,7 @@ FEATURE_FLAGS = {**globals().get("FEATURE_FLAGS", {}), "ENABLE_TEMPLATE_PROCESSI
 ```
 
 !!! note "Configuration portée par le chart Helm"
-    L'écouteur et ce drapeau font partie du chart `trade-dashboard`
+    L'écouteur et ce drapeau font partie du chart `trade-analysis-dashboard`
     (`helm/trade-analysis-dashboard/files/superset_serving.py`), monté dans les pods Superset et
     exécuté à la fin de `superset_config.py` : ils survivent à tout redéploiement. Le
     tableau de bord est réimporté par le Job du chart après chaque installation ou mise à
@@ -185,7 +185,7 @@ FEATURE_FLAGS = {**globals().get("FEATURE_FLAGS", {}), "ENABLE_TEMPLATE_PROCESSI
 
 ## Tables de service
 
-Les tables du schéma `dashboard` (`demo_dashboard` en démonstration) sont **dérivées**
+Les tables du schéma `dashboard` (`demo_dashboard` en recette) sont **dérivées**
 des tables de résultats par des requêtes SQL déclarées dans
 `config/base/parameters_serving.yml`. Elles sont larges, libellées et prêtes à
 l'affichage.
@@ -222,7 +222,7 @@ est exposée vide, et non comme un flux nul.
   propre cache.
 - **Réimport** : le tableau de bord est versionné sous `superset/vulnerabilites/` (schéma
   de production `dashboard`). Il est réimporté à partir de l'archive produite par
-  `tools/superset_bundle.py` (option `--schema demo_dashboard` pour la démonstration,
+  `tools/superset_bundle.py` (option `--schema demo_dashboard` pour la recette,
   `--default-year` pour l'année affichée par défaut). Pour mettre à jour un Superset où il
   existe déjà, l'archive doit être de type « assets » (option `--assets`, import par
   `POST /api/v1/assets/import/`) : l'import d'un tableau de bord ne remplace ni ses

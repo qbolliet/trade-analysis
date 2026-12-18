@@ -44,7 +44,7 @@ constructions DuckDB ``PIVOT`` / ``UNPIVOT``, que l'analyseur SQL de Superset
 rejette (le graphique échoue alors à l'affichage, pas à l'import).
 
 Examples:
-    Archive de recette (schéma de démonstration, dernière année classée 2021)::
+    Archive de recette (schéma de la recette, dernière année classée 2021)::
 
         $ python tools/superset_bundle.py superset/vulnerabilites \\
             -o /tmp/vulnerabilites.zip --schema demo_dashboard --default-year 2021

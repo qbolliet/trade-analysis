@@ -1,0 +1,102 @@
+{
+  "baci": {
+    "methodology_only": {
+      "baci": "d88761f434f7dcd3"
+    },
+    "with_witness_cepii": {
+      "baci": "8f36cd5119b56162"
+    }
+  },
+  "coherence": {
+    "coherence": "89d1b6b44e25d084"
+  },
+  "network": {
+    "both_flows": {
+      "CENTRALITY_RISK/export": "eb3e691bbc4edee2",
+      "CENTRALITY_RISK/import": "b6afa6fb2a41a7c2",
+      "CLUSTERING_W/export": "e8658db1ac6b7ce5",
+      "CLUSTERING_W/import": "4e933217dd93b599",
+      "DIAMETER/export": "8b61987ccca29dae",
+      "DIAMETER/import": "f2b038e2ae384a69",
+      "SPOF/export": "0b3e01020ce24415",
+      "SPOF/import": "f5296015d995b462",
+      "SPOF_DECILE/export": "f9a92a49e32d566b",
+      "SPOF_DECILE/import": "8448701c6fdac63b",
+      "WORLD_HHI/export": "1517c897619a9886",
+      "WORLD_HHI/import": "caabaa2ae3c18fd4"
+    },
+    "requested": {
+      "CENTRALITY_RISK/export": "eb3e691bbc4edee2",
+      "CENTRALITY_RISK/import": "b6afa6fb2a41a7c2",
+      "CLUSTERING_W/export": "e8658db1ac6b7ce5",
+      "CLUSTERING_W/import": "4e933217dd93b599",
+      "DIAMETER/export": "8b61987ccca29dae",
+      "DIAMETER/import": "f2b038e2ae384a69",
+      "SPOF/export": "0b3e01020ce24415",
+      "SPOF/import": "f5296015d995b462",
+      "SPOF_DECILE/export": "f9a92a49e32d566b",
+      "SPOF_DECILE/import": "8448701c6fdac63b",
+      "WORLD_HHI/export": "1517c897619a9886",
+      "WORLD_HHI/import": "caabaa2ae3c18fd4"
+    }
+  },
+  "partners": {
+    "both_flows": {
+      "CDI2/export": "dff9439b80fa3556",
+      "CDI2/import": "903971bff1e413fe",
+      "CDI3/export": "03b3104b57378083",
+      "CDI3/import": "bd92376e06c664b4",
+      "HHI/export": "68de372510bef637",
+      "HHI/import": "af8dc65f7537fc53"
+    },
+    "historical": {
+      "HS2017": {
+        "no_table": {
+          "CDI2/export": "dff9439b80fa3556",
+          "CDI2/import": "903971bff1e413fe",
+          "CDI3/export": "03b3104b57378083",
+          "CDI3/import": "bd92376e06c664b4",
+          "HHI/export": "68de372510bef637",
+          "HHI/import": "af8dc65f7537fc53",
+          "concordance": "f3330460bddc54ed"
+        },
+        "witness_table": {
+          "CDI2/export": "dff9439b80fa3556",
+          "CDI2/import": "903971bff1e413fe",
+          "CDI3/export": "03b3104b57378083",
+          "CDI3/import": "bd92376e06c664b4",
+          "HHI/export": "68de372510bef637",
+          "HHI/import": "af8dc65f7537fc53",
+          "concordance": "940e0b2d337334df"
+        }
+      }
+    },
+    "in_force": {
+      "CDI2/export": "dff9439b80fa3556",
+      "CDI2/import": "903971bff1e413fe",
+      "CDI3/export": "03b3104b57378083",
+      "CDI3/import": "bd92376e06c664b4",
+      "HHI/export": "68de372510bef637",
+      "HHI/import": "af8dc65f7537fc53"
+    }
+  },
+  "synthesis": {
+    "auto_geo": "43394aed82352af9",
+    "auto_sum": "3f359ee2c0010f08",
+    "bod": "ec3601d4b4313f63",
+    "cone_quantile": "88f276dd47acc6a7",
+    "consensus": "30b611164a144b07",
+    "critic_sum": "ba2844f241d09943",
+    "entropy_sum": "3b956642d844b8ed",
+    "kantorovich": "9b19c70ed1525852",
+    "mpi": "81522f023dad14e4",
+    "pareto": "774984631d8e67d9",
+    "pareto_global": "b5811616bcdb7bb1",
+    "rank_mean": "809c0ba4d7e57b02",
+    "smaa": "e27e83cb1f4b44b1",
+    "synthesis": "8b6d6d991ca9ec44",
+    "topsis_critic": "9e105446cf25b898",
+    "vikor_critic": "1094fba6f62ab2aa",
+    "whitened": "2a46e2390ee6d94b"
+  }
+}

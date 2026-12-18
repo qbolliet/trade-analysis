@@ -6,10 +6,11 @@ description: >-
   facultatif, contrôle de pré-vol), par la bibliothèque armature-pipeline. Le DAG est rendu
   par `kedro trade render-argo` dans files/.
 type: application
-# Version du chart (semver), indépendante de celle de l'image
-version: 0.1.0
-# Étiquette d'image par défaut (valeur image.tag vide)
-appVersion: "main"
+# Version du projet, commune à l'image et aux deux charts : release-please la monte à chaque
+# release, et l'étiquette `v<version>` publie l'image et les charts
+version: 0.1.1 # x-release-please-version
+# Étiquette d'image par défaut (valeur image.tag vide) : l'image de la même release
+appVersion: "0.1.1" # x-release-please-version
 keywords: [kedro, argo-workflows, pipeline]
 home: https://github.com/qbolliet/trade-analysis
 sources:
@@ -19,5 +20,5 @@ maintainers:
 dependencies:
   # Bibliothèque des templates du backend, publiée par le dépôt armature (chart OCI épinglé)
   - name: armature-pipeline
-    version: 0.2.0
+    version: 0.4.0
     repository: oci://ghcr.io/qbolliet/charts

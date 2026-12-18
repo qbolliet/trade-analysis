@@ -4,7 +4,7 @@ baci:
   # Configuration du redressement BACI des flux de commerce international.
 
   # Bucket S3 des fichiers CEPII (null → lecture locale)
-  BUCKET: "qbollietdgddi" # null
+  BUCKET: "${trade.env:S3_BUCKET,qbollietdgddi}" # null
 
   # Activation de l'étape de réallocation des zones "Areas NES" (étape 6).
   # Distinct de PARAMETERS.nes_partner_codes : une liste vide de codes NES

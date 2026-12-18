@@ -18,14 +18,10 @@ global:
   # Plateforme cible, prioritaire sur `platform` quand elle est renseignée.
   # Défaut : "" (la valeur `platform` s'applique). Exemple : onyxia
   platform: ""
-  # Secrets existants lus par les pods Superset et par le Job d'import
+  # Secrets existants lus par les pods Superset et par le Job d'import. Les identifiants
+  # PostgreSQL de lecture du catalogue sont dans `superset.superset.extraEnvRaw` : le chart
+  # Superset ne passe pas ces références par `tpl`
   dashboard:
-    # Identifiants PostgreSQL de lecture du catalogue : clés PGHOST, PGPORT, PGUSER,
-    # PGPASSWORD (secret exposé en entier dans les pods Superset). Le rôle de lecture
-    # seule du projet (`trade_reader`, déclaré par la plateforme) le remplacera ; d'ici
-    # là, ce sont les identifiants du pipeline.
-    # Défaut : trade-postgres-credentials. Exemple : trade-reader-credentials
-    readerSecret: trade-postgres-credentials
     # Clés S3 des fichiers Parquet : S3_ACCESS_KEY, S3_SECRET_KEY.
     # Défaut : trade-s3-credentials. Exemple : dashboard-s3-credentials
     s3Secret: trade-s3-credentials
@@ -135,11 +131,21 @@ superset:
         SECRET_KEY = os.environ["SUPERSET_SECRET_KEY"]
       trade_serving: |
         exec(open("/app/trade/superset_serving.py", encoding="utf-8").read(), globals())
-    # Secrets exposés en entier dans les pods (lecture du catalogue, S3, compte et clés)
+    # Secrets exposés en entier dans les pods (S3, compte et clés de Superset)
     envFromSecrets:
-      - "{{ .Values.global.dashboard.readerSecret }}"
       - "{{ .Values.global.dashboard.s3Secret }}"
       - "{{ .Values.global.dashboard.credentialsSecret }}"
+    # Lecture du catalogue par le rôle PostgreSQL de lecture seule du projet (trade_reader) :
+    # compte et mot de passe dans le secret du rôle, tenu par l'opérateur PostgreSQL de la
+    # plateforme (clés username, password) ; adresse et port de l'instance seulement, tirés
+    # du secret du pipeline. Le mot de passe d'écriture n'entre jamais dans les pods Superset.
+    # Défaut : trade-reader-password, trade-postgres-credentials. Exemple : un autre secret
+    # de rôle, mêmes noms de variables (PGHOST, PGPORT, PGUSER, PGPASSWORD)
+    extraEnvRaw:
+      - {name: PGHOST, valueFrom: {secretKeyRef: {name: trade-postgres-credentials, key: PGHOST}}}
+      - {name: PGPORT, valueFrom: {secretKeyRef: {name: trade-postgres-credentials, key: PGPORT}}}
+      - {name: PGUSER, valueFrom: {secretKeyRef: {name: trade-reader-password, key: username}}}
+      - {name: PGPASSWORD, valueFrom: {secretKeyRef: {name: trade-reader-password, key: password}}}
     # Montage du fragment de configuration
     extraVolumes:
       - name: trade-serving

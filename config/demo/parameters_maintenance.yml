@@ -1,13 +1,16 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# ENVIRONNEMENT DEMO — PÉRIMÈTRE PROVISOIRE : la maintenance doit viser les catalogues
-# réellement écrits par l'environnement : sources brutes et résultats sont isolés
-# (demo_eurostat, demo_comtrade, demo_vulnerabilities, chemins S3 sous trade/demo/).
-# `serving` est partagé avec la production (seul le schéma demo_dashboard est propre à la demo).
+# ENVIRONNEMENT DEMO — RECETTE PERMANENTE : la maintenance vise les catalogues écrits par
+# l'environnement, tous isolés de la production (demo_eurostat, demo_comtrade,
+# demo_vulnerabilities, demo_serving, chemins S3 sous trade/demo/). Les sauvegardes ont
+# leur propre préfixe.
 # La liste est remplacée en entier : la fusion de configuration ne combine pas les listes.
 # ─────────────────────────────────────────────────────────────────────────────
 maintenance:
   CATALOGS:
-    - {dbname: demo_eurostat,   catalog_alias: eurostat,        bucket: qbollietdgddi, data_path: trade/demo/datasets/comext}
-    - {dbname: demo_comtrade,   catalog_alias: comtrade,        bucket: qbollietdgddi, data_path: trade/demo/datasets/comtrade}
-    - {dbname: demo_vulnerabilities, catalog_alias: vulnerabilities, bucket: qbollietdgddi, data_path: trade/demo/datasets/vulnerabilities/}
-    - {dbname: serving,         catalog_alias: serving,         bucket: qbollietdgddi, data_path: trade/datasets/serving/}
+    - {dbname: demo_eurostat,   catalog_alias: eurostat,        bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/demo/datasets/comext}
+    - {dbname: demo_comtrade,   catalog_alias: comtrade,        bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/demo/datasets/comtrade}
+    - {dbname: demo_vulnerabilities, catalog_alias: vulnerabilities, bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/demo/datasets/vulnerabilities/}
+    - {dbname: demo_serving,    catalog_alias: serving,         bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/demo/datasets/serving/}
+  # Sauvegardes hebdomadaires des bases de la recette, sous son propre préfixe
+  BACKUP:
+    PATH_TEMPLATE: "trade/demo/backups/postgres/{dbname}/{date}.sql.gz"

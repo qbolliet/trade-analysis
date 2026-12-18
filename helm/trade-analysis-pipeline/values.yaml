@@ -9,9 +9,8 @@
 # Préréglages : values-onyxia.yaml (SSP Cloud), values-generic.yaml (cluster quelconque),
 # surcouche values-demo.yaml (recette).
 
-# Surcharge du nom de base des ressources (label `app.kubernetes.io/name`). `pipeline`
-# conserve le label posé jusqu'ici par l'alias du sous-chart du parapluie : les ressources
-# déjà installées gardent des labels identiques.
+# Surcharge du nom de base des ressources (label `app.kubernetes.io/name`). `pipeline` est
+# le nom que portent les ressources du backend et que sélectionnent les outils d'exploitation.
 # Défaut : pipeline. Exemple : "" (nom du chart)
 nameOverride: pipeline
 
@@ -90,7 +89,7 @@ workflow:
 
 # Planifications : un CronWorkflow par point d'entrée de files/dag-<kedroEnv>.yaml
 schedules:
-  # Suspension de toutes les planifications (installation de recette, bascule).
+  # Suspension de toutes les planifications (recette au repos, maintenance).
   # Défaut : false. Exemple : true
   suspend: false
   # Fuseau horaire des expressions cron.
@@ -148,10 +147,15 @@ serviceAccount:
 
 # Variables d'environnement non secrètes des pods (ajoutées aux variables du chart :
 # KEDRO_ENV, IMAGE_TAG, MLFLOW_EXPERIMENT_NAME, WORKFLOW_ID, NUM_CPU, métriques système).
+# S3_BUCKET et AWS_S3_ENDPOINT désignent le stockage de l'instance : la configuration Kedro
+# les lit par le résolveur `trade.env`, l'image n'en contient aucun. Leurs défauts sont ceux
+# de la configuration, une installation sans valeurs garde donc le même stockage.
 # AWS_SESSION_TOKEN vide : clés Minio permanentes, et statflows lit encore cette variable
 # sans valeur par défaut.
-# Défaut : point de terminaison Minio du SSP Cloud. Exemple : {AWS_S3_ENDPOINT: s3.example.org}
+# Défaut : bucket et point de terminaison Minio du SSP Cloud. Exemple :
+# {S3_BUCKET: mon-bucket, AWS_S3_ENDPOINT: s3.example.org}
 env:
+  S3_BUCKET: qbollietdgddi
   AWS_S3_ENDPOINT: minio.lab.sspcloud.fr
   AWS_DEFAULT_REGION: us-east-1
   MLFLOW_S3_ENDPOINT_URL: "https://minio.lab.sspcloud.fr"

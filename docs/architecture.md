@@ -76,6 +76,12 @@ catalogue), fichiers Parquet sur S3.
 | `vulnerabilities` | indicateurs par partenaire et de réseau, synthèse, diagnostics de cohérence |
 | `serving` | tables de restitution, schéma `dashboard` |
 
+Ces catalogues sont ceux de la production (`cloud`). La recette (`demo`) a les siens :
+`demo_comtrade`, `demo_eurostat`, `demo_vulnerabilities` et `demo_serving` (schéma
+`demo_dashboard`), fichiers sous `trade/demo/`. Le bucket et le point d'accès S3 sont ceux de
+l'instance (variables `S3_BUCKET` et `AWS_S3_ENDPOINT` des pods) : ils n'entrent dans aucune
+empreinte de fraîcheur.
+
 Les noms de bases, de schémas et de chemins viennent des fichiers
 `config/base/parameters_*.yml` ; voir les pages « Configuration » et « Catalogue de
 données ».
@@ -84,5 +90,8 @@ données ».
 
 Ce dépôt publie une image (`ghcr.io/qbolliet/trade-analysis`) et deux charts Helm
 (`oci://ghcr.io/qbolliet/charts`). Ce qui tourne sur le cluster est décrit dans
-[`qbolliet/platform`](https://github.com/qbolliet/platform), déployé par ArgoCD ;
-`deploy/platform/` en est le fragment de référence.
+[`qbolliet/platform`](https://github.com/qbolliet/platform), déployé par ArgoCD, qui
+recopie sans modification la déclaration `deploy/platform/` du dépôt : deux composants
+(pipeline et tableau de bord), deux environnements (`cloud` et la recette `demo`). L'image,
+les charts et cette déclaration portent la même version ; une release se déploie par une PR
+du dépôt plateforme, sur `demo` d'abord.

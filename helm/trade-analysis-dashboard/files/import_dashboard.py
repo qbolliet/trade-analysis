@@ -9,7 +9,7 @@ the dashboard, so it both creates and updates them.
 
 Then the default values of the prefilled menus (« Produit à détailler »,
 « Produits des courbes », « Pays des courbes ») are computed on the data of the
-environment: the versioned export carries the values of the demonstration data,
+environment: the versioned export carries the values of the acceptance data,
 which would not designate what the charts draw elsewhere. One ranking query per
 menu runs through the data API of Superset on the imported ``cell_scores``
 dataset (the Superset connection already reads the catalog: no credential is

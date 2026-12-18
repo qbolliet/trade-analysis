@@ -1,11 +1,10 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# ENVIRONNEMENT DEMO — PÉRIMÈTRE PROVISOIRE : emplacements isolés des sorties de
-# démonstration (catalogues bruts demo_*, schémas demo_*, chemins trade/demo/…), mêmes
-# valeurs que les paramètres de l'environnement. Le catalogue se fusionne de façon
-# DESTRUCTIVE : chaque entrée redéfinie ici remplace entièrement celle de base, d'où les
-# entrées complètes. Exception : le catalogue `serving` est partagé (un catalogue
-# DuckLake n'admet qu'un chemin de données et Superset n'attache que lui) ; le demo y
-# est isolé par son schéma demo_dashboard.
+# ENVIRONNEMENT DEMO — RECETTE PERMANENTE : périmètre réduit de données réelles, entièrement isolé
+# de la production. Aucune base, aucun registre ni aucun préfixe S3 n'est commun aux deux
+# environnements : bases demo_*, dont son propre catalogue de service demo_serving,
+# chemins sous trade/demo/. Mêmes valeurs que les paramètres de l'environnement. Le
+# catalogue se fusionne de façon DESTRUCTIVE : chaque entrée redéfinie ici remplace
+# entièrement celle de base, d'où les entrées complètes.
 # ─────────────────────────────────────────────────────────────────────────────
 
 _ducklake: &ducklake
@@ -15,53 +14,53 @@ _ducklake: &ducklake
 _registry: &registry
   type: armature.kedro.datasets.FreshnessRegistryDataset
   credentials: s3
-  bucket: qbollietdgddi
+  bucket: "${trade.env:S3_BUCKET,qbollietdgddi}"
 
 eurostat.comext:
   <<: *ducklake
   location: {dbname: demo_eurostat, catalog_alias: eurostat, schema: DS_045409,
-             bucket: qbollietdgddi, data_path: trade/demo/datasets/comext}
+             bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/demo/datasets/comext}
 
 comtrade.tariffline:
   <<: *ducklake
   location: {dbname: demo_comtrade, catalog_alias: comtrade, schema: C_A_HS,
-             bucket: qbollietdgddi, data_path: trade/demo/datasets/comtrade}
+             bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/demo/datasets/comtrade}
 
 "reference.eurostat.{table}":
   <<: *ducklake
   location: {dbname: demo_eurostat, catalog_alias: eurostat, schema: "reference_{table}",
-             bucket: qbollietdgddi, data_path: trade/demo/datasets/comext}
+             bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/demo/datasets/comext}
 
 "reference.comtrade.{table}":
   <<: *ducklake
   location: {dbname: demo_comtrade, catalog_alias: comtrade, schema: "reference_{table}",
-             bucket: qbollietdgddi, data_path: trade/demo/datasets/comtrade}
+             bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/demo/datasets/comtrade}
 
 # Seul millésime BACI de l'environnement : baci.hs2017 (schéma demo_baci_hs2017)
 "baci.{vintage}":
   <<: *ducklake
   location: {dbname: demo_comtrade, catalog_alias: comtrade, schema: "demo_baci_{vintage}",
-             bucket: qbollietdgddi, data_path: trade/demo/datasets/comtrade}
+             bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/demo/datasets/comtrade}
 
 vulnerabilities.partners:
   <<: *ducklake
   location: {dbname: demo_vulnerabilities, catalog_alias: vulnerabilities, schema: demo_indicators,
-             bucket: qbollietdgddi, data_path: trade/demo/datasets/vulnerabilities/}
+             bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/demo/datasets/vulnerabilities/}
 
 vulnerabilities.network:
   <<: *ducklake
   location: {dbname: demo_vulnerabilities, catalog_alias: vulnerabilities, schema: demo_network_indicators,
-             bucket: qbollietdgddi, data_path: trade/demo/datasets/vulnerabilities/}
+             bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/demo/datasets/vulnerabilities/}
 
 synthesis.scores:
   <<: *ducklake
   location: {dbname: demo_vulnerabilities, catalog_alias: vulnerabilities, schema: demo_synthesis,
-             bucket: qbollietdgddi, data_path: trade/demo/datasets/vulnerabilities/}
+             bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/demo/datasets/vulnerabilities/}
 
 synthesis.diagnostics:
   <<: *ducklake
   location: {dbname: demo_vulnerabilities, catalog_alias: vulnerabilities, schema: demo_synthesis_diagnostics,
-             bucket: qbollietdgddi, data_path: trade/demo/datasets/vulnerabilities/}
+             bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/demo/datasets/vulnerabilities/}
 
 state.baci:
   <<: *registry
@@ -96,22 +95,30 @@ state.cursors:
   step: cursors
   path_template: "trade/demo/state/cursors/{step}.json"
 
-# Même catalogue `serving` qu'en production, schéma demo_dashboard ; sources demo_*
+# Catalogue de service propre à la recette (base demo_serving, fichiers sous trade/demo/),
+# même alias `serving` qu'en production : les requêtes et le tableau de bord sont communs
 serving.tables:
   type: armature.kedro.datasets.ServingCatalogDataset
   credentials: ducklake
-  location: {dbname: serving, catalog_alias: serving, schema: demo_dashboard,
-             bucket: qbollietdgddi, data_path: trade/datasets/serving/}
+  location: {dbname: demo_serving, catalog_alias: serving, schema: demo_dashboard,
+             bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/demo/datasets/serving/}
   sources:
     eurostat: {dbname: demo_eurostat, catalog_alias: eurostat, schema: DS_045409,
-               bucket: qbollietdgddi, data_path: trade/demo/datasets/comext}
+               bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/demo/datasets/comext}
     comtrade: {dbname: demo_comtrade, catalog_alias: comtrade, schema: C_A_HS,
-               bucket: qbollietdgddi, data_path: trade/demo/datasets/comtrade}
+               bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/demo/datasets/comtrade}
     vulnerabilities: {dbname: demo_vulnerabilities, catalog_alias: vulnerabilities, schema: demo_indicators,
-                      bucket: qbollietdgddi, data_path: trade/demo/datasets/vulnerabilities/}
+                      bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/demo/datasets/vulnerabilities/}
 
-# Périmètre BACI de démonstration, isolé de celui de production
+# Cache des tables de correspondance SH de la recette (= baci.CLASSIFICATIONS.CONCORDANCE_PATH
+# de l'environnement) : le registre du cache n'est pas partagé avec la production
+baci.concordances:
+  type: trade_analysis.io.datasets.ConcordanceCacheDataset
+  cache_path: trade/demo/datasets/unsd/concordances
+  bucket: "${trade.env:S3_BUCKET,qbollietdgddi}"
+
+# Périmètre BACI de la recette, isolé de celui de production
 baci.scope:
   type: kedro_datasets.pickle.PickleDataset
-  filepath: s3://qbollietdgddi/trade/demo/state/baci/scope.pkl
+  filepath: s3://${trade.env:S3_BUCKET,qbollietdgddi}/trade/demo/state/baci/scope.pkl
   credentials: s3fs

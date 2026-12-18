@@ -168,7 +168,7 @@ eurostat:
       AGGREGATE_CODES: ["WORLD", "QW"]
     # Commerce international Comext
     DS-045409:
-      BUCKET: "qbollietdgddi" # null
+      BUCKET: "${trade.env:S3_BUCKET,qbollietdgddi}" # null
       PATHS:
         DATA_PATH: "trade/datasets/comext"
         STRUCTURES_PATH: "trade/datasets/structures/comext.json"

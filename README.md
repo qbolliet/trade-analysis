@@ -49,7 +49,7 @@ TRADE_TEST_ROOT=.test-run uv run kedro run --env test
 ```bash
 uv run pytest                                   # -m "not slow" pour une boucle rapide
 uv run lint-imports
-uv run kedro trade config-check -e cloud
+uv run kedro trade config-check -e cloud        # puis base, demo, test
 uv run kedro trade render-argo --check
 uv run kedro trade methodology check
 uv run armature chart sync --check helm/trade-analysis-pipeline
@@ -62,13 +62,22 @@ Le projet publie :
 | Artefact | Adresse | Publication |
 |---|---|---|
 | image | `ghcr.io/qbolliet/trade-analysis` | `image.yml` : `sha-<court>` et branche à chaque push sur `main`, version sur étiquette `v*` |
-| chart backend | `oci://ghcr.io/qbolliet/charts/trade-analysis-pipeline` | `helm.yml`, sur étiquette `charts-v*` |
+| chart backend | `oci://ghcr.io/qbolliet/charts/trade-analysis-pipeline` | `helm.yml`, sur étiquette `v*` |
 | chart frontend (Superset) | `oci://ghcr.io/qbolliet/charts/trade-analysis-dashboard` | idem |
+
+L'image et les deux charts portent la version du projet : release-please la monte dans sa
+PR de release, dont la fusion crée l'étiquette `vX.Y.Z` qui les publie.
 
 Ce qui tourne sur le cluster est décrit dans
 [`qbolliet/platform`](https://github.com/qbolliet/platform), déployé par ArgoCD.
-`deploy/platform/` est le fragment de référence à y reporter ; son `README.md` décrit les
-secrets attendus et la promotion d'une version.
+`deploy/platform/` y déclare le projet et s'y copie sans modification
+(`uv run armature platform check deploy/platform` le contrôle) : deux composants (pipeline et
+tableau de bord) et deux environnements, `cloud` (production) et `demo` (recette
+permanente, sur un périmètre réduit de données réelles, entièrement isolée de la production).
+Une release se déploie par une PR du dépôt plateforme : `demo` d'abord, `cloud` après la
+recette. Le namespace, le bucket et le point d'accès S3 viennent de l'instance : l'image n'en
+contient aucun. Son `README.md` décrit les secrets attendus, la promotion d'une version et le
+changement de namespace ; `helm/README.md` l'installation sans ArgoCD.
 
 ## Documentation
 

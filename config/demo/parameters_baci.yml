@@ -1,6 +1,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# ENVIRONNEMENT DEMO — PÉRIMÈTRE PROVISOIRE : BACI HS2017 seul, sorties isolées
-# (schéma demo_baci_hs2017, chemins trade/demo/…). Ce fichier ne contient que les
+# ENVIRONNEMENT DEMO — RECETTE PERMANENTE : BACI HS2017 seul, sorties isolées (schéma
+# demo_baci_hs2017, chemins trade/demo/…, fichiers CEPII et cache des tables de passage
+# compris). Ce fichier ne contient que les
 # SURCHARGES du bloc baci de base (fusion récursive des mappings) ; sélection par
 # KEDRO_ENV=demo ou `--env demo`.
 # ─────────────────────────────────────────────────────────────────────────────
@@ -9,7 +10,13 @@ baci:
     PATH_TEMPLATE: "trade/demo/state/baci/{vintage}.json"
   PASSES:
     WORK_PATH: "trade/demo/work/baci"
+  # Fichiers CEPII de la recette : copie de ceux de la production, déposée une fois
+  PATHS:
+    DIST_CEPII: "trade/demo/datasets/cepii/dist_cepii.xls"
+    GEO_CEPII: "trade/demo/datasets/cepii/geo_cepii.xls"
   CLASSIFICATIONS:
+    # Cache des tables de passage propre à la recette (= baci.concordances du catalogue)
+    CONCORDANCE_PATH: "trade/demo/datasets/unsd/concordances"
     # Cible unique HS2017. La fusion récursive ne sait pas retirer une clé de base :
     # les autres millésimes sont désactivés par une entrée nulle (écartée à la lecture)
     TARGETS:

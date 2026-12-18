@@ -181,13 +181,14 @@ wheels = [
 
 [[package]]
 name = "armature"
-version = "0.3.0"
-source = { git = "https://github.com/qbolliet/armature?tag=v0.3.0#d8c087e99811e7a7004ce6077ac57279a08cfe55" }
+version = "0.4.0"
+source = { git = "https://github.com/qbolliet/armature?tag=v0.4.0#efc54f01014e69586b9801415054cb0d7690bff9" }
 dependencies = [
     { name = "argo-kedro" },
     { name = "boto3" },
     { name = "click" },
     { name = "joblib" },
+    { name = "jsonschema" },
     { name = "kedro" },
     { name = "narwhals" },
     { name = "pandas" },
@@ -2787,9 +2788,9 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "argo-kedro", specifier = "==0.1.41" },
-    { name = "armature", extras = ["docs"], marker = "extra == 'docs'", git = "https://github.com/qbolliet/armature?tag=v0.3.0" },
-    { name = "armature", extras = ["mlflow", "reports", "ducklake", "downloads"], git = "https://github.com/qbolliet/armature?tag=v0.3.0" },
-    { name = "armature", extras = ["viz"], marker = "extra == 'viz'", git = "https://github.com/qbolliet/armature?tag=v0.3.0" },
+    { name = "armature", extras = ["docs"], marker = "extra == 'docs'", git = "https://github.com/qbolliet/armature?tag=v0.4.0" },
+    { name = "armature", extras = ["mlflow", "reports", "ducklake", "downloads"], git = "https://github.com/qbolliet/armature?tag=v0.4.0" },
+    { name = "armature", extras = ["viz"], marker = "extra == 'viz'", git = "https://github.com/qbolliet/armature?tag=v0.4.0" },
     { name = "boto3", specifier = ">=1.43.34" },
     { name = "click", specifier = ">=8.1" },
     { name = "dt-ducklake-manager", git = "https://github.com/qbolliet/dt-ducklake-manager?tag=v0.7.1" },

@@ -6,8 +6,9 @@ description: >-
   gabarits Jinja), Superset facultatif (chart Superset d'Onyxia) et Job d'import du tableau
   de bord versionné par l'API REST.
 type: application
-# Version du chart (semver), indépendante de celle de Superset
-version: 0.1.0
+# Version du projet, commune à l'image et aux deux charts : release-please la monte à chaque
+# release, et l'étiquette `v<version>` publie l'image et les charts
+version: 0.1.1 # x-release-please-version
 # Version de Superset de l'image du chart Superset verrouillé (Chart.lock)
 appVersion: "4.1.1"
 keywords: [superset, ducklake, duckdb, dashboard]

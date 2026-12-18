@@ -14,9 +14,8 @@
         "platform": {"enum": ["", "onyxia", "generic"]},
         "dashboard": {
           "type": "object",
-          "required": ["readerSecret", "s3Secret", "credentialsSecret"],
+          "required": ["s3Secret", "credentialsSecret"],
           "properties": {
-            "readerSecret": {"$ref": "#/definitions/dnsName"},
             "s3Secret": {"$ref": "#/definitions/dnsName"},
             "credentialsSecret": {"$ref": "#/definitions/dnsName"}
           },

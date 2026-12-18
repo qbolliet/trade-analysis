@@ -14,7 +14,7 @@ kedroEnv: cloud
 serviceAccount:
   create: false
   name: workflow
-# Version du contrôleur Argo du namespace (v3.6.10 relevée le 2026-10-29) : explicite, la
+# Version du contrôleur Argo du namespace (3.6) : explicite, la
 # découverte par lookup étant désactivée pour un rendu sans cluster
 argo:
   version: "3.6"

@@ -1,0 +1,11 @@
+# Surcharges de l'environnement `demo` (recette permanente)
+
+# Catalogue de service propre à la recette
+catalog:
+  database: demo_serving
+
+dashboardImport:
+  # Schéma où la recette publie ses tables
+  schema: demo_dashboard
+  # Dernière année classée du périmètre réduit
+  defaultYear: "2021"

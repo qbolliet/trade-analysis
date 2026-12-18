@@ -22,7 +22,7 @@ tracking:
     MAX_FAILURES_LISTED: 20
   # Liens insérés dans la description ({workflow_id} est remplacé). Renseigner l'URL de
   # l'interface Argo du namespace, par exemple
-  # "https://<argo-ui>/workflows/user-qbollietdgddi/{workflow_id}" ; null : pas de lien.
+  # "https://<argo-ui>/workflows/<namespace>/{workflow_id}" ; null : pas de lien.
   LINKS:
     ARGO_WORKFLOW: null
   # Contrôles par nœud (clé = nom du nœud, joker `*` accepté). Deux contrôles implicites

@@ -70,7 +70,7 @@ def chart_tree(tmp_path_factory) -> Path:
     if missing:
         pytest.skip(
             f"archives des dépendances absentes ({', '.join(missing)}) : "
-            "uv run python refactoring/update_golden.py --helm-deps (réseau)"
+            "helm dependency build helm/trade-analysis-pipeline (réseau)"
         )
     folder = tmp_path_factory.mktemp("helm")
     shutil.copytree(CHART, folder / CHART_NAME, ignore=shutil.ignore_patterns("charts"))
