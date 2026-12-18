@@ -12,11 +12,10 @@ chacune est relue au regard des écarts ci-dessous.
 ## Repris du template
 
 - **`pyproject.toml`** : dépendances `armature[mlflow,reports,ducklake,downloads]` et
-  `tradestat` installées par étiquette git, `dt-ducklake-manager` épinglé par
-  `[tool.uv.sources]` (il prévaut sur l'étiquette que `statflows` déclare), extras `docs` /
-  `viz` / `optimal-transport`, groupe `dev`, `.python-version`, Python 3.13 seulement.
-  `statflows` reste en v0.4.1 tant que `tradestat` v0.2.0 importe son sous-paquet
-  `statflows.storage.ducklake`, absent de la v0.5.0.
+  `tradestat` installées par étiquette git, `dt-ducklake-manager` et `statflows` épinglés par
+  `[tool.uv.sources]` (ils prévalent sur les étiquettes que déclarent `statflows` et
+  `tradestat`, par `override-dependencies`), extras `docs` / `viz` / `optimal-transport`,
+  groupe `dev`, `.python-version`, Python 3.13 seulement.
 - **Réglages et commandes** : `settings.py` par `project_settings`, `cli.py` par
   `make_cli`, et `python -m trade_analysis` comme commande des pods.
 - **Chart backend** : construit sur la bibliothèque `armature-pipeline` (registre OCI),

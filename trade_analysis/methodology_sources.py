@@ -54,12 +54,13 @@ METHODOLOGY_SOURCES: Mapping[str, Tuple[str, ...]] = {
         "tradestat.trade.processing.aggregation",
         "tradestat.trade.processing.classification",
     ),
-    # Synthèse multicritère : toutes les méthodes et le consensus
+    # Synthèse multicritère : toutes les méthodes et le consensus. `diagnostics` porte la
+    # profondeur effective et l'acceptabilité de rang du SMAA, dont dépendent ses valeurs
     "synthesis": tuple(
         f"{_AGGREGATION}.{module}"
         for module in (
-            "base", "estimators", "functions", "methods", "optimal_transport", "pareto",
-            "preprocessing", "runner", "synthesis", "weights",
+            "base", "diagnostics", "estimators", "functions", "methods", "optimal_transport",
+            "pareto", "preprocessing", "runner", "synthesis", "weights",
         )
     ),
     # Diagnostics de cohérence (empreinte globale)

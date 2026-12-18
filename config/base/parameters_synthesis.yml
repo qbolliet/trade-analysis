@@ -186,7 +186,14 @@ synthesis:
       consensus_top_n: 100
       # Nombre de tirages de Dirichlet partagés par SMAA et le quantile de cône
       smaa_n_draws: 2000
-      # Profondeur du facteur de confiance SMAA
+      # Profondeur du facteur de confiance SMAA, relative au groupe : sur n unités, la tête
+      # compte max(1, min(ceil(smaa_top_share * n), smaa_k, n - 1)). Une profondeur fixe
+      # supérieure ou égale à la taille du groupe rendait le score constant (groupes de 30 à
+      # 50 unités avec une profondeur de 50). 0.1 : tête de 3 à 5 unités sur ces groupes
+      smaa_top_share: 0.1
+      # Plafond absolu de la profondeur SMAA (null = sans plafond, mémoire en O(n² ·
+      # smaa_top_share) au niveau global) : 50 garde la lecture « dans les 50 premières »
+      # sur les groupes de plus de 500 unités, dont le niveau global
       smaa_k: 50
       # Méthodes pour lesquelles un intervalle de rang est bootstrappé (coût élevé :
       # réservé aux méthodes principales)

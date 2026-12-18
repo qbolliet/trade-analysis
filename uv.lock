@@ -8,7 +8,10 @@ resolution-markers = [
 ]
 
 [manifest]
-overrides = [{ name = "dt-ducklake-manager", git = "https://github.com/qbolliet/dt-ducklake-manager?tag=v0.7.1" }]
+overrides = [
+    { name = "dt-ducklake-manager", git = "https://github.com/qbolliet/dt-ducklake-manager?tag=v0.7.1" },
+    { name = "statflows", git = "https://github.com/qbolliet/statflows?tag=v0.6.0" },
+]
 
 [[package]]
 name = "absl-py"
@@ -203,7 +206,7 @@ downloads = [
     { name = "duckdb" },
     { name = "psycopg2" },
     { name = "pytz" },
-    { name = "statflows", extra = ["s3"] },
+    { name = "statflows" },
 ]
 ducklake = [
     { name = "dt-ducklake-manager" },
@@ -2688,23 +2691,13 @@ wheels = [
 
 [[package]]
 name = "statflows"
-version = "0.4.1"
-source = { git = "https://github.com/qbolliet/statflows?tag=v0.4.1#e9a3285be6cf344951f5a72e2e199330fd0c878e" }
+version = "0.6.0"
+source = { git = "https://github.com/qbolliet/statflows?tag=v0.6.0#2427a36df44407c9d31574bbb9481ff1d328dea9" }
 dependencies = [
     { name = "pandas" },
     { name = "pyarrow" },
     { name = "pyyaml" },
     { name = "requests" },
-]
-
-[package.optional-dependencies]
-ducklake = [
-    { name = "dt-ducklake-manager" },
-    { name = "duckdb" },
-]
-s3 = [
-    { name = "boto3" },
-    { name = "s3fs" },
 ]
 
 [[package]]
@@ -2765,7 +2758,7 @@ dependencies = [
     { name = "psutil" },
     { name = "pyyaml" },
     { name = "s3fs" },
-    { name = "statflows", extra = ["ducklake", "s3"] },
+    { name = "statflows" },
     { name = "tradestat", extra = ["ducklake"] },
 ]
 
@@ -2809,9 +2802,9 @@ requires-dist = [
     { name = "psutil", specifier = ">=5.9" },
     { name = "pyyaml", specifier = ">=6.0.3" },
     { name = "s3fs", specifier = ">=0.4.2" },
-    { name = "statflows", extras = ["s3", "ducklake"], git = "https://github.com/qbolliet/statflows?tag=v0.4.1" },
-    { name = "tradestat", extras = ["ducklake"], git = "https://github.com/qbolliet/tradestat?tag=v0.2.0" },
-    { name = "tradestat", extras = ["optimal-transport"], marker = "extra == 'optimal-transport'", git = "https://github.com/qbolliet/tradestat?tag=v0.2.0" },
+    { name = "statflows", extras = ["s3", "ducklake"], git = "https://github.com/qbolliet/statflows?tag=v0.6.0" },
+    { name = "tradestat", extras = ["ducklake"], git = "https://github.com/qbolliet/tradestat?tag=v0.3.0" },
+    { name = "tradestat", extras = ["optimal-transport"], marker = "extra == 'optimal-transport'", git = "https://github.com/qbolliet/tradestat?tag=v0.3.0" },
 ]
 provides-extras = ["optimal-transport", "docs", "viz"]
 
@@ -2828,8 +2821,8 @@ dev = [
 
 [[package]]
 name = "tradestat"
-version = "0.2.0"
-source = { git = "https://github.com/qbolliet/tradestat?tag=v0.2.0#d93a5190a7552a6ad598c91124a484852e3487d5" }
+version = "0.3.0"
+source = { git = "https://github.com/qbolliet/tradestat?tag=v0.3.0#f2e2a25ee1c5af1110310a9607824090f3846b7c" }
 dependencies = [
     { name = "joblib" },
     { name = "narwhals" },
@@ -2839,7 +2832,7 @@ dependencies = [
     { name = "pyarrow" },
     { name = "scikit-learn" },
     { name = "scipy" },
-    { name = "statflows", extra = ["s3"] },
+    { name = "statflows" },
     { name = "tqdm" },
     { name = "xlrd" },
 ]
@@ -2848,7 +2841,6 @@ dependencies = [
 ducklake = [
     { name = "dt-ducklake-manager" },
     { name = "duckdb" },
-    { name = "statflows", extra = ["ducklake"] },
 ]
 optimal-transport = [
     { name = "jax" },

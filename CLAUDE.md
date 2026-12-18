@@ -33,11 +33,12 @@ local et n'est jamais commitée.
 
 - `armature[mlflow,reports,ducklake,downloads]` : le cœur n'impose ni DuckLake ni
   `statflows`, chaque brique utilisée se déclare par son extra.
-- `tradestat[ducklake]`, `statflows[s3,ducklake]`, `dt-ducklake-manager`. La source de
-  `dt-ducklake-manager` dans `[tool.uv.sources]` prévaut sur l'étiquette que `statflows`
-  déclare (`override-dependencies`).
-- `statflows` reste en v0.4.1 tant que `tradestat` v0.2.0 importe
-  `statflows.storage.ducklake`, absent de la v0.5.0 : les deux montent ensemble.
+- `tradestat[ducklake]`, `statflows[s3,ducklake]`, `dt-ducklake-manager`. Les sources de
+  `dt-ducklake-manager` et de `statflows` dans `[tool.uv.sources]` prévalent sur les
+  étiquettes que déclarent `statflows` et `tradestat` (`override-dependencies`) : le projet
+  peut ainsi suivre `statflows` sans attendre une version de `tradestat`.
+- Les utilitaires de tables DuckLake viennent de `dt_ducklake_manager.tables` :
+  `statflows.storage.ducklake` n'existe plus depuis `statflows` v0.5.0.
 - Extras du projet : `optimal-transport` (installé dans l'image), `docs`, `viz`.
 - Python 3.13 seulement (`>=3.13,<3.14`) : les références d'API en dépendent.
 

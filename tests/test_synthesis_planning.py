@@ -8,6 +8,7 @@ rattrapage, réglages, cadence et requêtes SQL. Registres locaux sous
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
 
@@ -212,6 +213,19 @@ def test_modified_and_invalidated_method(tmp_path: Path) -> None:
     assert {p.names for p in plans.values()} == {frozenset({"rank_mean", CONSENSUS_FINGERPRINT})}
 
 
+def test_smaa_depth_replans_smaa_and_consensus_only(tmp_path: Path) -> None:
+    # Profondeur relative du SMAA : seule sa méthode (et le consensus) est recalculée,
+    # ce qui borne le recalcul de l'adoption du SMAA corrigé
+    smaa = MethodSpec(name="smaa", kind="smaa")
+    config = _config(smaa)
+    _record_all(_registry(tmp_path), _requested(config))
+    assert _plan(tmp_path, config) == {}
+    for changed in (replace(config, smaa_top_share=0.2), replace(config, smaa_k=None)):
+        plans = _plan(tmp_path, changed)
+        assert len(plans) == len(_units())
+        assert {p.names for p in plans.values()} == {frozenset({"smaa", CONSENSUS_FINGERPRINT})}
+
+
 def test_changed_input_selection_recomputes_every_method(tmp_path: Path) -> None:
     config = _config()
     _record_all(_registry(tmp_path), _requested(config))
@@ -233,6 +247,10 @@ def test_method_fingerprint_params_are_scoped_to_the_method() -> None:
     other_seed = SynthesisConfig(metric_columns=("HHI", "CDI2"), random_state=7)
     assert method_fingerprint_params(mpi, base) == method_fingerprint_params(mpi, other_seed)
     assert method_fingerprint_params(smaa, base) != method_fingerprint_params(smaa, other_seed)
+    # Profondeur relative du SMAA : sans effet sur les autres méthodes
+    deeper = SynthesisConfig(metric_columns=("HHI", "CDI2"), smaa_top_share=0.2)
+    assert method_fingerprint_params(mpi, base) == method_fingerprint_params(mpi, deeper)
+    assert method_fingerprint_params(smaa, base) != method_fingerprint_params(smaa, deeper)
     # Polarité d'une métrique hors de la méthode : sans effet
     subset = MethodSpec(name="mpi_hhi", kind="mpi", metrics=("HHI",))
     polarised = SynthesisConfig(metric_columns=("HHI", "CDI2"), polarities=(("CDI2", -1),))
