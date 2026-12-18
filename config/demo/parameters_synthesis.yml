@@ -1,5 +1,5 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# ENVIRONNEMENT DEMO — PÉRIMÈTRE PROVISOIRE : sources et résultats isolés (schémas
+# ENVIRONNEMENT DEMO — RECETTE PERMANENTE : sources et résultats isolés (schémas
 # demo_*, chemins trade/demo/…). Ce fichier ne contient que les SURCHARGES du bloc
 # synthesis de base (fusion récursive des mappings) ; les LISTES sont remplacées en
 # entier, d'où SOURCES redonné complètement. Sélection par KEDRO_ENV=demo ou

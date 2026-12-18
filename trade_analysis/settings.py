@@ -18,8 +18,8 @@ from trade_analysis.freshness_scope import FORCE_SCOPE_FILTERS
 #   TRADE_TEST_ROOT de l'environnement test), commandes `kedro trade …` ;
 # - source de configuration : dossier existant `config/` (et non `conf/`) ;
 # - environnements : base (paramètres de production, versionnés), local (par défaut :
-#   surcharges de poste, non versionnées), cloud (exécution dans Argo), demo (périmètre
-#   de présentation), test (exécution locale complète sur données simulées) ;
+#   surcharges de poste, non versionnées), cloud (production, exécutée dans Argo), demo
+#   (recette permanente : périmètre réduit de données réelles), test (exécution locale complète sur données simulées) ;
 # - filtres de périmètre d'un forçage ponctuel (pays, produits, périodes, millésimes),
 #   décrits dans le tag `forced` des runs MLflow.
 _SETTINGS = project_settings(

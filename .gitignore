@@ -231,6 +231,8 @@ config/local/*
 
 # Sorties locales des nœuds Kedro (métriques, artefacts)
 data/
+# Références versionnées des tests (empreintes de fraîcheur, noms du contrat externe)
+!tests/data/
 # Statistiques de datasets écrites par le hook kedro-viz à chaque `kedro run`
 .viz/
 

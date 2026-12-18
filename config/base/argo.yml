@@ -11,8 +11,10 @@
 # `uv run kedro trade render-argo`.
 
 # Namespace et image : exigés par le schéma de configuration d'argo-kedro (commande
-# `kedro argo submit`), sans effet sur le chart, dont ce sont des valeurs
-namespace: user-qbollietdgddi
+# `kedro argo submit`, inutilisée), sans effet sur le chart. Le namespace réel est celui
+# du déploiement (fichier d'instance de la plateforme, ou `helm install -n`) : l'image n'en
+# embarque aucun, d'où le seul préfixe des ressources du projet ici
+namespace: trade
 deployment:
   image: ghcr.io/qbolliet/trade-analysis
   tag: main

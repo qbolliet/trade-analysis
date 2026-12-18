@@ -35,7 +35,7 @@ synthesis:
     # avec "all", échec au chargement sinon).
     VINTAGES: "in_force"
     # Bucket S3 où sont stockées les données de la table de faits « synthesis »
-    BUCKET: "qbollietdgddi"
+    BUCKET: "${trade.env:S3_BUCKET,qbollietdgddi}"
     # Schéma résultat des scores dans le catalogue « vulnerabilities »
     RESULT_SCHEMA: "synthesis"
     PATHS:
@@ -74,8 +74,8 @@ synthesis:
     SEQUENTIAL_METHODS: ["kantorovich"]
     # Cadence : avec --cadence-check (ou CADENCE_CHECK=1), sortie immédiate si le
     # dernier calcul date de moins de MIN_INTERVAL_DAYS jours et qu'aucun forçage
-    # n'est demandé (workflow de transition quotidien ; en production la cadence est
-    # portée par le CronWorkflow hebdomadaire)
+    # n'est demandé (exécution plus fréquente que la cadence voulue ; en production la
+    # cadence est portée par le CronWorkflow hebdomadaire)
     CADENCE:
       MIN_INTERVAL_DAYS: 6
 

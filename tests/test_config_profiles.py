@@ -2,8 +2,8 @@
 
 Vérifie que le bloc ``runtime`` porte les profondeurs historiques et les millésimes
 attendus, que l'environnement ``config/demo/`` ne fait que SURCHARGER des clés qui
-existent en ``base`` (fusion récursive « soft »), et les invariants du périmètre de
-démonstration (pas de plafond de requêtes, pas de liste de produits prioritaires,
+existent en ``base`` (fusion récursive « soft »), et les invariants du périmètre réduit
+de la recette (pas de plafond de requêtes, pas de liste de produits prioritaires,
 sorties ``demo`` isolées).
 """
 
@@ -94,17 +94,19 @@ def test_demo_overrides_only_existing_keys(path: Path) -> None:
 
 
 @pytest.mark.parametrize("path", DEMO_FILES, ids=lambda path: path.name)
-def test_demo_files_declare_provisional_scope(path: Path) -> None:
-    """Chaque surcharge demo signale en tête le périmètre provisoire."""
+def test_demo_files_declare_the_acceptance_environment(path: Path) -> None:
+    """Chaque surcharge demo signale en tête l'environnement de recette permanent."""
     head = path.read_text(encoding="utf-8").splitlines()[:10]
-    assert any("PÉRIMÈTRE PROVISOIRE" in line for line in head)
+    assert any("RECETTE PERMANENTE" in line for line in head)
 
 
-def test_demo_serving_uses_same_catalog_and_its_own_schema() -> None:
-    """Un seul catalogue `serving` (un DATA_PATH, lu par Superset) : seul le schéma change."""
+def test_demo_serving_has_its_own_catalog() -> None:
+    """Catalogue de service propre à la recette, mêmes alias et tables qu'en production."""
     prod = BASE["serving"]
     demo = MERGED_DEMO["serving"]
-    assert (demo["DBNAME"], demo["DATA_PATH"]) == (prod["DBNAME"], prod["DATA_PATH"])
+    assert (prod["DBNAME"], demo["DBNAME"]) == ("serving", "demo_serving")
+    assert demo["DATA_PATH"] == "trade/demo/datasets/serving/" != prod["DATA_PATH"]
+    assert demo["CATALOG_ALIAS"] == prod["CATALOG_ALIAS"] == "serving"
     assert (prod["SCHEMA"], demo["SCHEMA"]) == ("dashboard", "demo_dashboard")
     assert demo["TABLES"] == prod["TABLES"]
 
@@ -121,11 +123,6 @@ def test_demo_outputs_are_isolated() -> None:
         for path, value in _walk(demo[name]):
             if path[-1] == "RESULT_SCHEMA" or path[-2:] == ("SOURCES", "SCHEMA"):
                 assert str(value).startswith("demo_"), (name, path, value)
-            # Exception : le catalogue `serving` (seul attaché par Superset) est partagé et
-            # DuckLake n'admet qu'un DATA_PATH par catalogue ; le demo y est isolé par son
-            # schéma demo_dashboard (test_demo_serving_uses_same_catalog_and_its_own_schema)
-            if name == "serving" and path == ("DATA_PATH",):
-                continue
             if path[-1] in {
                 "LAST_DOWNLOAD_PATH", "DATA_PATH", "PATH_TEMPLATE", "WORK_PATH",
             }:

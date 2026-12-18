@@ -130,7 +130,7 @@ comtrade:
       AGGREGATE_CODES: []
     # Données annuelles, commodities, nomenclature HS
     C_A_HS:
-      BUCKET: "qbollietdgddi"
+      BUCKET: "${trade.env:S3_BUCKET,qbollietdgddi}"
       PATHS:
         DATA_PATH: "trade/datasets/comtrade"
         STRUCTURES_PATH: "trade/datasets/structures/comtrade.json"

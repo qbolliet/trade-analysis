@@ -44,10 +44,10 @@ vulnerabilities:
     CATALOG_ALIAS: "vulnerabilities"
 
     DS-045409:
-      BUCKET: "qbollietdgddi"
+      BUCKET: "${trade.env:S3_BUCKET,qbollietdgddi}"
       RESULT_SCHEMA: "indicators"
       # Étiquette is_provisional des lignes écrites : vrai quand le profil restreint le
-      # périmètre de produits (résultats de démonstration, distincts de la production)
+      # périmètre de produits (résultats de la recette, distincts de la production)
       IS_PROVISIONAL: false
       PATHS:
         DATA_PATH: "trade/datasets/vulnerabilities/"
@@ -107,7 +107,7 @@ vulnerabilities:
     # concentration de la demande mondiale (graphe transposé) ; CLUSTERING_W et
     # DIAMETER, invariants, sont calculés une fois et recopiés sur les deux sens
     FLOWS: *flows
-    BUCKET: "qbollietdgddi"
+    BUCKET: "${trade.env:S3_BUCKET,qbollietdgddi}"
     RESULT_SCHEMA: "network_indicators"
     PATHS:
       DATA_PATH: "trade/datasets/vulnerabilities/"

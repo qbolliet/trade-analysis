@@ -1958,7 +1958,7 @@ class BaciScope:
         targets: Vintages to re-estimate by this run, label -> target block,
             in configuration order (empty: nothing to do).
         is_provisional: Whether the planned product scope is a strict subset
-            of the full HS6 scope (restricted demonstration profile).
+            of the full HS6 scope (reduced scope of the acceptance environment).
         period_end: Optional last year of the perimeter.
         source_schema: Schema of the Comtrade fact table.
         concordances: Correspondence tables ``(source, target) -> table``.

@@ -31,11 +31,11 @@
 serving:
   # Identité du catalogue DuckLake `serving` : base de métadonnées PostgreSQL dédiée (même
   # instance et mêmes identifiants trade-postgres-credentials que les autres catalogues,
-  # créée si absente), fichiers Parquet sous BUCKET/DATA_PATH. Un catalogue n'a qu'un
-  # DATA_PATH : identique en profil demo, seul SCHEMA change.
+  # créée si absente), fichiers Parquet sous BUCKET/DATA_PATH. La recette (demo) a son
+  # propre catalogue : base demo_serving, fichiers sous trade/demo/.
   DBNAME: "serving"
   CATALOG_ALIAS: "serving"
-  BUCKET: "qbollietdgddi"
+  BUCKET: "${trade.env:S3_BUCKET,qbollietdgddi}"
   DATA_PATH: "trade/datasets/serving/"
   # Schéma des tables de service (demo : demo_dashboard)
   SCHEMA: "dashboard"
@@ -76,7 +76,7 @@ serving:
   # classement strict comparable à celui du consensus. Exclues : les règles de consensus
   # elles-mêmes (consensus_*), les méthodes à ex aequo massifs (pareto : couches de
   # dominance, cone_quantile et smaa : probabilités discrètes ; plus grand bloc d'ex aequo
-  # de 11 à 85 % du groupe sur les données de démonstration, contre 2 à 12 % ailleurs),
+  # de 11 à 85 % du groupe sur le périmètre réduit de la recette, contre 2 à 12 % ailleurs),
   # dont les rangs moyens écraseraient les quantiles, et les méthodes sans rang aux
   # niveaux exposés (pareto_global, kantorovich : niveau global seulement). Les méthodes
   # pondérées ne sont pas ajustées par produit (groupes d'environ 22 pays, sous le plancher

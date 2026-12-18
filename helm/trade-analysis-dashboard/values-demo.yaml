@@ -1,9 +1,14 @@
-# Surcouche de recette (environnement Kedro demo), à combiner avec un préréglage : schéma
-# lu par le tableau de bord et dernière année classée de l'environnement.
+# Surcouche de la recette (environnement Kedro demo), à combiner avec un préréglage :
+# catalogue de service propre à la recette, schéma lu par le tableau de bord et dernière
+# année classée de son périmètre réduit.
 #
-#   helm upgrade --install trade-dashboard helm/trade-analysis-dashboard \
+#   helm upgrade --install trade-demo-dashboard helm/trade-analysis-dashboard \
 #     -f helm/trade-analysis-dashboard/values-onyxia.yaml \
 #     -f helm/trade-analysis-dashboard/values-demo.yaml --set superset.ingress.hostname=…
+
+catalog:
+  # Base des métadonnées du catalogue de service de la recette (production : serving)
+  database: demo_serving
 
 dashboardImport:
   schema: demo_dashboard

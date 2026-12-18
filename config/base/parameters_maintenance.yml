@@ -3,15 +3,14 @@
 # dictionnaire et refuse les clés dupliquées). Lu par le nœud de maintenance lancé en fin
 # de workflow, que le workflow ait réussi ou non.
 maintenance:
-  # Catalogues maintenus. `serving` porte les deux schémas de restitution (dashboard et
-  # demo_dashboard) : chaque publication complète recrée ses tables, les fichiers
-  # remplacés deviennent orphelins d'un snapshot à l'autre, d'où l'expiration des
-  # snapshots et le nettoyage quotidiens sur ce catalogue
+  # Catalogues maintenus. Dans `serving`, chaque publication complète recrée les tables
+  # du schéma de restitution : les fichiers remplacés deviennent orphelins d'un snapshot
+  # à l'autre, d'où l'expiration des snapshots et le nettoyage quotidiens sur ce catalogue
   CATALOGS:
-    - {dbname: eurostat,        catalog_alias: eurostat,        bucket: qbollietdgddi, data_path: trade/datasets/comext}
-    - {dbname: comtrade,        catalog_alias: comtrade,        bucket: qbollietdgddi, data_path: trade/datasets/comtrade}
-    - {dbname: vulnerabilities, catalog_alias: vulnerabilities, bucket: qbollietdgddi, data_path: trade/datasets/vulnerabilities/}
-    - {dbname: serving,         catalog_alias: serving,         bucket: qbollietdgddi, data_path: trade/datasets/serving/}
+    - {dbname: eurostat,        catalog_alias: eurostat,        bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/datasets/comext}
+    - {dbname: comtrade,        catalog_alias: comtrade,        bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/datasets/comtrade}
+    - {dbname: vulnerabilities, catalog_alias: vulnerabilities, bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/datasets/vulnerabilities/}
+    - {dbname: serving,         catalog_alias: serving,         bucket: "${trade.env:S3_BUCKET,qbollietdgddi}", data_path: trade/datasets/serving/}
   # Seules les tables écrites dans les N dernières heures sont compactées
   ONLY_TABLES_WRITTEN_WITHIN_HOURS: 24
   # Part de lignes supprimées au-delà de laquelle les fichiers d'une table sont réécrits
