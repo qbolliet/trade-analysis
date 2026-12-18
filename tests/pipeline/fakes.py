@@ -611,6 +611,10 @@ class FakeEurostatClient:
     # Révisions simulées du fournisseur : (reporter, année, partenaire) -> facteur appliqué
     # aux observations correspondantes (un test les pose, puis les retire)
     revisions: Dict[Tuple[str, str, str], float] = {}
+    # Codes produits ajoutés à la codelist par un test (code -> libellé), et codes sans
+    # aucun échange, dont la réponse est vide
+    extra_products: Dict[str, str] = {}
+    untraded_products: Tuple[str, ...] = ()
 
     def __init__(self, root: Optional[str] = None, **kwargs: Any) -> None:
         from statflows.core.structures import DataflowStructureRegistry
@@ -644,18 +648,23 @@ class FakeEurostatClient:
             codes = [iso2 for _, iso2, *_ in COUNTRIES] + ["WORLD", "EXT_EU27_2020", "INT_EU27_2020"]
             return pd.DataFrame({"code": codes, "label": codes, "parent": None})
         if codelist_id == "CXT_PRODUCT":
+            products = {**PRODUCTS, **self.extra_products}
             return pd.DataFrame({
-                "code": list(PRODUCTS), "label": list(PRODUCTS.values()),
-                "parent": [code[:4] for code in PRODUCTS],
+                "code": list(products), "label": list(products.values()),
+                "parent": [code[:4] for code in products],
             })
         raise KeyError(f"Codelist {codelist_id} is not simulated")
 
-    # Requête complète : observations du monde simulé
+    # Requête complète : observations du monde simulé, un lot de produits compris
     def execute_query(self, query: Any) -> pd.DataFrame:
         dimensions = dict(query.dimensions)
-        return comext(
-            str(dimensions["reporter"]), str(dimensions["product"]), dimensions, start_period=query.start_period
-        )
+        frames = [
+            comext(str(dimensions["reporter"]), str(product), dimensions, start_period=query.start_period)
+            for product in _as_list(dimensions["product"])
+            if str(product) not in self.untraded_products
+        ]
+        frames = [frame for frame in frames if not frame.empty]
+        return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
 
     # Téléchargement incrémental : rien de nouveau après le premier téléchargement,
     # hormis les observations révisées

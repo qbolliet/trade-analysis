@@ -8,10 +8,11 @@ this module declares what is specific to the two trade sources:
   **year-major** order (every query of a year before those of the next one), so
   that a year is complete — hence usable by the BACI completeness gate — as soon
   as possible (:func:`plan_comtrade`);
-- **Eurostat Comext**: one query per product x reporter, every year in the same
-  query from the first year of the analysis, in a **product-major** order (a
-  product complete for every reporter before the next one, the cell of the
-  partner metrics) (:func:`plan_eurostat`).
+- **Eurostat Comext**: one query per batch of products of the same chapter x
+  reporter, every year in the same query from the first year of the analysis,
+  in a **product-major** order (a batch complete for every reporter before the
+  next one; the cell of the partner metrics stays the reporter x product pair)
+  (:func:`plan_eurostat`).
 
 ``statflows.download_updates`` sorts the never-downloaded queries first with a
 stable sort: the order of the planned list is therefore the catch-up order. The
@@ -445,6 +446,41 @@ def _ordered_codes(codes: pd.DataFrame, filters: Mapping[str, Any]) -> List[str]
     kept = set(selected)
     return [code for code in dict.fromkeys(str(c) for c in include) if code in kept]
 
+# Fonction de découpage des produits en lots d'un même chapitre
+def chapter_batches(products: Sequence[str], step: int) -> List[List[str]]:
+    """Split ordered product codes into batches of at most ``step`` codes of one chapter.
+
+    A batch never spans two chapters (the first two digits of the code): a
+    chapter boundary closes the current batch. The order of the codes is kept,
+    within and across batches, so that the product-major order of the queries
+    is unchanged. With ``step = 1`` every code is its own batch.
+
+    Args:
+        products: Product codes, in query order.
+        step: Maximum number of codes per batch.
+
+    Returns:
+        The batches, in order.
+
+    Raises:
+        ValueError: If ``step`` is not a positive integer.
+
+    Examples:
+        >>> chapter_batches(["01", "0101", "0102", "02", "0201"], 2)
+        [['01', '0101'], ['0102'], ['02', '0201']]
+        >>> chapter_batches(["01", "02"], 1)
+        [['01'], ['02']]
+    """
+    # Vérification des arguments
+    if isinstance(step, bool) or not isinstance(step, int) or step < 1:
+        raise ValueError(f"products_step must be a positive integer, got {step!r}")
+    batches: List[List[str]] = []
+    # Suites consécutives d'un même chapitre, chacune découpée en lots de `step` codes
+    for _, run in itertools.groupby(products, key=lambda code: str(code)[:2]):
+        codes = list(run)
+        batches.extend(codes[i: i + step] for i in range(0, len(codes), step))
+    return batches
+
 # Fonction de construction des requêtes
 def build_eurostat_queries(
     dataflow: str,
@@ -464,6 +500,13 @@ def build_eurostat_queries(
     natural code order, inner loop over the other dimensions in the order of
     their ``include`` list (natural order when unset).
 
+    With ``products_step > 1``, a query carries a batch of products of the same
+    chapter (:func:`chapter_batches`). A single-code batch keeps the scalar
+    ``product`` value, so a query of one product is the same as without
+    batches; a larger batch holds the list of its codes. The download registry
+    explodes a batch into its (reporter, product) pairs, the units of the
+    partner metrics.
+
     Args:
         dataflow: Eurostat dataflow identifier (e.g. ``"DS-045409"``).
         dims_codes: Mapping of split-dimension name to its codelist DataFrame
@@ -476,8 +519,8 @@ def build_eurostat_queries(
             to :func:`~statflows.core.factory.filter_codes`), read from
             the YAML ``split_filters`` section. Must share the same keys as
             ``dims_codes``.
-        products_step: Number of products per query; only ``1`` is supported
-            (the limits of the Eurostat API for product batches are not measured yet).
+        products_step: Maximum number of products of the same chapter per
+            query (``1``: one query per product).
         period_windows: Optional ordered period windows; only ``None``
             is supported.
         start_period: First period requested (``startPeriod``, sent as
@@ -489,9 +532,9 @@ def build_eurostat_queries(
 
     Raises:
         ValueError: If ``split_filters`` and ``dims_codes`` do not share the
-            same keys, or ``"product"`` is not a split dimension.
-        NotImplementedError: If ``products_step > 1`` or ``period_windows`` is
-            set.
+            same keys, ``"product"`` is not a split dimension, or
+            ``products_step`` is not a positive integer.
+        NotImplementedError: If ``period_windows`` is set.
 
     Examples:
         >>> queries = build_eurostat_queries(
@@ -503,18 +546,19 @@ def build_eurostat_queries(
         ... )
         >>> [(q.dimensions["product"], q.dimensions["reporter"]) for q in queries]
         [('01', 'FR'), ('01', 'DE'), ('02', 'FR'), ('02', 'DE')]
+        >>> batched = build_eurostat_queries(
+        ...     "DS-045409",
+        ...     dims_codes={"reporter": pd.DataFrame({"code": ["FR"]}),
+        ...                 "product": pd.DataFrame({"code": ["0101", "0102", "0201"]})},
+        ...     split_filters={"reporter": {}, "product": {}},
+        ...     products_step=10,
+        ... )
+        >>> [q.dimensions["product"] for q in batched]
+        [['0101', '0102'], '0201']
     """
-    # Paramètres non encore supportés (granularité inchangée tant que les limites de l'API
-    # Eurostat pour des lots de produits ne sont pas mesurées)
-    if products_step is not None and products_step > 1:
-        raise NotImplementedError(
-            f"products_step={products_step} is not supported yet: product batches "
-            "require measuring the Eurostat API limits first (PR-03). Use 1."
-        )
+    # Fenêtres de périodes non encore supportées
     if period_windows is not None:
-        raise NotImplementedError(
-            "period_windows is not supported yet (PD-07): set it to null."
-        )
+        raise NotImplementedError("period_windows is not supported yet: set it to null.")
 
     # Vérification que 'split_filters' et 'dims_codes' partagent les mêmes clés
     if set(split_filters.keys()) != set(dims_codes.keys()):
@@ -548,7 +592,10 @@ def build_eurostat_queries(
             },
             start_period=start_period,
         )
-        for product in split_dims_codes[_PRODUCT_DIM]
+        for product in (
+            batch[0] if len(batch) == 1 else batch
+            for batch in chapter_batches(split_dims_codes[_PRODUCT_DIM], products_step)
+        )
         for inner in itertools.product(*(split_dims_codes[dim] for dim in inner_dims))
     ]
 

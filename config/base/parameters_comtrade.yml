@@ -50,7 +50,10 @@ comtrade:
   parameters:
     # Données annuelles
     C_A_HS: &params_c_a_hs
-      # Nombre de codes produits par requête
+      # Nombre de codes produits par requête. Une réponse au-delà du plafond d'enregistrements
+      # de l'abonnement (250 000 en premium institutionnel) est subdivisée par statflows en
+      # requêtes plus petites. La valeur entre dans la clé du registre de téléchargement :
+      # la changer après le premier téléchargement fait tout redemander
       products_step: 10
       # Plafond du nombre de requêtes (null = pas de plafond). null en production
       # ET en demo : le périmètre demo est borné par ses filtres de codes
@@ -154,11 +157,13 @@ comtrade:
         # Options DuckLake appliquées à l'ATTACH le temps du run (ex. {data_inlining_row_limit: 1000}) ;
         # null = aucune
         DUCKLAKE_OPTIONS: null
-      # Durée maximale d'un run (arrêt propre)
+      # Durée maximale d'un run (arrêt propre, contrôlée entre deux requêtes). La
+      # publication du daily attend ce téléchargement et doit finir avant le délai de 23 h,
+      # comme la branche Comext (même budget). N'entre dans aucune empreinte
       MAX_RUNTIME:
         WEEKS: 0
         DAYS: 0
-        HOURS: 10
+        HOURS: 13
         MINUTES: 0
         SECONDS: 0
       # Part maximale de requêtes en échec tolérée : au-delà, le nœud échoue et l'étape

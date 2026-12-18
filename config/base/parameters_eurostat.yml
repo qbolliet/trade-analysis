@@ -100,10 +100,14 @@ eurostat:
   # toutes les années en une requête)
   parameters:
     DS-045409:
-      # Nombre de codes produits par requête. Seule la valeur 1 est supportée : les
-      # lots de produits sont un risque ouvert (longueur d'URL et taille de
-      # réponse SDMX) ; une valeur > 1 lève NotImplementedError
-      products_step: 1
+      # Nombre maximal de codes produits d'un même chapitre par requête (lot). Mesuré sur
+      # l'API Comext : jusqu'à 10 codes, réponse immédiate aux lignes identiques à celles
+      # des requêtes unitaires ; au-delà, la requête part en file de traitement
+      # asynchrone (réponse « queued », illisible par le client) ou échoue (HTTP 500 à
+      # 20 codes). Les lots divisent par 10 le nombre de requêtes du rattrapage. La
+      # valeur entre dans la clé du registre de téléchargement : la changer après le
+      # premier téléchargement fait tout redemander (sans recalcul aval à données égales)
+      products_step: 10
       # Plafond du nombre de requêtes (null = pas de plafond). null en production
       # ET en demo : le périmètre demo est borné par ses filtres de codes
       max_queries: null
@@ -191,11 +195,15 @@ eurostat:
         # Options DuckLake appliquées à l'ATTACH le temps du run (ex. {data_inlining_row_limit: 1000}) ;
         # null = aucune
         DUCKLAKE_OPTIONS: null
-      # Durée maximale d'un run (arrêt propre)
+      # Durée maximale d'un run (arrêt propre, contrôlée entre deux requêtes). Le daily part
+      # à 1 h et doit finir avant son délai de 23 h : après le téléchargement viennent les
+      # partenaires des couples téléchargés, la publication et la maintenance, auxquels
+      # restent environ 9 h. N'entre dans aucune empreinte : se règle après les
+      # premières nuits de production, sur la durée mesurée des étapes suivantes
       MAX_RUNTIME:
         WEEKS: 0
         DAYS: 0
-        HOURS: 10
+        HOURS: 13
         MINUTES: 0
         SECONDS: 0
       # Part maximale de requêtes en échec tolérée : au-delà, le nœud échoue et l'étape

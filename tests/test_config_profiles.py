@@ -174,11 +174,12 @@ def test_interpolations_are_resolved_across_files() -> None:
 @pytest.mark.parametrize("env", ["base", "demo"])
 @pytest.mark.parametrize("name", ["comtrade", "eurostat"])
 def test_dataset_configs_have_uncapped_queries(name: str, env: str) -> None:
-    """``max_queries`` nul partout, dataflow déclaré, 10 h de run."""
+    """``max_queries`` nul partout, dataflow déclaré, 13 h de run (délai du daily : 23 h)."""
     config = load_parameters(env)[name]
     dataflow = config["DATAFLOW"]
     assert config["parameters"][dataflow]["max_queries"] is None
-    assert config["DOWNLOADS"][dataflow]["MAX_RUNTIME"]["HOURS"] == 10
+    runtime = config["DOWNLOADS"][dataflow]["MAX_RUNTIME"]
+    assert runtime == {"WEEKS": 0, "DAYS": 0, "HOURS": 13, "MINUTES": 0, "SECONDS": 0}
 
 
 @pytest.mark.parametrize("env", ["base", "demo"])

@@ -693,7 +693,9 @@ def method_fingerprint_params(spec: MethodSpec, config: SynthesisConfig) -> Dict
     * ``random_state``, for the methods drawing at random (``smaa``,
       ``cone_quantile``, ``kantorovich``) and for those bootstrapped;
     * ``smaa_n_draws`` for ``smaa`` and ``cone_quantile`` (shared draws),
-      ``smaa_k`` for ``smaa``, ``ot_dimension_limit`` for ``kantorovich``;
+      ``smaa_top_share`` and ``smaa_k`` for ``smaa`` (the depth of its confidence
+      factor, relative to the group size and capped), ``ot_dimension_limit`` for
+      ``kantorovich``;
     * ``bootstrap_n``, ``bootstrap_ci`` and ``bootstrap_levels`` when the
       method is listed in ``bootstrap_methods``.
 
@@ -718,6 +720,10 @@ def method_fingerprint_params(spec: MethodSpec, config: SynthesisConfig) -> Dict
         ...     MethodSpec(name="mpi", kind="mpi"), SynthesisConfig(metric_columns=("HHI",)))
         >>> params["metrics"], params["normalization"], "random_state" in params
         (['HHI'], 'minmax', False)
+        >>> smaa = method_fingerprint_params(
+        ...     MethodSpec(name="smaa", kind="smaa"), SynthesisConfig(metric_columns=("HHI",)))
+        >>> smaa["smaa_top_share"], smaa["smaa_k"]
+        (0.1, 50)
     """
     entry = registry_entry(spec.kind)
     metrics = method_metrics(spec, config)
@@ -748,6 +754,9 @@ def method_fingerprint_params(spec: MethodSpec, config: SynthesisConfig) -> Dict
     if spec.kind in DRAW_PARAMETERS:
         params["smaa_n_draws"] = config.smaa_n_draws
     if spec.kind == "smaa":
+        # Profondeur relative et plafond : tous deux déterminent la tête du facteur de
+        # confiance, donc les valeurs du score
+        params["smaa_top_share"] = config.smaa_top_share
         params["smaa_k"] = config.smaa_k
     if spec.kind == "kantorovich":
         params["ot_dimension_limit"] = config.ot_dimension_limit

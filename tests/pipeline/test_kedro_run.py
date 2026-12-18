@@ -254,3 +254,44 @@ def test_kedro_run_command_on_the_test_environment(tmp_path: Path) -> None:
     )
     assert completed.returncode == 0, completed.stdout[-4000:] + completed.stderr[-4000:]
     assert (tmp_path / "reporting" / "metrics" / "publish_serving.json").exists()
+
+
+def test_comext_batches_replan_no_partner_on_unchanged_data(test_env: Path, monkeypatch) -> None:
+    # Une base remplie par des requêtes Comext unitaires, redemandée par lots à données
+    # égales, ne replanifie aucun partenaire : les unités restent les couples déclarant x
+    # produit, et un lot qui ne modifie aucune donnée ne date aucune modification
+    from tests.pipeline.fakes import FakeEurostatClient
+
+    # Quatre produits du chapitre 85, dont un sans aucun échange (réponse vide)
+    extra = {"854140": "Photosensitive devices", "854150": "Other semiconductor devices",
+             "854190": "Parts of semiconductor devices"}
+    monkeypatch.setattr(FakeEurostatClient, "extra_products", extra)
+    monkeypatch.setattr(FakeEurostatClient, "untraded_products", ("854190",))
+    products = ["280519", "300490", "810510", "854110", *extra]
+
+    def params(step: int) -> Dict[str, Any]:
+        return {"eurostat": {
+            "split_filters": {"DS-045409": {"product": {"include": products}}},
+            "parameters": {"DS-045409": {"products_step": step}},
+        }}
+
+    # ── 1. Requêtes unitaires : 3 déclarants x 7 produits ──────────────────────
+    _, metrics = _run(test_env, pipeline="daily", runtime_params=params(1))
+    assert _planned(metrics, "download_eurostat") == 3 * 7
+    assert metrics["download_eurostat"]["download/rows_written"] > 0
+    assert _recomputed(metrics, "compute_partner_vulnerabilities") > 0
+
+    # ── 2. Mêmes données, demandées par lots de 10 codes d'un même chapitre ────
+    # (chapitres 28, 30 et 81 : un code chacun ; chapitre 85 : un lot de quatre)
+    _, metrics = _run(test_env, pipeline="daily", runtime_params=params(10))
+    assert _planned(metrics, "download_eurostat") == 3 * 4
+    assert metrics["download_eurostat"]["units/failed"] == 0
+    # Lots jamais téléchargés : données reçues et réécrites, sans aucune modification
+    assert metrics["download_eurostat"]["download/rows_written"] > 0
+    assert metrics["download_eurostat"]["download/n_modified"] == 0
+    assert _recomputed(metrics, "compute_partner_vulnerabilities") == 0
+
+    # ── 3. Passe suivante par lots : rien à télécharger ni à recalculer ────────
+    _, metrics = _run(test_env, pipeline="daily", runtime_params=params(10))
+    assert metrics["download_eurostat"]["download/rows_written"] == 0
+    assert _recomputed(metrics, "compute_partner_vulnerabilities") == 0

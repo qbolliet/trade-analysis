@@ -41,3 +41,34 @@ def test_registry_view_exposes_data_modification_marks(tmp_path: Path) -> None:
     assert marks[("DE", "01")].is_empty
     assert set(marks) == set(view.pairs_last_download())
     assert view.batches_marks_by_year()[2023][("01",)].snapshot == 7
+
+
+def test_batch_redownload_of_unchanged_data_keeps_the_pair_marks(tmp_path: Path) -> None:
+    # Base remplie par des requêtes unitaires, puis redemandée par lots à données égales :
+    # statflows enregistre les lots sans modification (last_modified nul), les marques par
+    # couple restent celles des requêtes unitaires et aucun partenaire n'est replanifié
+    unit = {"agency": "ESTAT", "dataflow": "DS", "last_download": "2026-10-14T03:00:00+00:00"}
+    entries = {
+        "u1": {**unit, "last_modified": "2026-10-02T03:00:00+00:00", "last_modified_snapshot": 12,
+               "params": {"dimensions": {"reporter": "FR", "product": "850110"}}},
+        "u2": {**unit, "last_modified": "2026-10-03T03:00:00+00:00", "last_modified_snapshot": 13,
+               "params": {"dimensions": {"reporter": "FR", "product": "850120"}}},
+        # Produit toujours vide : couple présent, marque vide
+        "u3": {**unit, "last_modified": None, "last_modified_snapshot": None,
+               "params": {"dimensions": {"reporter": "FR", "product": "850190"}}},
+    }
+    path = tmp_path / "registry.json"
+    path.write_text(json.dumps({"DOWNLOADS": entries}), encoding="utf-8")
+    before = DownloadRegistryView(path).pairs_last_modified()
+
+    entries["b1"] = {
+        "agency": "ESTAT", "dataflow": "DS", "last_download": "2026-12-18T03:00:00+00:00",
+        "last_modified": None, "last_modified_snapshot": None,
+        "params": {"dimensions": {"reporter": "FR", "product": ["850110", "850120", "850190"]}},
+    }
+    path.write_text(json.dumps({"DOWNLOADS": entries}), encoding="utf-8")
+    view = DownloadRegistryView(path)
+    assert view.pairs_last_modified() == before
+    assert before[("FR", "850190")].is_empty
+    # Les couples du lot, produit vide compris, sont ceux des requêtes unitaires
+    assert set(view.pairs_last_download()) == set(before)

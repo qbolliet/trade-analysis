@@ -146,6 +146,12 @@ clients.eurostat:
 clients.comtrade:
   type: armature.kedro.datasets.ClientFactoryDataset
   factory: statflows.ComtradeClient
+  # Clé (credentials comtrade_api) et abonnement vont ensemble : qui change de clé change
+  # cet abonnement. Il fixe les quotas appliqués par statflows (premium_institutional :
+  # appels par jour illimités, 250 000 lignes par appel) ; un plafond déclaré au-dessus de
+  # celui de la clé ferait accepter comme complètes des réponses tronquées
+  options:
+    subscription: premium_institutional
   credentials: comtrade_api
 
 clients.unsd:

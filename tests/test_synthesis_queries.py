@@ -179,9 +179,13 @@ def test_synthesis_config_from_params_coercions() -> None:
             "polarities": [["HHI", -1]],
             "bootstrap_methods": ["critic_sum"],
             "random_state": 7,
+            # Méthode bootstrappée déclarée : la configuration refuse un bootstrap sur une
+            # méthode absente
             "methods": [
                 {"name": "mpi", "kind": "mpi"},
                 {"name": "rk", "kind": "rank_mean", "levels": ["global"]},
+                {"name": "critic_sum", "kind": "weighted",
+                 "params": {"weighting": "critic", "aggregation": "weighted_sum"}},
             ],
         }
     )
@@ -191,7 +195,7 @@ def test_synthesis_config_from_params_coercions() -> None:
     assert config.polarities == (("HHI", -1),)
     assert config.bootstrap_methods == ("critic_sum",)
     assert config.random_state == 7
-    assert isinstance(config.methods, tuple) and len(config.methods) == 2
+    assert isinstance(config.methods, tuple) and len(config.methods) == 3
     assert config.methods[0].name == "mpi" and config.methods[0].kind == "mpi"
     assert config.methods[1].levels == ("global",)
 

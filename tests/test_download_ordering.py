@@ -19,7 +19,8 @@ from trade_analysis.steps.downloads import (
     resolve_periods,
 )
 from armature.steps.downloads import cap_queries
-from trade_analysis.steps.downloads import build_eurostat_queries
+from trade_analysis.io.registry_views import split_codes
+from trade_analysis.steps.downloads import build_eurostat_queries, eurostat_shard_key
 
 
 # ──────────────────────────────────────────────────────────────────────
@@ -212,12 +213,62 @@ def test_eurostat_identity_key_ignores_start_period() -> None:
     assert [q.identity_key() for q in with_start] == [q.identity_key() for q in without]
 
 
-@pytest.mark.parametrize(
-    "kwargs", [{"products_step": 2}, {"period_windows": [[2015, None], [1988, 2014]]}]
-)
-def test_eurostat_unsupported_parameters(kwargs: dict) -> None:
-    """Lots de produits (PR-03) et fenêtres de périodes (PD-07) : non implémentés."""
+def test_eurostat_unsupported_period_windows() -> None:
+    """Fenêtres de périodes : non implémentées."""
     with pytest.raises(NotImplementedError):
         build_eurostat_queries(
-            "DS-045409", _eurostat_dims(), {}, _eurostat_filters(), **kwargs
+            "DS-045409", _eurostat_dims(), {}, _eurostat_filters(),
+            period_windows=[[2015, None], [1988, 2014]],
         )
+
+
+def _batch_dims() -> dict:
+    return {
+        "reporter": _codes(["DE", "FR"]),
+        "product": _codes(["28", "2805", "280530", "280540", "30", "300490", "854140"]),
+    }
+
+
+def _batch_filters() -> dict:
+    return {
+        "reporter": {**_NULL_FILTERS, "include": ["FR", "DE"]},
+        "product": dict(_NULL_FILTERS),
+    }
+
+
+def test_eurostat_product_batches_stay_within_a_chapter() -> None:
+    """Lots d'au plus N codes d'un même chapitre, ordre produit-majeur conservé."""
+    queries = build_eurostat_queries(
+        "DS-045409", _batch_dims(), {"freq": "A"}, _batch_filters(), products_step=3,
+    )
+    assert [(q.dimensions["product"], q.dimensions["reporter"]) for q in queries] == [
+        (["28", "2805", "280530"], "FR"), (["28", "2805", "280530"], "DE"),
+        ("280540", "FR"), ("280540", "DE"),
+        (["30", "300490"], "FR"), (["30", "300490"], "DE"),
+        ("854140", "FR"), ("854140", "DE"),
+    ]
+    # Fragment du registre : toujours le seul déclarant
+    assert [eurostat_shard_key(q) for q in queries] == ["FR", "DE"] * 4
+    # Concaténation des lots = liste des produits unitaires, dans le même ordre
+    units = build_eurostat_queries("DS-045409", _batch_dims(), {"freq": "A"}, _batch_filters())
+    flattened = [code for q in queries[::2] for code in split_codes(q.dimensions["product"])]
+    assert flattened == [q.dimensions["product"] for q in units[::2]]
+
+
+def test_eurostat_single_product_batch_keeps_the_unit_query() -> None:
+    """Un lot d'un seul code est la requête unitaire : même clé de registre."""
+    units = build_eurostat_queries("DS-045409", _batch_dims(), {"freq": "A"}, _batch_filters())
+    batched = build_eurostat_queries(
+        "DS-045409", _batch_dims(), {"freq": "A"}, _batch_filters(), products_step=10,
+    )
+    singles = [q for q in batched if isinstance(q.dimensions["product"], str)]
+    assert singles and {q.identity_key() for q in singles} <= {q.identity_key() for q in units}
+    assert build_eurostat_queries(
+        "DS-045409", _batch_dims(), {"freq": "A"}, _batch_filters(), products_step=1,
+    ) == units
+
+
+@pytest.mark.parametrize("step", [0, -1, 2.5, True])
+def test_eurostat_products_step_must_be_a_positive_integer(step: Any) -> None:
+    with pytest.raises(ValueError):
+        build_eurostat_queries("DS-045409", _batch_dims(), {}, _batch_filters(), products_step=step)

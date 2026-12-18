@@ -67,6 +67,14 @@
 #      l'image ne contient pas le paquet `trade_analysis`. Le dépôt d'image, les
 #      ressources et leurs spécifications restent identiques ; la production fixe une
 #      étiquette `sha-<court>` par ses valeurs.
+#  11. Adoption avant le lancement de la production (F-05), sur des bases vides : SMAA
+#      corrigé de tradestat v0.3.0 (empreinte de la méthode `smaa`, `revision` de
+#      « coherence » montée par `lock --bump`, `code_hash` des noms acceptés par
+#      `lock --accept`), abonnement Comtrade déclaré, budget de temps des
+#      téléchargements, lots de produits Comext. Exception admise à la règle 5 : la
+#      production démarre avec ces valeurs, rien n'est recalculé en production. Ces
+#      entrées prouvent que rien d'autre ne bouge ; elles sont retirées avec les
+#      références du découpage.
 #
 # Schéma d'une entrée de `changes` :
 #
@@ -5175,3 +5183,570 @@ changes:
   justification: '10. Étiquette d''image par défaut : `main`, publiée par la CI du projet ; l''ancienne
     étiquette désigne une image sans le paquet `trade_analysis`.'
   prompt: R-11
+- reference: api-kedro_pipeline.json
+  path: /trade_analysis.steps.downloads/chapter_batches
+  before: null
+  after:
+    kind: function
+    qualified_name: trade_analysis.steps.downloads.chapter_batches
+    signature: '(products: ''Sequence[str]'', step: ''int'') -> ''List[List[str]]'''
+  justification: '11. Adoption avant le lancement : nouvelle fonction `chapter_batches` (lots de produits Comext d''un
+    même chapitre, au plus `products_step` codes) ; aucune autre fonction ne change.'
+  prompt: F-05
+- reference: api-tradestat.json
+  path: /tradestat/SynthesisConfig/signature
+  before: '(context_columns: ''Tuple[str, ...]'' = (''freq'', ''flow'', ''indicators'', ''TIME_PERIOD''), reporter_col:
+    ''str'' = ''reporter'', product_col: ''str'' = ''product'', metric_columns: ''Tuple[str, ...]'' = (''HHI'', ''CDI2'',
+    ''CDI3''), polarities: ''Tuple[Tuple[str, int], ...]'' = (), levels: ''Tuple[str, ...]'' = (''by_product'', ''by_reporter'',
+    ''global''), methods: ''Tuple[MethodSpec, ...]'' = (MethodSpec(name=''pareto'', kind=''pareto'', metrics=None, normalization=None,
+    params={''epsilon'': 0.1, ''epsilon_scale'': ''mad'', ''reduce'': {''threshold'': 0.3}, ''layers'': True}, min_group_size=None,
+    levels=None), MethodSpec(name=''pareto_global'', kind=''pareto'', metrics=None, normalization=None, params={''epsilon'':
+    0.1, ''reduce'': {''threshold'': 0.3}, ''layers'': False}, min_group_size=None, levels=(''global'',)), MethodSpec(name=''rank_mean'',
+    kind=''rank_mean'', metrics=None, normalization=None, params={}, min_group_size=None, levels=None), MethodSpec(name=''entropy_sum'',
+    kind=''weighted'', metrics=None, normalization=None, params={''weighting'': ''entropy'', ''aggregation'': ''weighted_sum''},
+    min_group_size=None, levels=None), MethodSpec(name=''critic_sum'', kind=''weighted'', metrics=None, normalization=None,
+    params={''weighting'': ''critic'', ''aggregation'': ''weighted_sum'', ''weighting_params'': {''method'': ''spearman'',
+    ''scale'': ''mad''}}, min_group_size=None, levels=None), MethodSpec(name=''auto_sum'', kind=''weighted'', metrics=None,
+    normalization=None, params={''weighting'': ''auto'', ''aggregation'': ''weighted_sum''}, min_group_size=None, levels=None),
+    MethodSpec(name=''auto_geo'', kind=''weighted'', metrics=None, normalization=None, params={''weighting'': ''auto'',
+    ''aggregation'': ''geometric_mean'', ''aggregation_params'': {''epsilon'': 0.001}}, min_group_size=None, levels=None),
+    MethodSpec(name=''mpi'', kind=''mpi'', metrics=None, normalization=None, params={}, min_group_size=None, levels=None),
+    MethodSpec(name=''topsis_critic'', kind=''topsis'', metrics=None, normalization=None, params={''weighting'': ''critic'',
+    ''robust'': True}, min_group_size=None, levels=None), MethodSpec(name=''vikor_critic'', kind=''vikor'', metrics=None,
+    normalization=None, params={''weighting'': ''critic'', ''v'': 0.5}, min_group_size=None, levels=None), MethodSpec(name=''bod'',
+    kind=''bod'', metrics=None, normalization=None, params={''rho'': 4.0, ''restriction'': ''assurance_region''}, min_group_size=None,
+    levels=None), MethodSpec(name=''whitened'', kind=''whitened_projection'', metrics=None, normalization=None, params={''covariance_estimator'':
+    ''mcd''}, min_group_size=None, levels=None), MethodSpec(name=''kantorovich'', kind=''kantorovich'', metrics=(''HHI'',
+    ''CDI2'', ''CDI3'', ''WORLD_HHI''), normalization=None, params={''epsilon'': 0.1, ''n_target'': 4096, ''fit_sample_size'':
+    20000, ''alpha'': 0.05, ''theta0_degrees'': 60.0, ''conformal'': ''split'', ''alert'': ''projected''}, min_group_size=None,
+    levels=None), MethodSpec(name=''smaa'', kind=''smaa'', metrics=None, normalization=None, params={''aggregation'':
+    ''weighted_sum''}, min_group_size=None, levels=None), MethodSpec(name=''cone_quantile'', kind=''cone_quantile'',
+    metrics=None, normalization=None, params={}, min_group_size=None, levels=None)), normalization: ''str'' = ''minmax'',
+    winsorize_quantile: ''Optional[float]'' = None, min_group_size: ''int'' = 30, rank_ties: ''str'' = ''average'', consensus:
+    ''Tuple[str, ...]'' = (''borda'', ''copeland''), consensus_top_n: ''int'' = 100, smaa_n_draws: ''int'' = 2000, smaa_k:
+    ''int'' = 50, bootstrap_methods: ''Tuple[str, ...]'' = (), bootstrap_n: ''int'' = 50, bootstrap_ci: ''float'' = 0.9,
+    bootstrap_levels: ''Tuple[str, ...]'' = (''by_product'', ''by_reporter''), random_state: ''int'' = 0, ot_dimension_limit:
+    ''int'' = 8, artifact_top_n: ''int'' = 50) -> None'
+  after: '(context_columns: ''Tuple[str, ...]'' = (''freq'', ''flow'', ''indicators'', ''TIME_PERIOD''), reporter_col:
+    ''str'' = ''reporter'', product_col: ''str'' = ''product'', metric_columns: ''Tuple[str, ...]'' = (''HHI'', ''CDI2'',
+    ''CDI3''), polarities: ''Tuple[Tuple[str, int], ...]'' = (), levels: ''Tuple[str, ...]'' = (''by_product'', ''by_reporter'',
+    ''global''), methods: ''Tuple[MethodSpec, ...]'' = (MethodSpec(name=''pareto'', kind=''pareto'', metrics=None, normalization=None,
+    params={''epsilon'': 0.1, ''epsilon_scale'': ''mad'', ''reduce'': {''threshold'': 0.3}, ''layers'': True}, min_group_size=None,
+    levels=None), MethodSpec(name=''pareto_global'', kind=''pareto'', metrics=None, normalization=None, params={''epsilon'':
+    0.1, ''reduce'': {''threshold'': 0.3}, ''layers'': False}, min_group_size=None, levels=(''global'',)), MethodSpec(name=''rank_mean'',
+    kind=''rank_mean'', metrics=None, normalization=None, params={}, min_group_size=None, levels=None), MethodSpec(name=''entropy_sum'',
+    kind=''weighted'', metrics=None, normalization=None, params={''weighting'': ''entropy'', ''aggregation'': ''weighted_sum''},
+    min_group_size=None, levels=None), MethodSpec(name=''critic_sum'', kind=''weighted'', metrics=None, normalization=None,
+    params={''weighting'': ''critic'', ''aggregation'': ''weighted_sum'', ''weighting_params'': {''method'': ''spearman'',
+    ''scale'': ''mad''}}, min_group_size=None, levels=None), MethodSpec(name=''auto_sum'', kind=''weighted'', metrics=None,
+    normalization=None, params={''weighting'': ''auto'', ''aggregation'': ''weighted_sum''}, min_group_size=None, levels=None),
+    MethodSpec(name=''auto_geo'', kind=''weighted'', metrics=None, normalization=None, params={''weighting'': ''auto'',
+    ''aggregation'': ''geometric_mean'', ''aggregation_params'': {''epsilon'': 0.001}}, min_group_size=None, levels=None),
+    MethodSpec(name=''mpi'', kind=''mpi'', metrics=None, normalization=None, params={}, min_group_size=None, levels=None),
+    MethodSpec(name=''topsis_critic'', kind=''topsis'', metrics=None, normalization=None, params={''weighting'': ''critic'',
+    ''robust'': True}, min_group_size=None, levels=None), MethodSpec(name=''vikor_critic'', kind=''vikor'', metrics=None,
+    normalization=None, params={''weighting'': ''critic'', ''v'': 0.5}, min_group_size=None, levels=None), MethodSpec(name=''bod'',
+    kind=''bod'', metrics=None, normalization=None, params={''rho'': 4.0, ''restriction'': ''assurance_region''}, min_group_size=None,
+    levels=None), MethodSpec(name=''whitened'', kind=''whitened_projection'', metrics=None, normalization=None, params={''covariance_estimator'':
+    ''mcd''}, min_group_size=None, levels=None), MethodSpec(name=''kantorovich'', kind=''kantorovich'', metrics=None,
+    normalization=None, params={''epsilon'': 0.1, ''n_target'': 4096, ''fit_sample_size'': 20000, ''alpha'': 0.05, ''theta0_degrees'':
+    60.0, ''conformal'': ''split'', ''alert'': ''projected''}, min_group_size=None, levels=None), MethodSpec(name=''smaa'',
+    kind=''smaa'', metrics=None, normalization=None, params={''aggregation'': ''weighted_sum''}, min_group_size=None,
+    levels=None), MethodSpec(name=''cone_quantile'', kind=''cone_quantile'', metrics=None, normalization=None, params={},
+    min_group_size=None, levels=None)), normalization: ''str'' = ''minmax'', winsorize_quantile: ''Optional[float]''
+    = None, min_group_size: ''int'' = 30, rank_ties: ''str'' = ''average'', consensus: ''Tuple[str, ...]'' = (''borda'',
+    ''copeland''), consensus_top_n: ''int'' = 100, smaa_n_draws: ''int'' = 2000, smaa_k: ''Optional[int]'' = 50, bootstrap_methods:
+    ''Tuple[str, ...]'' = (), bootstrap_n: ''int'' = 50, bootstrap_ci: ''float'' = 0.9, bootstrap_levels: ''Tuple[str,
+    ...]'' = (''by_product'', ''by_reporter''), random_state: ''int'' = 0, ot_dimension_limit: ''int'' = 8, artifact_top_n:
+    ''int'' = 50, smaa_top_share: ''float'' = 0.1) -> None'
+  justification: '11. Adoption avant le lancement : API publique de tradestat v0.3.0 (SMAA à profondeur relative `smaa_top_share`,
+    plafond `smaa_k` facultatif, `smaa_effective_depth`, validation de `SynthesisConfig`).'
+  prompt: F-05
+- reference: api-tradestat.json
+  path: /tradestat.trade/SynthesisConfig/signature
+  before: '(context_columns: ''Tuple[str, ...]'' = (''freq'', ''flow'', ''indicators'', ''TIME_PERIOD''), reporter_col:
+    ''str'' = ''reporter'', product_col: ''str'' = ''product'', metric_columns: ''Tuple[str, ...]'' = (''HHI'', ''CDI2'',
+    ''CDI3''), polarities: ''Tuple[Tuple[str, int], ...]'' = (), levels: ''Tuple[str, ...]'' = (''by_product'', ''by_reporter'',
+    ''global''), methods: ''Tuple[MethodSpec, ...]'' = (MethodSpec(name=''pareto'', kind=''pareto'', metrics=None, normalization=None,
+    params={''epsilon'': 0.1, ''epsilon_scale'': ''mad'', ''reduce'': {''threshold'': 0.3}, ''layers'': True}, min_group_size=None,
+    levels=None), MethodSpec(name=''pareto_global'', kind=''pareto'', metrics=None, normalization=None, params={''epsilon'':
+    0.1, ''reduce'': {''threshold'': 0.3}, ''layers'': False}, min_group_size=None, levels=(''global'',)), MethodSpec(name=''rank_mean'',
+    kind=''rank_mean'', metrics=None, normalization=None, params={}, min_group_size=None, levels=None), MethodSpec(name=''entropy_sum'',
+    kind=''weighted'', metrics=None, normalization=None, params={''weighting'': ''entropy'', ''aggregation'': ''weighted_sum''},
+    min_group_size=None, levels=None), MethodSpec(name=''critic_sum'', kind=''weighted'', metrics=None, normalization=None,
+    params={''weighting'': ''critic'', ''aggregation'': ''weighted_sum'', ''weighting_params'': {''method'': ''spearman'',
+    ''scale'': ''mad''}}, min_group_size=None, levels=None), MethodSpec(name=''auto_sum'', kind=''weighted'', metrics=None,
+    normalization=None, params={''weighting'': ''auto'', ''aggregation'': ''weighted_sum''}, min_group_size=None, levels=None),
+    MethodSpec(name=''auto_geo'', kind=''weighted'', metrics=None, normalization=None, params={''weighting'': ''auto'',
+    ''aggregation'': ''geometric_mean'', ''aggregation_params'': {''epsilon'': 0.001}}, min_group_size=None, levels=None),
+    MethodSpec(name=''mpi'', kind=''mpi'', metrics=None, normalization=None, params={}, min_group_size=None, levels=None),
+    MethodSpec(name=''topsis_critic'', kind=''topsis'', metrics=None, normalization=None, params={''weighting'': ''critic'',
+    ''robust'': True}, min_group_size=None, levels=None), MethodSpec(name=''vikor_critic'', kind=''vikor'', metrics=None,
+    normalization=None, params={''weighting'': ''critic'', ''v'': 0.5}, min_group_size=None, levels=None), MethodSpec(name=''bod'',
+    kind=''bod'', metrics=None, normalization=None, params={''rho'': 4.0, ''restriction'': ''assurance_region''}, min_group_size=None,
+    levels=None), MethodSpec(name=''whitened'', kind=''whitened_projection'', metrics=None, normalization=None, params={''covariance_estimator'':
+    ''mcd''}, min_group_size=None, levels=None), MethodSpec(name=''kantorovich'', kind=''kantorovich'', metrics=(''HHI'',
+    ''CDI2'', ''CDI3'', ''WORLD_HHI''), normalization=None, params={''epsilon'': 0.1, ''n_target'': 4096, ''fit_sample_size'':
+    20000, ''alpha'': 0.05, ''theta0_degrees'': 60.0, ''conformal'': ''split'', ''alert'': ''projected''}, min_group_size=None,
+    levels=None), MethodSpec(name=''smaa'', kind=''smaa'', metrics=None, normalization=None, params={''aggregation'':
+    ''weighted_sum''}, min_group_size=None, levels=None), MethodSpec(name=''cone_quantile'', kind=''cone_quantile'',
+    metrics=None, normalization=None, params={}, min_group_size=None, levels=None)), normalization: ''str'' = ''minmax'',
+    winsorize_quantile: ''Optional[float]'' = None, min_group_size: ''int'' = 30, rank_ties: ''str'' = ''average'', consensus:
+    ''Tuple[str, ...]'' = (''borda'', ''copeland''), consensus_top_n: ''int'' = 100, smaa_n_draws: ''int'' = 2000, smaa_k:
+    ''int'' = 50, bootstrap_methods: ''Tuple[str, ...]'' = (), bootstrap_n: ''int'' = 50, bootstrap_ci: ''float'' = 0.9,
+    bootstrap_levels: ''Tuple[str, ...]'' = (''by_product'', ''by_reporter''), random_state: ''int'' = 0, ot_dimension_limit:
+    ''int'' = 8, artifact_top_n: ''int'' = 50) -> None'
+  after: '(context_columns: ''Tuple[str, ...]'' = (''freq'', ''flow'', ''indicators'', ''TIME_PERIOD''), reporter_col:
+    ''str'' = ''reporter'', product_col: ''str'' = ''product'', metric_columns: ''Tuple[str, ...]'' = (''HHI'', ''CDI2'',
+    ''CDI3''), polarities: ''Tuple[Tuple[str, int], ...]'' = (), levels: ''Tuple[str, ...]'' = (''by_product'', ''by_reporter'',
+    ''global''), methods: ''Tuple[MethodSpec, ...]'' = (MethodSpec(name=''pareto'', kind=''pareto'', metrics=None, normalization=None,
+    params={''epsilon'': 0.1, ''epsilon_scale'': ''mad'', ''reduce'': {''threshold'': 0.3}, ''layers'': True}, min_group_size=None,
+    levels=None), MethodSpec(name=''pareto_global'', kind=''pareto'', metrics=None, normalization=None, params={''epsilon'':
+    0.1, ''reduce'': {''threshold'': 0.3}, ''layers'': False}, min_group_size=None, levels=(''global'',)), MethodSpec(name=''rank_mean'',
+    kind=''rank_mean'', metrics=None, normalization=None, params={}, min_group_size=None, levels=None), MethodSpec(name=''entropy_sum'',
+    kind=''weighted'', metrics=None, normalization=None, params={''weighting'': ''entropy'', ''aggregation'': ''weighted_sum''},
+    min_group_size=None, levels=None), MethodSpec(name=''critic_sum'', kind=''weighted'', metrics=None, normalization=None,
+    params={''weighting'': ''critic'', ''aggregation'': ''weighted_sum'', ''weighting_params'': {''method'': ''spearman'',
+    ''scale'': ''mad''}}, min_group_size=None, levels=None), MethodSpec(name=''auto_sum'', kind=''weighted'', metrics=None,
+    normalization=None, params={''weighting'': ''auto'', ''aggregation'': ''weighted_sum''}, min_group_size=None, levels=None),
+    MethodSpec(name=''auto_geo'', kind=''weighted'', metrics=None, normalization=None, params={''weighting'': ''auto'',
+    ''aggregation'': ''geometric_mean'', ''aggregation_params'': {''epsilon'': 0.001}}, min_group_size=None, levels=None),
+    MethodSpec(name=''mpi'', kind=''mpi'', metrics=None, normalization=None, params={}, min_group_size=None, levels=None),
+    MethodSpec(name=''topsis_critic'', kind=''topsis'', metrics=None, normalization=None, params={''weighting'': ''critic'',
+    ''robust'': True}, min_group_size=None, levels=None), MethodSpec(name=''vikor_critic'', kind=''vikor'', metrics=None,
+    normalization=None, params={''weighting'': ''critic'', ''v'': 0.5}, min_group_size=None, levels=None), MethodSpec(name=''bod'',
+    kind=''bod'', metrics=None, normalization=None, params={''rho'': 4.0, ''restriction'': ''assurance_region''}, min_group_size=None,
+    levels=None), MethodSpec(name=''whitened'', kind=''whitened_projection'', metrics=None, normalization=None, params={''covariance_estimator'':
+    ''mcd''}, min_group_size=None, levels=None), MethodSpec(name=''kantorovich'', kind=''kantorovich'', metrics=None,
+    normalization=None, params={''epsilon'': 0.1, ''n_target'': 4096, ''fit_sample_size'': 20000, ''alpha'': 0.05, ''theta0_degrees'':
+    60.0, ''conformal'': ''split'', ''alert'': ''projected''}, min_group_size=None, levels=None), MethodSpec(name=''smaa'',
+    kind=''smaa'', metrics=None, normalization=None, params={''aggregation'': ''weighted_sum''}, min_group_size=None,
+    levels=None), MethodSpec(name=''cone_quantile'', kind=''cone_quantile'', metrics=None, normalization=None, params={},
+    min_group_size=None, levels=None)), normalization: ''str'' = ''minmax'', winsorize_quantile: ''Optional[float]''
+    = None, min_group_size: ''int'' = 30, rank_ties: ''str'' = ''average'', consensus: ''Tuple[str, ...]'' = (''borda'',
+    ''copeland''), consensus_top_n: ''int'' = 100, smaa_n_draws: ''int'' = 2000, smaa_k: ''Optional[int]'' = 50, bootstrap_methods:
+    ''Tuple[str, ...]'' = (), bootstrap_n: ''int'' = 50, bootstrap_ci: ''float'' = 0.9, bootstrap_levels: ''Tuple[str,
+    ...]'' = (''by_product'', ''by_reporter''), random_state: ''int'' = 0, ot_dimension_limit: ''int'' = 8, artifact_top_n:
+    ''int'' = 50, smaa_top_share: ''float'' = 0.1) -> None'
+  justification: '11. Adoption avant le lancement : API publique de tradestat v0.3.0 (SMAA à profondeur relative `smaa_top_share`,
+    plafond `smaa_k` facultatif, `smaa_effective_depth`, validation de `SynthesisConfig`).'
+  prompt: F-05
+- reference: api-tradestat.json
+  path: /tradestat.trade/recommended_workflow/signature
+  before: '(df_data: ''pd.DataFrame'', config: ''AggregationConfig'', *, normalization: ''str'' = ''minmax'', winsorize_quantile:
+    ''Optional[float]'' = None, weighting: ''str'' = ''auto'', smaa_n_draws: ''int'' = 10000, smaa_k: ''int'' = 50, smaa_batch_size:
+    ''int'' = 256, bootstrap_n: ''int'' = 50, dispute_fraction: ''float'' = 0.01, consider_optimal_transport: ''bool''
+    = True, ot_dimension_limit: ''int'' = 6, ot_min_group_size: ''int'' = 500, random_state: ''Optional[int]'' = None)
+    -> ''Tuple[pd.DataFrame, AggregationReport]'''
+  after: '(df_data: ''pd.DataFrame'', config: ''AggregationConfig'', *, normalization: ''str'' = ''minmax'', winsorize_quantile:
+    ''Optional[float]'' = None, weighting: ''str'' = ''auto'', smaa_n_draws: ''int'' = 10000, smaa_k: ''Optional[int]''
+    = 50, smaa_top_share: ''float'' = 0.1, smaa_batch_size: ''int'' = 256, bootstrap_n: ''int'' = 50, dispute_fraction:
+    ''float'' = 0.01, consider_optimal_transport: ''bool'' = True, ot_dimension_limit: ''int'' = 6, ot_min_group_size:
+    ''int'' = 500, random_state: ''Optional[int]'' = None) -> ''Tuple[pd.DataFrame, AggregationReport]'''
+  justification: '11. Adoption avant le lancement : API publique de tradestat v0.3.0 (SMAA à profondeur relative `smaa_top_share`,
+    plafond `smaa_k` facultatif, `smaa_effective_depth`, validation de `SynthesisConfig`).'
+  prompt: F-05
+- reference: api-tradestat.json
+  path: /tradestat.trade/validate_synthesis_config
+  before: null
+  after:
+    kind: function
+    qualified_name: tradestat.trade.validate_synthesis_config
+    signature: '(config: ''SynthesisConfig'') -> ''None'''
+  justification: '11. Adoption avant le lancement : API publique de tradestat v0.3.0 (SMAA à profondeur relative `smaa_top_share`,
+    plafond `smaa_k` facultatif, `smaa_effective_depth`, validation de `SynthesisConfig`).'
+  prompt: F-05
+- reference: api-tradestat.json
+  path: /tradestat.trade.aggregation/SmaaScorer/signature
+  before: '(aggregation: ''str'' = ''weighted_sum'', aggregation_params: ''Optional[Dict[str, Any]]'' = None, k: ''int''
+    = 50, n_draws: ''int'' = 2000, random_state: ''Optional[int]'' = 0) -> ''None'''
+  after: '(aggregation: ''str'' = ''weighted_sum'', aggregation_params: ''Optional[Dict[str, Any]]'' = None, k: ''Optional[int]''
+    = 50, n_draws: ''int'' = 2000, random_state: ''Optional[int]'' = 0, top_share: ''float'' = 0.1) -> ''None'''
+  justification: '11. Adoption avant le lancement : API publique de tradestat v0.3.0 (SMAA à profondeur relative `smaa_top_share`,
+    plafond `smaa_k` facultatif, `smaa_effective_depth`, validation de `SynthesisConfig`).'
+  prompt: F-05
+- reference: api-tradestat.json
+  path: /tradestat.trade.aggregation/SynthesisConfig/signature
+  before: '(context_columns: ''Tuple[str, ...]'' = (''freq'', ''flow'', ''indicators'', ''TIME_PERIOD''), reporter_col:
+    ''str'' = ''reporter'', product_col: ''str'' = ''product'', metric_columns: ''Tuple[str, ...]'' = (''HHI'', ''CDI2'',
+    ''CDI3''), polarities: ''Tuple[Tuple[str, int], ...]'' = (), levels: ''Tuple[str, ...]'' = (''by_product'', ''by_reporter'',
+    ''global''), methods: ''Tuple[MethodSpec, ...]'' = (MethodSpec(name=''pareto'', kind=''pareto'', metrics=None, normalization=None,
+    params={''epsilon'': 0.1, ''epsilon_scale'': ''mad'', ''reduce'': {''threshold'': 0.3}, ''layers'': True}, min_group_size=None,
+    levels=None), MethodSpec(name=''pareto_global'', kind=''pareto'', metrics=None, normalization=None, params={''epsilon'':
+    0.1, ''reduce'': {''threshold'': 0.3}, ''layers'': False}, min_group_size=None, levels=(''global'',)), MethodSpec(name=''rank_mean'',
+    kind=''rank_mean'', metrics=None, normalization=None, params={}, min_group_size=None, levels=None), MethodSpec(name=''entropy_sum'',
+    kind=''weighted'', metrics=None, normalization=None, params={''weighting'': ''entropy'', ''aggregation'': ''weighted_sum''},
+    min_group_size=None, levels=None), MethodSpec(name=''critic_sum'', kind=''weighted'', metrics=None, normalization=None,
+    params={''weighting'': ''critic'', ''aggregation'': ''weighted_sum'', ''weighting_params'': {''method'': ''spearman'',
+    ''scale'': ''mad''}}, min_group_size=None, levels=None), MethodSpec(name=''auto_sum'', kind=''weighted'', metrics=None,
+    normalization=None, params={''weighting'': ''auto'', ''aggregation'': ''weighted_sum''}, min_group_size=None, levels=None),
+    MethodSpec(name=''auto_geo'', kind=''weighted'', metrics=None, normalization=None, params={''weighting'': ''auto'',
+    ''aggregation'': ''geometric_mean'', ''aggregation_params'': {''epsilon'': 0.001}}, min_group_size=None, levels=None),
+    MethodSpec(name=''mpi'', kind=''mpi'', metrics=None, normalization=None, params={}, min_group_size=None, levels=None),
+    MethodSpec(name=''topsis_critic'', kind=''topsis'', metrics=None, normalization=None, params={''weighting'': ''critic'',
+    ''robust'': True}, min_group_size=None, levels=None), MethodSpec(name=''vikor_critic'', kind=''vikor'', metrics=None,
+    normalization=None, params={''weighting'': ''critic'', ''v'': 0.5}, min_group_size=None, levels=None), MethodSpec(name=''bod'',
+    kind=''bod'', metrics=None, normalization=None, params={''rho'': 4.0, ''restriction'': ''assurance_region''}, min_group_size=None,
+    levels=None), MethodSpec(name=''whitened'', kind=''whitened_projection'', metrics=None, normalization=None, params={''covariance_estimator'':
+    ''mcd''}, min_group_size=None, levels=None), MethodSpec(name=''kantorovich'', kind=''kantorovich'', metrics=(''HHI'',
+    ''CDI2'', ''CDI3'', ''WORLD_HHI''), normalization=None, params={''epsilon'': 0.1, ''n_target'': 4096, ''fit_sample_size'':
+    20000, ''alpha'': 0.05, ''theta0_degrees'': 60.0, ''conformal'': ''split'', ''alert'': ''projected''}, min_group_size=None,
+    levels=None), MethodSpec(name=''smaa'', kind=''smaa'', metrics=None, normalization=None, params={''aggregation'':
+    ''weighted_sum''}, min_group_size=None, levels=None), MethodSpec(name=''cone_quantile'', kind=''cone_quantile'',
+    metrics=None, normalization=None, params={}, min_group_size=None, levels=None)), normalization: ''str'' = ''minmax'',
+    winsorize_quantile: ''Optional[float]'' = None, min_group_size: ''int'' = 30, rank_ties: ''str'' = ''average'', consensus:
+    ''Tuple[str, ...]'' = (''borda'', ''copeland''), consensus_top_n: ''int'' = 100, smaa_n_draws: ''int'' = 2000, smaa_k:
+    ''int'' = 50, bootstrap_methods: ''Tuple[str, ...]'' = (), bootstrap_n: ''int'' = 50, bootstrap_ci: ''float'' = 0.9,
+    bootstrap_levels: ''Tuple[str, ...]'' = (''by_product'', ''by_reporter''), random_state: ''int'' = 0, ot_dimension_limit:
+    ''int'' = 8, artifact_top_n: ''int'' = 50) -> None'
+  after: '(context_columns: ''Tuple[str, ...]'' = (''freq'', ''flow'', ''indicators'', ''TIME_PERIOD''), reporter_col:
+    ''str'' = ''reporter'', product_col: ''str'' = ''product'', metric_columns: ''Tuple[str, ...]'' = (''HHI'', ''CDI2'',
+    ''CDI3''), polarities: ''Tuple[Tuple[str, int], ...]'' = (), levels: ''Tuple[str, ...]'' = (''by_product'', ''by_reporter'',
+    ''global''), methods: ''Tuple[MethodSpec, ...]'' = (MethodSpec(name=''pareto'', kind=''pareto'', metrics=None, normalization=None,
+    params={''epsilon'': 0.1, ''epsilon_scale'': ''mad'', ''reduce'': {''threshold'': 0.3}, ''layers'': True}, min_group_size=None,
+    levels=None), MethodSpec(name=''pareto_global'', kind=''pareto'', metrics=None, normalization=None, params={''epsilon'':
+    0.1, ''reduce'': {''threshold'': 0.3}, ''layers'': False}, min_group_size=None, levels=(''global'',)), MethodSpec(name=''rank_mean'',
+    kind=''rank_mean'', metrics=None, normalization=None, params={}, min_group_size=None, levels=None), MethodSpec(name=''entropy_sum'',
+    kind=''weighted'', metrics=None, normalization=None, params={''weighting'': ''entropy'', ''aggregation'': ''weighted_sum''},
+    min_group_size=None, levels=None), MethodSpec(name=''critic_sum'', kind=''weighted'', metrics=None, normalization=None,
+    params={''weighting'': ''critic'', ''aggregation'': ''weighted_sum'', ''weighting_params'': {''method'': ''spearman'',
+    ''scale'': ''mad''}}, min_group_size=None, levels=None), MethodSpec(name=''auto_sum'', kind=''weighted'', metrics=None,
+    normalization=None, params={''weighting'': ''auto'', ''aggregation'': ''weighted_sum''}, min_group_size=None, levels=None),
+    MethodSpec(name=''auto_geo'', kind=''weighted'', metrics=None, normalization=None, params={''weighting'': ''auto'',
+    ''aggregation'': ''geometric_mean'', ''aggregation_params'': {''epsilon'': 0.001}}, min_group_size=None, levels=None),
+    MethodSpec(name=''mpi'', kind=''mpi'', metrics=None, normalization=None, params={}, min_group_size=None, levels=None),
+    MethodSpec(name=''topsis_critic'', kind=''topsis'', metrics=None, normalization=None, params={''weighting'': ''critic'',
+    ''robust'': True}, min_group_size=None, levels=None), MethodSpec(name=''vikor_critic'', kind=''vikor'', metrics=None,
+    normalization=None, params={''weighting'': ''critic'', ''v'': 0.5}, min_group_size=None, levels=None), MethodSpec(name=''bod'',
+    kind=''bod'', metrics=None, normalization=None, params={''rho'': 4.0, ''restriction'': ''assurance_region''}, min_group_size=None,
+    levels=None), MethodSpec(name=''whitened'', kind=''whitened_projection'', metrics=None, normalization=None, params={''covariance_estimator'':
+    ''mcd''}, min_group_size=None, levels=None), MethodSpec(name=''kantorovich'', kind=''kantorovich'', metrics=None,
+    normalization=None, params={''epsilon'': 0.1, ''n_target'': 4096, ''fit_sample_size'': 20000, ''alpha'': 0.05, ''theta0_degrees'':
+    60.0, ''conformal'': ''split'', ''alert'': ''projected''}, min_group_size=None, levels=None), MethodSpec(name=''smaa'',
+    kind=''smaa'', metrics=None, normalization=None, params={''aggregation'': ''weighted_sum''}, min_group_size=None,
+    levels=None), MethodSpec(name=''cone_quantile'', kind=''cone_quantile'', metrics=None, normalization=None, params={},
+    min_group_size=None, levels=None)), normalization: ''str'' = ''minmax'', winsorize_quantile: ''Optional[float]''
+    = None, min_group_size: ''int'' = 30, rank_ties: ''str'' = ''average'', consensus: ''Tuple[str, ...]'' = (''borda'',
+    ''copeland''), consensus_top_n: ''int'' = 100, smaa_n_draws: ''int'' = 2000, smaa_k: ''Optional[int]'' = 50, bootstrap_methods:
+    ''Tuple[str, ...]'' = (), bootstrap_n: ''int'' = 50, bootstrap_ci: ''float'' = 0.9, bootstrap_levels: ''Tuple[str,
+    ...]'' = (''by_product'', ''by_reporter''), random_state: ''int'' = 0, ot_dimension_limit: ''int'' = 8, artifact_top_n:
+    ''int'' = 50, smaa_top_share: ''float'' = 0.1) -> None'
+  justification: '11. Adoption avant le lancement : API publique de tradestat v0.3.0 (SMAA à profondeur relative `smaa_top_share`,
+    plafond `smaa_k` facultatif, `smaa_effective_depth`, validation de `SynthesisConfig`).'
+  prompt: F-05
+- reference: api-tradestat.json
+  path: /tradestat.trade.aggregation/recommended_workflow/signature
+  before: '(df_data: ''pd.DataFrame'', config: ''AggregationConfig'', *, normalization: ''str'' = ''minmax'', winsorize_quantile:
+    ''Optional[float]'' = None, weighting: ''str'' = ''auto'', smaa_n_draws: ''int'' = 10000, smaa_k: ''int'' = 50, smaa_batch_size:
+    ''int'' = 256, bootstrap_n: ''int'' = 50, dispute_fraction: ''float'' = 0.01, consider_optimal_transport: ''bool''
+    = True, ot_dimension_limit: ''int'' = 6, ot_min_group_size: ''int'' = 500, random_state: ''Optional[int]'' = None)
+    -> ''Tuple[pd.DataFrame, AggregationReport]'''
+  after: '(df_data: ''pd.DataFrame'', config: ''AggregationConfig'', *, normalization: ''str'' = ''minmax'', winsorize_quantile:
+    ''Optional[float]'' = None, weighting: ''str'' = ''auto'', smaa_n_draws: ''int'' = 10000, smaa_k: ''Optional[int]''
+    = 50, smaa_top_share: ''float'' = 0.1, smaa_batch_size: ''int'' = 256, bootstrap_n: ''int'' = 50, dispute_fraction:
+    ''float'' = 0.01, consider_optimal_transport: ''bool'' = True, ot_dimension_limit: ''int'' = 6, ot_min_group_size:
+    ''int'' = 500, random_state: ''Optional[int]'' = None) -> ''Tuple[pd.DataFrame, AggregationReport]'''
+  justification: '11. Adoption avant le lancement : API publique de tradestat v0.3.0 (SMAA à profondeur relative `smaa_top_share`,
+    plafond `smaa_k` facultatif, `smaa_effective_depth`, validation de `SynthesisConfig`).'
+  prompt: F-05
+- reference: api-tradestat.json
+  path: /tradestat.trade.aggregation/smaa_effective_depth
+  before: null
+  after:
+    kind: function
+    qualified_name: tradestat.trade.aggregation.smaa_effective_depth
+    signature: '(n: ''int'', top_share: ''float'', k: ''Optional[int]'' = None) -> ''int'''
+  justification: '11. Adoption avant le lancement : API publique de tradestat v0.3.0 (SMAA à profondeur relative `smaa_top_share`,
+    plafond `smaa_k` facultatif, `smaa_effective_depth`, validation de `SynthesisConfig`).'
+  prompt: F-05
+- reference: api-tradestat.json
+  path: /tradestat.trade.aggregation/validate_synthesis_config
+  before: null
+  after:
+    kind: function
+    qualified_name: tradestat.trade.aggregation.validate_synthesis_config
+    signature: '(config: ''SynthesisConfig'') -> ''None'''
+  justification: '11. Adoption avant le lancement : API publique de tradestat v0.3.0 (SMAA à profondeur relative `smaa_top_share`,
+    plafond `smaa_k` facultatif, `smaa_effective_depth`, validation de `SynthesisConfig`).'
+  prompt: F-05
+- reference: api-tradestat.json
+  path: /tradestat.trade.aggregation.diagnostics/smaa_effective_depth
+  before: null
+  after:
+    kind: function
+    qualified_name: tradestat.trade.aggregation.diagnostics.smaa_effective_depth
+    signature: '(n: ''int'', top_share: ''float'', k: ''Optional[int]'' = None) -> ''int'''
+  justification: '11. Adoption avant le lancement : API publique de tradestat v0.3.0 (SMAA à profondeur relative `smaa_top_share`,
+    plafond `smaa_k` facultatif, `smaa_effective_depth`, validation de `SynthesisConfig`).'
+  prompt: F-05
+- reference: api-tradestat.json
+  path: /tradestat.trade.aggregation.estimators/SmaaScorer/signature
+  before: '(aggregation: ''str'' = ''weighted_sum'', aggregation_params: ''Optional[Dict[str, Any]]'' = None, k: ''int''
+    = 50, n_draws: ''int'' = 2000, random_state: ''Optional[int]'' = 0) -> ''None'''
+  after: '(aggregation: ''str'' = ''weighted_sum'', aggregation_params: ''Optional[Dict[str, Any]]'' = None, k: ''Optional[int]''
+    = 50, n_draws: ''int'' = 2000, random_state: ''Optional[int]'' = 0, top_share: ''float'' = 0.1) -> ''None'''
+  justification: '11. Adoption avant le lancement : API publique de tradestat v0.3.0 (SMAA à profondeur relative `smaa_top_share`,
+    plafond `smaa_k` facultatif, `smaa_effective_depth`, validation de `SynthesisConfig`).'
+  prompt: F-05
+- reference: api-tradestat.json
+  path: /tradestat.trade.aggregation.runner/recommended_workflow/signature
+  before: '(df_data: ''pd.DataFrame'', config: ''AggregationConfig'', *, normalization: ''str'' = ''minmax'', winsorize_quantile:
+    ''Optional[float]'' = None, weighting: ''str'' = ''auto'', smaa_n_draws: ''int'' = 10000, smaa_k: ''int'' = 50, smaa_batch_size:
+    ''int'' = 256, bootstrap_n: ''int'' = 50, dispute_fraction: ''float'' = 0.01, consider_optimal_transport: ''bool''
+    = True, ot_dimension_limit: ''int'' = 6, ot_min_group_size: ''int'' = 500, random_state: ''Optional[int]'' = None)
+    -> ''Tuple[pd.DataFrame, AggregationReport]'''
+  after: '(df_data: ''pd.DataFrame'', config: ''AggregationConfig'', *, normalization: ''str'' = ''minmax'', winsorize_quantile:
+    ''Optional[float]'' = None, weighting: ''str'' = ''auto'', smaa_n_draws: ''int'' = 10000, smaa_k: ''Optional[int]''
+    = 50, smaa_top_share: ''float'' = 0.1, smaa_batch_size: ''int'' = 256, bootstrap_n: ''int'' = 50, dispute_fraction:
+    ''float'' = 0.01, consider_optimal_transport: ''bool'' = True, ot_dimension_limit: ''int'' = 6, ot_min_group_size:
+    ''int'' = 500, random_state: ''Optional[int]'' = None) -> ''Tuple[pd.DataFrame, AggregationReport]'''
+  justification: '11. Adoption avant le lancement : API publique de tradestat v0.3.0 (SMAA à profondeur relative `smaa_top_share`,
+    plafond `smaa_k` facultatif, `smaa_effective_depth`, validation de `SynthesisConfig`).'
+  prompt: F-05
+- reference: api-tradestat.json
+  path: /tradestat.trade.aggregation.synthesis/SynthesisConfig/signature
+  before: '(context_columns: ''Tuple[str, ...]'' = (''freq'', ''flow'', ''indicators'', ''TIME_PERIOD''), reporter_col:
+    ''str'' = ''reporter'', product_col: ''str'' = ''product'', metric_columns: ''Tuple[str, ...]'' = (''HHI'', ''CDI2'',
+    ''CDI3''), polarities: ''Tuple[Tuple[str, int], ...]'' = (), levels: ''Tuple[str, ...]'' = (''by_product'', ''by_reporter'',
+    ''global''), methods: ''Tuple[MethodSpec, ...]'' = (MethodSpec(name=''pareto'', kind=''pareto'', metrics=None, normalization=None,
+    params={''epsilon'': 0.1, ''epsilon_scale'': ''mad'', ''reduce'': {''threshold'': 0.3}, ''layers'': True}, min_group_size=None,
+    levels=None), MethodSpec(name=''pareto_global'', kind=''pareto'', metrics=None, normalization=None, params={''epsilon'':
+    0.1, ''reduce'': {''threshold'': 0.3}, ''layers'': False}, min_group_size=None, levels=(''global'',)), MethodSpec(name=''rank_mean'',
+    kind=''rank_mean'', metrics=None, normalization=None, params={}, min_group_size=None, levels=None), MethodSpec(name=''entropy_sum'',
+    kind=''weighted'', metrics=None, normalization=None, params={''weighting'': ''entropy'', ''aggregation'': ''weighted_sum''},
+    min_group_size=None, levels=None), MethodSpec(name=''critic_sum'', kind=''weighted'', metrics=None, normalization=None,
+    params={''weighting'': ''critic'', ''aggregation'': ''weighted_sum'', ''weighting_params'': {''method'': ''spearman'',
+    ''scale'': ''mad''}}, min_group_size=None, levels=None), MethodSpec(name=''auto_sum'', kind=''weighted'', metrics=None,
+    normalization=None, params={''weighting'': ''auto'', ''aggregation'': ''weighted_sum''}, min_group_size=None, levels=None),
+    MethodSpec(name=''auto_geo'', kind=''weighted'', metrics=None, normalization=None, params={''weighting'': ''auto'',
+    ''aggregation'': ''geometric_mean'', ''aggregation_params'': {''epsilon'': 0.001}}, min_group_size=None, levels=None),
+    MethodSpec(name=''mpi'', kind=''mpi'', metrics=None, normalization=None, params={}, min_group_size=None, levels=None),
+    MethodSpec(name=''topsis_critic'', kind=''topsis'', metrics=None, normalization=None, params={''weighting'': ''critic'',
+    ''robust'': True}, min_group_size=None, levels=None), MethodSpec(name=''vikor_critic'', kind=''vikor'', metrics=None,
+    normalization=None, params={''weighting'': ''critic'', ''v'': 0.5}, min_group_size=None, levels=None), MethodSpec(name=''bod'',
+    kind=''bod'', metrics=None, normalization=None, params={''rho'': 4.0, ''restriction'': ''assurance_region''}, min_group_size=None,
+    levels=None), MethodSpec(name=''whitened'', kind=''whitened_projection'', metrics=None, normalization=None, params={''covariance_estimator'':
+    ''mcd''}, min_group_size=None, levels=None), MethodSpec(name=''kantorovich'', kind=''kantorovich'', metrics=(''HHI'',
+    ''CDI2'', ''CDI3'', ''WORLD_HHI''), normalization=None, params={''epsilon'': 0.1, ''n_target'': 4096, ''fit_sample_size'':
+    20000, ''alpha'': 0.05, ''theta0_degrees'': 60.0, ''conformal'': ''split'', ''alert'': ''projected''}, min_group_size=None,
+    levels=None), MethodSpec(name=''smaa'', kind=''smaa'', metrics=None, normalization=None, params={''aggregation'':
+    ''weighted_sum''}, min_group_size=None, levels=None), MethodSpec(name=''cone_quantile'', kind=''cone_quantile'',
+    metrics=None, normalization=None, params={}, min_group_size=None, levels=None)), normalization: ''str'' = ''minmax'',
+    winsorize_quantile: ''Optional[float]'' = None, min_group_size: ''int'' = 30, rank_ties: ''str'' = ''average'', consensus:
+    ''Tuple[str, ...]'' = (''borda'', ''copeland''), consensus_top_n: ''int'' = 100, smaa_n_draws: ''int'' = 2000, smaa_k:
+    ''int'' = 50, bootstrap_methods: ''Tuple[str, ...]'' = (), bootstrap_n: ''int'' = 50, bootstrap_ci: ''float'' = 0.9,
+    bootstrap_levels: ''Tuple[str, ...]'' = (''by_product'', ''by_reporter''), random_state: ''int'' = 0, ot_dimension_limit:
+    ''int'' = 8, artifact_top_n: ''int'' = 50) -> None'
+  after: '(context_columns: ''Tuple[str, ...]'' = (''freq'', ''flow'', ''indicators'', ''TIME_PERIOD''), reporter_col:
+    ''str'' = ''reporter'', product_col: ''str'' = ''product'', metric_columns: ''Tuple[str, ...]'' = (''HHI'', ''CDI2'',
+    ''CDI3''), polarities: ''Tuple[Tuple[str, int], ...]'' = (), levels: ''Tuple[str, ...]'' = (''by_product'', ''by_reporter'',
+    ''global''), methods: ''Tuple[MethodSpec, ...]'' = (MethodSpec(name=''pareto'', kind=''pareto'', metrics=None, normalization=None,
+    params={''epsilon'': 0.1, ''epsilon_scale'': ''mad'', ''reduce'': {''threshold'': 0.3}, ''layers'': True}, min_group_size=None,
+    levels=None), MethodSpec(name=''pareto_global'', kind=''pareto'', metrics=None, normalization=None, params={''epsilon'':
+    0.1, ''reduce'': {''threshold'': 0.3}, ''layers'': False}, min_group_size=None, levels=(''global'',)), MethodSpec(name=''rank_mean'',
+    kind=''rank_mean'', metrics=None, normalization=None, params={}, min_group_size=None, levels=None), MethodSpec(name=''entropy_sum'',
+    kind=''weighted'', metrics=None, normalization=None, params={''weighting'': ''entropy'', ''aggregation'': ''weighted_sum''},
+    min_group_size=None, levels=None), MethodSpec(name=''critic_sum'', kind=''weighted'', metrics=None, normalization=None,
+    params={''weighting'': ''critic'', ''aggregation'': ''weighted_sum'', ''weighting_params'': {''method'': ''spearman'',
+    ''scale'': ''mad''}}, min_group_size=None, levels=None), MethodSpec(name=''auto_sum'', kind=''weighted'', metrics=None,
+    normalization=None, params={''weighting'': ''auto'', ''aggregation'': ''weighted_sum''}, min_group_size=None, levels=None),
+    MethodSpec(name=''auto_geo'', kind=''weighted'', metrics=None, normalization=None, params={''weighting'': ''auto'',
+    ''aggregation'': ''geometric_mean'', ''aggregation_params'': {''epsilon'': 0.001}}, min_group_size=None, levels=None),
+    MethodSpec(name=''mpi'', kind=''mpi'', metrics=None, normalization=None, params={}, min_group_size=None, levels=None),
+    MethodSpec(name=''topsis_critic'', kind=''topsis'', metrics=None, normalization=None, params={''weighting'': ''critic'',
+    ''robust'': True}, min_group_size=None, levels=None), MethodSpec(name=''vikor_critic'', kind=''vikor'', metrics=None,
+    normalization=None, params={''weighting'': ''critic'', ''v'': 0.5}, min_group_size=None, levels=None), MethodSpec(name=''bod'',
+    kind=''bod'', metrics=None, normalization=None, params={''rho'': 4.0, ''restriction'': ''assurance_region''}, min_group_size=None,
+    levels=None), MethodSpec(name=''whitened'', kind=''whitened_projection'', metrics=None, normalization=None, params={''covariance_estimator'':
+    ''mcd''}, min_group_size=None, levels=None), MethodSpec(name=''kantorovich'', kind=''kantorovich'', metrics=None,
+    normalization=None, params={''epsilon'': 0.1, ''n_target'': 4096, ''fit_sample_size'': 20000, ''alpha'': 0.05, ''theta0_degrees'':
+    60.0, ''conformal'': ''split'', ''alert'': ''projected''}, min_group_size=None, levels=None), MethodSpec(name=''smaa'',
+    kind=''smaa'', metrics=None, normalization=None, params={''aggregation'': ''weighted_sum''}, min_group_size=None,
+    levels=None), MethodSpec(name=''cone_quantile'', kind=''cone_quantile'', metrics=None, normalization=None, params={},
+    min_group_size=None, levels=None)), normalization: ''str'' = ''minmax'', winsorize_quantile: ''Optional[float]''
+    = None, min_group_size: ''int'' = 30, rank_ties: ''str'' = ''average'', consensus: ''Tuple[str, ...]'' = (''borda'',
+    ''copeland''), consensus_top_n: ''int'' = 100, smaa_n_draws: ''int'' = 2000, smaa_k: ''Optional[int]'' = 50, bootstrap_methods:
+    ''Tuple[str, ...]'' = (), bootstrap_n: ''int'' = 50, bootstrap_ci: ''float'' = 0.9, bootstrap_levels: ''Tuple[str,
+    ...]'' = (''by_product'', ''by_reporter''), random_state: ''int'' = 0, ot_dimension_limit: ''int'' = 8, artifact_top_n:
+    ''int'' = 50, smaa_top_share: ''float'' = 0.1) -> None'
+  justification: '11. Adoption avant le lancement : API publique de tradestat v0.3.0 (SMAA à profondeur relative `smaa_top_share`,
+    plafond `smaa_k` facultatif, `smaa_effective_depth`, validation de `SynthesisConfig`).'
+  prompt: F-05
+- reference: api-tradestat.json
+  path: /tradestat.trade.aggregation.synthesis/validate_synthesis_config
+  before: null
+  after:
+    kind: function
+    qualified_name: tradestat.trade.aggregation.synthesis.validate_synthesis_config
+    signature: '(config: ''SynthesisConfig'') -> ''None'''
+  justification: '11. Adoption avant le lancement : API publique de tradestat v0.3.0 (SMAA à profondeur relative `smaa_top_share`,
+    plafond `smaa_k` facultatif, `smaa_effective_depth`, validation de `SynthesisConfig`).'
+  prompt: F-05
+- reference: contract-cloud.json
+  path: /ducklake/catalog/clients.comtrade/options
+  before: null
+  after: &id001
+    subscription: premium_institutional
+  justification: '11. Adoption avant le lancement : abonnement Comtrade déclaré à côté de la clé (`subscription: premium_institutional`,
+    statflows v0.6.0) : quotas de la clé premium institutionnelle au lieu de ceux de la clé gratuite. Ni catalogue, ni
+    schéma, ni empreinte ne changent.'
+  prompt: F-05
+- reference: contract-demo.json
+  path: /ducklake/catalog/clients.comtrade/options
+  before: null
+  after: *id001
+  justification: '11. Adoption avant le lancement : abonnement Comtrade déclaré à côté de la clé (`subscription: premium_institutional`,
+    statflows v0.6.0) : quotas de la clé premium institutionnelle au lieu de ceux de la clé gratuite. Ni catalogue, ni
+    schéma, ni empreinte ne changent.'
+  prompt: F-05
+- reference: contract-*.json
+  path: /registries/downloads/comtrade/storage/MAX_RUNTIME/HOURS
+  before: 10
+  after: 13
+  justification: '11. Adoption avant le lancement : budget des téléchargements porté de 10 h à 13 h, plus long en laissant
+    au daily (délai de 23 h) les partenaires, la publication et la maintenance. N''entre dans aucune empreinte.'
+  prompt: F-05
+- reference: contract-*.json
+  path: /registries/downloads/eurostat/storage/MAX_RUNTIME/HOURS
+  before: 10
+  after: 13
+  justification: '11. Adoption avant le lancement : budget des téléchargements porté de 10 h à 13 h, plus long en laissant
+    au daily (délai de 23 h) les partenaires, la publication et la maintenance. N''entre dans aucune empreinte.'
+  prompt: F-05
+- reference: fingerprints-cloud.json
+  path: /coherence/requested/coherence
+  before: d9ee0f52d2953e15
+  after: 89d1b6b44e25d084
+  justification: '11. Adoption avant le lancement : empreinte de la cohérence, qui suit la `revision` 1 de « coherence
+    ».'
+  prompt: F-05
+- reference: fingerprints-demo.json
+  path: /coherence/requested/coherence
+  before: d9ee0f52d2953e15
+  after: 89d1b6b44e25d084
+  justification: '11. Adoption avant le lancement : empreinte de la cohérence, qui suit la `revision` 1 de « coherence
+    ».'
+  prompt: F-05
+- reference: fingerprints-*.json
+  path: /inputs/synthesis/smaa_top_share
+  before: null
+  after: 0.1
+  justification: '11. Adoption avant le lancement : nouveau champ `smaa_top_share` de `SynthesisConfig` (tradestat v0.3.0),
+    écrit à 0,1 dans `parameters_synthesis.yml`.'
+  prompt: F-05
+- reference: fingerprints-*.json
+  path: /methodology_lock/CDI2/code_hash
+  before: 216327d165ba814d
+  after: c97ee2bc936b1b1f
+  justification: '11. Adoption avant le lancement : `code_hash` du verrou de méthodologie, tradestat v0.3.0. Pour CDI2,
+    le code ne change que par l''import des utilitaires de tables DuckLake (`dt_ducklake_manager.tables` au lieu de `statflows.storage.ducklake`),
+    sans effet sur les valeurs : `lock --accept CDI2`, revision inchangée.'
+  prompt: F-05
+- reference: fingerprints-*.json
+  path: /methodology_lock/CDI3/code_hash
+  before: cb1a652b2725327d
+  after: 07a919f078c69aae
+  justification: '11. Adoption avant le lancement : `code_hash` du verrou de méthodologie, tradestat v0.3.0. Pour CDI3,
+    le code ne change que par l''import des utilitaires de tables DuckLake (`dt_ducklake_manager.tables` au lieu de `statflows.storage.ducklake`),
+    sans effet sur les valeurs : `lock --accept CDI3`, revision inchangée.'
+  prompt: F-05
+- reference: fingerprints-*.json
+  path: /methodology_lock/CENTRALITY_RISK/code_hash
+  before: 97dd7a0af6ba7a88
+  after: 32aed5f28626a841
+  justification: '11. Adoption avant le lancement : `code_hash` du verrou de méthodologie, tradestat v0.3.0. Pour CENTRALITY_RISK,
+    le code ne change que par l''import des utilitaires de tables DuckLake (`dt_ducklake_manager.tables` au lieu de `statflows.storage.ducklake`),
+    sans effet sur les valeurs : `lock --accept CENTRALITY_RISK`, revision inchangée.'
+  prompt: F-05
+- reference: fingerprints-*.json
+  path: /methodology_lock/CLUSTERING_W/code_hash
+  before: b7be49ac59cb759e
+  after: 313ba966785b7099
+  justification: '11. Adoption avant le lancement : `code_hash` du verrou de méthodologie, tradestat v0.3.0. Pour CLUSTERING_W,
+    le code ne change que par l''import des utilitaires de tables DuckLake (`dt_ducklake_manager.tables` au lieu de `statflows.storage.ducklake`),
+    sans effet sur les valeurs : `lock --accept CLUSTERING_W`, revision inchangée.'
+  prompt: F-05
+- reference: fingerprints-*.json
+  path: /methodology_lock/DIAMETER/code_hash
+  before: 8d3a2cbbd33f726a
+  after: b7266a2e3cee47ee
+  justification: '11. Adoption avant le lancement : `code_hash` du verrou de méthodologie, tradestat v0.3.0. Pour DIAMETER,
+    le code ne change que par l''import des utilitaires de tables DuckLake (`dt_ducklake_manager.tables` au lieu de `statflows.storage.ducklake`),
+    sans effet sur les valeurs : `lock --accept DIAMETER`, revision inchangée.'
+  prompt: F-05
+- reference: fingerprints-*.json
+  path: /methodology_lock/HHI/code_hash
+  before: 349fe8d6126f029e
+  after: 71c73ec824c47ac1
+  justification: '11. Adoption avant le lancement : `code_hash` du verrou de méthodologie, tradestat v0.3.0. Pour HHI,
+    le code ne change que par l''import des utilitaires de tables DuckLake (`dt_ducklake_manager.tables` au lieu de `statflows.storage.ducklake`),
+    sans effet sur les valeurs : `lock --accept HHI`, revision inchangée.'
+  prompt: F-05
+- reference: fingerprints-*.json
+  path: /methodology_lock/SPOF/code_hash
+  before: 934e4a4296641e39
+  after: 2e330381ace366bf
+  justification: '11. Adoption avant le lancement : `code_hash` du verrou de méthodologie, tradestat v0.3.0. Pour SPOF,
+    le code ne change que par l''import des utilitaires de tables DuckLake (`dt_ducklake_manager.tables` au lieu de `statflows.storage.ducklake`),
+    sans effet sur les valeurs : `lock --accept SPOF`, revision inchangée.'
+  prompt: F-05
+- reference: fingerprints-*.json
+  path: /methodology_lock/SPOF_DECILE/code_hash
+  before: a4d76948106cef67
+  after: 9f95f82f98e00b02
+  justification: '11. Adoption avant le lancement : `code_hash` du verrou de méthodologie, tradestat v0.3.0. Pour SPOF_DECILE,
+    le code ne change que par l''import des utilitaires de tables DuckLake (`dt_ducklake_manager.tables` au lieu de `statflows.storage.ducklake`),
+    sans effet sur les valeurs : `lock --accept SPOF_DECILE`, revision inchangée.'
+  prompt: F-05
+- reference: fingerprints-*.json
+  path: /methodology_lock/WORLD_HHI/code_hash
+  before: 7c22e906887b26df
+  after: e9cd18283484a745
+  justification: '11. Adoption avant le lancement : `code_hash` du verrou de méthodologie, tradestat v0.3.0. Pour WORLD_HHI,
+    le code ne change que par l''import des utilitaires de tables DuckLake (`dt_ducklake_manager.tables` au lieu de `statflows.storage.ducklake`),
+    sans effet sur les valeurs : `lock --accept WORLD_HHI`, revision inchangée.'
+  prompt: F-05
+- reference: fingerprints-*.json
+  path: /methodology_lock/coherence/code_hash
+  before: 372099981a804c69
+  after: 1ae62583392ffab7
+  justification: '11. Adoption avant le lancement : `code_hash` de « coherence » (tradestat v0.3.0 : statistique SMAA
+    renommée `smaa_confidence_share`, `diagnostics` modifié).'
+  prompt: F-05
+- reference: fingerprints-*.json
+  path: /methodology_lock/coherence/revision
+  before: 0
+  after: 1
+  justification: '11. Adoption avant le lancement : `lock --bump coherence`, les valeurs des diagnostics de cohérence
+    changent avec le SMAA corrigé. Recalcul de la cohérence, au même coût qu''un `--accept` puisque tout contexte resynthétisé
+    est repris par la cohérence.'
+  prompt: F-05
+- reference: fingerprints-*.json
+  path: /methodology_lock/synthesis/code_hash
+  before: d7f63669bbca59ee
+  after: f16a4bfa8a510e84
+  justification: '11. Adoption avant le lancement : `code_hash` de « synthesis » (tradestat v0.3.0, SMAA corrigé, garde
+    « score constant », `diagnostics` ajouté aux sources). `lock --accept synthesis` : le recalcul ciblé du SMAA passe
+    par l''empreinte de paramètres de la méthode `smaa`, pas par la révision qui recalculerait les quinze méthodes.'
+  prompt: F-05
+- reference: fingerprints-cloud.json
+  path: /synthesis/requested/smaa
+  before: d63212a60fc323db
+  after: 4c12ed43c7d8b524
+  justification: '11. Adoption avant le lancement : empreinte de la méthode `smaa`, qui digère désormais `smaa_top_share`
+    (profondeur relative au groupe). Seuls SMAA puis le consensus sont recalculés.'
+  prompt: F-05
+- reference: fingerprints-demo.json
+  path: /synthesis/requested/smaa
+  before: cf6c4ba4dc61af77
+  after: e27e83cb1f4b44b1
+  justification: '11. Adoption avant le lancement : empreinte de la méthode `smaa`, qui digère désormais `smaa_top_share`
+    (profondeur relative au groupe). Seuls SMAA puis le consensus sont recalculés.'
+  prompt: F-05
+- reference: fingerprints-test.json
+  path: /coherence/requested/coherence
+  before: ba4a2d16bb565643
+  after: a6747ae4a2d6fb18
+  justification: '11. Adoption avant le lancement : empreinte de la cohérence, qui suit la `revision` 1 de « coherence
+    ».'
+  prompt: F-05

@@ -10,7 +10,7 @@
 #     les valeurs du nom, résolus par leur nom d'import.
 CDI2:
   revision: 0
-  code_hash: 216327d165ba814d
+  code_hash: c97ee2bc936b1b1f
   sources:
   - tradestat.trade.vulnerabilities.metrics::ConcentrationDependencyIndex2
   - tradestat.trade.vulnerabilities.base
@@ -18,7 +18,7 @@ CDI2:
   - tradestat.trade.methodology
 CDI3:
   revision: 0
-  code_hash: cb1a652b2725327d
+  code_hash: 07a919f078c69aae
   sources:
   - tradestat.trade.vulnerabilities.metrics::ConcentrationDependencyIndex3
   - tradestat.trade.vulnerabilities.base
@@ -26,7 +26,7 @@ CDI3:
   - tradestat.trade.methodology
 CENTRALITY_RISK:
   revision: 0
-  code_hash: 97dd7a0af6ba7a88
+  code_hash: 32aed5f28626a841
   sources:
   - tradestat.trade.vulnerabilities.network_metrics::WeightedOutdegreeCentralityRisk
   - tradestat.trade.vulnerabilities.base
@@ -35,7 +35,7 @@ CENTRALITY_RISK:
   - tradestat.trade.vulnerabilities.graph
 CLUSTERING_W:
   revision: 0
-  code_hash: b7be49ac59cb759e
+  code_hash: 313ba966785b7099
   sources:
   - tradestat.trade.vulnerabilities.network_metrics::WeightedClusteringCoefficient
   - tradestat.trade.vulnerabilities.base
@@ -44,7 +44,7 @@ CLUSTERING_W:
   - tradestat.trade.vulnerabilities.graph
 DIAMETER:
   revision: 0
-  code_hash: 8d3a2cbbd33f726a
+  code_hash: b7266a2e3cee47ee
   sources:
   - tradestat.trade.vulnerabilities.network_metrics::NetworkDiameter
   - tradestat.trade.vulnerabilities.base
@@ -53,7 +53,7 @@ DIAMETER:
   - tradestat.trade.vulnerabilities.graph
 HHI:
   revision: 0
-  code_hash: 349fe8d6126f029e
+  code_hash: 71c73ec824c47ac1
   sources:
   - tradestat.trade.vulnerabilities.metrics::HerfindahlHirschmanIndex
   - tradestat.trade.vulnerabilities.base
@@ -61,7 +61,7 @@ HHI:
   - tradestat.trade.methodology
 SPOF:
   revision: 0
-  code_hash: 934e4a4296641e39
+  code_hash: 2e330381ace366bf
   sources:
   - tradestat.trade.vulnerabilities.network_metrics::SinglePointOfFailureRisk
   - tradestat.trade.vulnerabilities.base
@@ -70,7 +70,7 @@ SPOF:
   - tradestat.trade.vulnerabilities.graph
 SPOF_DECILE:
   revision: 0
-  code_hash: a4d76948106cef67
+  code_hash: 9f95f82f98e00b02
   sources:
   - tradestat.trade.vulnerabilities.network_metrics::SinglePointOfFailureDecile
   - tradestat.trade.vulnerabilities.base
@@ -79,7 +79,7 @@ SPOF_DECILE:
   - tradestat.trade.vulnerabilities.graph
 WORLD_HHI:
   revision: 0
-  code_hash: 7c22e906887b26df
+  code_hash: e9cd18283484a745
   sources:
   - tradestat.trade.vulnerabilities.network_metrics::WorldExportConcentration
   - tradestat.trade.vulnerabilities.base
@@ -95,8 +95,8 @@ baci:
   - tradestat.trade.processing.aggregation
   - tradestat.trade.processing.classification
 coherence:
-  revision: 0
-  code_hash: 372099981a804c69
+  revision: 1
+  code_hash: 1ae62583392ffab7
   sources:
   - tradestat.trade.aggregation.coherence
   - tradestat.trade.aggregation.diagnostics
@@ -107,9 +107,10 @@ concordance:
   - tradestat.trade.processing.classification
 synthesis:
   revision: 0
-  code_hash: d7f63669bbca59ee
+  code_hash: f16a4bfa8a510e84
   sources:
   - tradestat.trade.aggregation.base
+  - tradestat.trade.aggregation.diagnostics
   - tradestat.trade.aggregation.estimators
   - tradestat.trade.aggregation.functions
   - tradestat.trade.aggregation.methods
