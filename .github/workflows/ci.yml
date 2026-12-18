@@ -1,27 +1,30 @@
 name: ci
 
-# Tests rapides et contrôles de cohérence du projet, par le workflow réutilisable
-# d'armature, puis références Kubernetes du contrat externe (elles exigent Helm et les
-# charts amont, absents du job réutilisable).
+# Tests du projet par le workflow réutilisable d'armature : suite pytest, contrats
+# d'import, DAG rendus à jour, catalogue cohérent avec les paramètres, copies du socle
+# dans le chart à jour, fragment du dépôt plateforme conforme au contrat. Puis tests de
+# rendu des deux charts, qui exigent Helm et les charts amont, absents du job réutilisable.
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   tests:
-    uses: qbolliet/armature/.github/workflows/reusable-tests.yml@v0.3.0
+    uses: qbolliet/armature/.github/workflows/reusable-tests.yml@v0.4.0
     with:
-      # Version de l'image Docker : les références d'API (signatures) en dépendent
+      # Version de l'image Docker
       python-version: "3.13"
       # Sans l'extra `optimal-transport` (jax) pour la vitesse : import paresseux.
       # `docs` : référence des paramètres testée (ruamel.yaml)
       uv-args: --group dev --extra docs
       # Contrats d'import (.importlinter) : socle et méthodologie sans le projet
       lint-imports: true
-      # Les références du découpage sont des tests rapides : incluses
+      # Empreintes de fraîcheur et noms du contrat externe épinglés : tests rapides, inclus
       pytest-args: -m "not slow"
       # Données du DAG du chart backend à jour avec les pipelines et argo.yml ; les
       # autres environnements de `config-check` sont couverts par les tests
@@ -29,10 +32,12 @@ jobs:
       config-check: true
       # Script de pré-vol et schéma de valeurs du chart backend à jour avec armature
       chart-sync: helm/trade-analysis-pipeline
+      # Fragment copiable tel quel dans un dépôt plateforme
+      platform-fragment: deploy/platform
     secrets: inherit
 
-  # Sans ce job, les références des ressources Kubernetes seraient seulement ignorées
-  kubernetes-references:
+  # Sans ce job, les tests de rendu des charts seraient seulement ignorés (Helm absent)
+  charts:
     runs-on: ubuntu-latest
     env:
       KEDRO_DISABLE_TELEMETRY: "true"
@@ -50,10 +55,12 @@ jobs:
 
       - run: uv sync --frozen --group dev
 
-      - run: uv run python refactoring/update_golden.py --helm-deps
+      # Archives des charts amont fixées par les Chart.lock (bibliothèque OCI du backend,
+      # Superset d'Onyxia du frontend)
+      - run: |
+          helm repo add inseefrlab-datavisualization https://inseefrlab.github.io/helm-charts-datavisualization
+          helm dependency build helm/trade-analysis-pipeline
+          helm dependency build helm/trade-analysis-dashboard
 
-      # `--check` échoue, au lieu d'ignorer, quand Helm ou un chart amont manque
-      - run: uv run python refactoring/update_golden.py --check --only "k8s-*"
-
-      # Tests de rendu des charts, ignorés eux aussi sans Helm
+      # `-rs` : un test ignoré faute d'outil est affiché, pas tu
       - run: uv run pytest -rs tests/deploy tests/test_chart_files.py

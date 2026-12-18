@@ -1,0 +1,624 @@
+{
+  "argo": {
+    "command": [
+      "python",
+      "-m",
+      "trade_analysis"
+    ],
+    "cron_workflows": [
+      "trade-pipeline-daily",
+      "trade-pipeline-weekly"
+    ],
+    "entry_points": {
+      "daily": {
+        "cron": "0 1 * * *",
+        "tag": "cadence.daily",
+        "tasks": {
+          "compute-partner-vulnerabilities": {
+            "experiment": "trade-03-vulnerabilities",
+            "node": "compute_partner_vulnerabilities"
+          },
+          "download-comtrade": {
+            "experiment": "trade-01-downloads",
+            "node": "download_comtrade"
+          },
+          "download-eurostat": {
+            "experiment": "trade-01-downloads",
+            "node": "download_eurostat"
+          },
+          "publish-serving": {
+            "experiment": "trade-04-serving",
+            "mutex": "trade-serving",
+            "node": "publish_serving"
+          }
+        }
+      },
+      "weekly": {
+        "cron": "0 2 * * 6",
+        "tag": "cadence.weekly",
+        "tasks": {
+          "compute-network-vulnerabilities": {
+            "experiment": "trade-03-vulnerabilities",
+            "node": "compute_network_vulnerabilities"
+          },
+          "compute-synthesis-coherence": {
+            "experiment": "trade-03-vulnerabilities",
+            "node": "compute_synthesis_coherence"
+          },
+          "compute-synthetic-scores": {
+            "experiment": "trade-03-vulnerabilities",
+            "node": "compute_synthetic_scores"
+          },
+          "prepare-baci": {
+            "experiment": "trade-02-baci",
+            "node": "prepare_baci"
+          },
+          "process-baci-hs1992": {
+            "experiment": "trade-02-baci",
+            "node": "process_baci_hs1992"
+          },
+          "process-baci-hs1996": {
+            "experiment": "trade-02-baci",
+            "node": "process_baci_hs1996"
+          },
+          "process-baci-hs2002": {
+            "experiment": "trade-02-baci",
+            "node": "process_baci_hs2002"
+          },
+          "process-baci-hs2007": {
+            "experiment": "trade-02-baci",
+            "node": "process_baci_hs2007"
+          },
+          "process-baci-hs2012": {
+            "experiment": "trade-02-baci",
+            "node": "process_baci_hs2012"
+          },
+          "process-baci-hs2017": {
+            "experiment": "trade-02-baci",
+            "node": "process_baci_hs2017"
+          },
+          "process-baci-hs2022": {
+            "experiment": "trade-02-baci",
+            "node": "process_baci_hs2022"
+          },
+          "publish-serving": {
+            "experiment": "trade-04-serving",
+            "mutex": "trade-serving",
+            "node": "publish_serving"
+          }
+        }
+      }
+    },
+    "exit_handler": {
+      "experiment": "trade-00-maintenance",
+      "mutex": "trade-maintenance",
+      "name": "maintain-ducklake",
+      "node": "maintain_ducklake"
+    },
+    "image": "trade-analysis",
+    "labels": {
+      "app": "trade-analysis"
+    },
+    "mutexes": [
+      "trade-pipeline-run",
+      "trade-serving"
+    ],
+    "parameters": [
+      "image-tag",
+      "force-steps",
+      "force-metrics",
+      "force-methods",
+      "extra-params"
+    ],
+    "workflow_template": "trade-pipeline"
+  },
+  "secrets": {
+    "configuration_variables": [
+      "AWS_ACCESS_KEY_ID",
+      "AWS_S3_ENDPOINT",
+      "AWS_SECRET_ACCESS_KEY",
+      "AWS_SESSION_TOKEN",
+      "COMTRADE_PREMIUM_INSTITUTIONNAL_SUBSCRIPTION_KEY",
+      "MLFLOW_EXPERIMENT_NAME",
+      "MLFLOW_TRACKING_URI",
+      "PGADMINUSER",
+      "PGDATABASE",
+      "PGHOST",
+      "PGPASSWORD",
+      "PGPORT",
+      "PGUSER",
+      "S3_BUCKET",
+      "WORKFLOW_ID"
+    ],
+    "declared": {
+      "comtrade-api-credentials": [
+        "COMTRADE_FREE_SUBSCRIPTION_KEY",
+        "COMTRADE_PREMIUM_INSTITUTIONNAL_SUBSCRIPTION_KEY"
+      ],
+      "trade-mlflow-credentials": [
+        "MLFLOW_TRACKING_PASSWORD",
+        "MLFLOW_TRACKING_URI",
+        "MLFLOW_TRACKING_USERNAME"
+      ],
+      "trade-postgres-credentials": [
+        "PGADMINUSER",
+        "PGDATABASE",
+        "PGHOST",
+        "PGPASSWORD",
+        "PGPORT",
+        "PGUSER"
+      ],
+      "trade-s3-credentials": [
+        "S3_ACCESS_KEY",
+        "S3_SECRET_KEY"
+      ],
+      "trade-superset-credentials": [
+        "ADMIN_PASSWORD",
+        "ADMIN_USERNAME",
+        "DB_PASS",
+        "SUPERSET_SECRET_KEY"
+      ]
+    },
+    "read_by_charts": {
+      "dashboard": {
+        "trade-postgres-credentials": [
+          "PGHOST",
+          "PGPORT"
+        ],
+        "trade-reader-password": [
+          "password",
+          "username"
+        ],
+        "trade-s3-credentials": [],
+        "trade-superset-credentials": []
+      },
+      "pipeline": {
+        "comtrade-api-credentials": [
+          "COMTRADE_FREE_SUBSCRIPTION_KEY",
+          "COMTRADE_PREMIUM_INSTITUTIONNAL_SUBSCRIPTION_KEY"
+        ],
+        "trade-mlflow-credentials": [],
+        "trade-postgres-credentials": [],
+        "trade-s3-credentials": [
+          "S3_ACCESS_KEY",
+          "S3_SECRET_KEY"
+        ]
+      }
+    },
+    "role_secrets": [
+      "trade-reader-password",
+      "trade-writer-password"
+    ]
+  },
+  "storage": {
+    "datasets": {
+      "baci.concordances": {
+        "bucket": "<S3_BUCKET>",
+        "path": "trade/datasets/unsd/concordances"
+      },
+      "baci.hs1992": {
+        "bucket": "<S3_BUCKET>",
+        "catalog_alias": "comtrade",
+        "data_path": "trade/datasets/comtrade",
+        "dbname": "comtrade",
+        "schema": "baci_hs1992",
+        "table": "fact_table"
+      },
+      "baci.hs1996": {
+        "bucket": "<S3_BUCKET>",
+        "catalog_alias": "comtrade",
+        "data_path": "trade/datasets/comtrade",
+        "dbname": "comtrade",
+        "schema": "baci_hs1996",
+        "table": "fact_table"
+      },
+      "baci.hs2002": {
+        "bucket": "<S3_BUCKET>",
+        "catalog_alias": "comtrade",
+        "data_path": "trade/datasets/comtrade",
+        "dbname": "comtrade",
+        "schema": "baci_hs2002",
+        "table": "fact_table"
+      },
+      "baci.hs2007": {
+        "bucket": "<S3_BUCKET>",
+        "catalog_alias": "comtrade",
+        "data_path": "trade/datasets/comtrade",
+        "dbname": "comtrade",
+        "schema": "baci_hs2007",
+        "table": "fact_table"
+      },
+      "baci.hs2012": {
+        "bucket": "<S3_BUCKET>",
+        "catalog_alias": "comtrade",
+        "data_path": "trade/datasets/comtrade",
+        "dbname": "comtrade",
+        "schema": "baci_hs2012",
+        "table": "fact_table"
+      },
+      "baci.hs2017": {
+        "bucket": "<S3_BUCKET>",
+        "catalog_alias": "comtrade",
+        "data_path": "trade/datasets/comtrade",
+        "dbname": "comtrade",
+        "schema": "baci_hs2017",
+        "table": "fact_table"
+      },
+      "baci.hs2022": {
+        "bucket": "<S3_BUCKET>",
+        "catalog_alias": "comtrade",
+        "data_path": "trade/datasets/comtrade",
+        "dbname": "comtrade",
+        "schema": "baci_hs2022",
+        "table": "fact_table"
+      },
+      "comtrade.tariffline": {
+        "bucket": "<S3_BUCKET>",
+        "catalog_alias": "comtrade",
+        "data_path": "trade/datasets/comtrade",
+        "dbname": "comtrade",
+        "schema": "C_A_HS",
+        "table": "fact_table"
+      },
+      "eurostat.comext": {
+        "bucket": "<S3_BUCKET>",
+        "catalog_alias": "eurostat",
+        "data_path": "trade/datasets/comext",
+        "dbname": "eurostat",
+        "schema": "DS_045409",
+        "table": "fact_table"
+      },
+      "reference.comtrade.hs_concordance": {
+        "bucket": "<S3_BUCKET>",
+        "catalog_alias": "comtrade",
+        "data_path": "trade/datasets/comtrade",
+        "dbname": "comtrade",
+        "schema": "reference_hs_concordance",
+        "table": "fact_table"
+      },
+      "reference.comtrade.hs_vintages": {
+        "bucket": "<S3_BUCKET>",
+        "catalog_alias": "comtrade",
+        "data_path": "trade/datasets/comtrade",
+        "dbname": "comtrade",
+        "schema": "reference_hs_vintages",
+        "table": "fact_table"
+      },
+      "reference.comtrade.products": {
+        "bucket": "<S3_BUCKET>",
+        "catalog_alias": "comtrade",
+        "data_path": "trade/datasets/comtrade",
+        "dbname": "comtrade",
+        "schema": "reference_products",
+        "table": "fact_table"
+      },
+      "reference.comtrade.reporters": {
+        "bucket": "<S3_BUCKET>",
+        "catalog_alias": "comtrade",
+        "data_path": "trade/datasets/comtrade",
+        "dbname": "comtrade",
+        "schema": "reference_reporters",
+        "table": "fact_table"
+      },
+      "reference.eurostat.partners": {
+        "bucket": "<S3_BUCKET>",
+        "catalog_alias": "eurostat",
+        "data_path": "trade/datasets/comext",
+        "dbname": "eurostat",
+        "schema": "reference_partners",
+        "table": "fact_table"
+      },
+      "reference.eurostat.products": {
+        "bucket": "<S3_BUCKET>",
+        "catalog_alias": "eurostat",
+        "data_path": "trade/datasets/comext",
+        "dbname": "eurostat",
+        "schema": "reference_products",
+        "table": "fact_table"
+      },
+      "reference.eurostat.reporters": {
+        "bucket": "<S3_BUCKET>",
+        "catalog_alias": "eurostat",
+        "data_path": "trade/datasets/comext",
+        "dbname": "eurostat",
+        "schema": "reference_reporters",
+        "table": "fact_table"
+      },
+      "serving.tables": {
+        "location": {
+          "bucket": "<S3_BUCKET>",
+          "catalog_alias": "serving",
+          "data_path": "trade/datasets/serving/",
+          "dbname": "serving",
+          "schema": "dashboard",
+          "table": "fact_table"
+        },
+        "sources": {
+          "comtrade": {
+            "bucket": "<S3_BUCKET>",
+            "catalog_alias": "comtrade",
+            "data_path": "trade/datasets/comtrade",
+            "dbname": "comtrade",
+            "schema": "C_A_HS",
+            "table": "fact_table"
+          },
+          "eurostat": {
+            "bucket": "<S3_BUCKET>",
+            "catalog_alias": "eurostat",
+            "data_path": "trade/datasets/comext",
+            "dbname": "eurostat",
+            "schema": "DS_045409",
+            "table": "fact_table"
+          },
+          "vulnerabilities": {
+            "bucket": "<S3_BUCKET>",
+            "catalog_alias": "vulnerabilities",
+            "data_path": "trade/datasets/vulnerabilities/",
+            "dbname": "vulnerabilities",
+            "schema": "indicators",
+            "table": "fact_table"
+          }
+        }
+      },
+      "state.baci": {
+        "bucket": "<S3_BUCKET>",
+        "path_template": "trade/state/baci/{vintage}.json",
+        "step": "baci"
+      },
+      "state.coherence": {
+        "bucket": "<S3_BUCKET>",
+        "path_template": "trade/state/coherence/{TIME_PERIOD}.json",
+        "step": "coherence"
+      },
+      "state.network": {
+        "bucket": "<S3_BUCKET>",
+        "path_template": "trade/state/vulnerabilities/network/{vintage}.json",
+        "step": "network"
+      },
+      "state.partners": {
+        "bucket": "<S3_BUCKET>",
+        "path_template": "trade/state/vulnerabilities/partners/{classification}/{reporter}.json",
+        "step": "partners"
+      },
+      "state.synthesis": {
+        "bucket": "<S3_BUCKET>",
+        "path_template": "trade/state/synthesis/{TIME_PERIOD}.json",
+        "step": "synthesis"
+      },
+      "synthesis.diagnostics": {
+        "bucket": "<S3_BUCKET>",
+        "catalog_alias": "vulnerabilities",
+        "data_path": "trade/datasets/vulnerabilities/",
+        "dbname": "vulnerabilities",
+        "schema": "synthesis_diagnostics",
+        "table": "fact_table"
+      },
+      "synthesis.scores": {
+        "bucket": "<S3_BUCKET>",
+        "catalog_alias": "vulnerabilities",
+        "data_path": "trade/datasets/vulnerabilities/",
+        "dbname": "vulnerabilities",
+        "schema": "synthesis",
+        "table": "fact_table"
+      },
+      "vulnerabilities.network": {
+        "bucket": "<S3_BUCKET>",
+        "catalog_alias": "vulnerabilities",
+        "data_path": "trade/datasets/vulnerabilities/",
+        "dbname": "vulnerabilities",
+        "schema": "network_indicators",
+        "table": "fact_table"
+      },
+      "vulnerabilities.partners": {
+        "bucket": "<S3_BUCKET>",
+        "catalog_alias": "vulnerabilities",
+        "data_path": "trade/datasets/vulnerabilities/",
+        "dbname": "vulnerabilities",
+        "schema": "indicators",
+        "table": "fact_table"
+      }
+    },
+    "registries": {
+      "baci_cepii": {
+        "DIST_CEPII": "trade/datasets/cepii/dist_cepii.xls",
+        "GEO_CEPII": "trade/datasets/cepii/geo_cepii.xls"
+      },
+      "baci_work": "trade/work/baci",
+      "backups": "trade/backups/postgres/{dbname}/{date}.sql.gz",
+      "concordance_cache": {
+        "path": "trade/datasets/unsd/concordances",
+        "registry": "trade/datasets/unsd/concordances/unsd_correspondance_tables.json"
+      },
+      "cursors": {
+        "bucket": "<S3_BUCKET>",
+        "path_template": "trade/state/cursors/{step}.json",
+        "step": "cursors"
+      },
+      "downloads": {
+        "comtrade": {
+          "catalog_alias": "comtrade",
+          "dataflow": "C_A_HS",
+          "dbname": "comtrade",
+          "storage": {
+            "BUCKET": "<S3_BUCKET>",
+            "BUFFERING": {
+              "COMPACT_AFTER_UPDATE": false,
+              "DUCKLAKE_OPTIONS": null,
+              "REGISTRY_FLUSH_EVERY": 500,
+              "REGISTRY_FLUSH_SECONDS": 300,
+              "SHARD_REGISTRY": true,
+              "WRITE_BATCH_QUERIES": 200,
+              "WRITE_BATCH_ROWS": 500000
+            },
+            "MAX_ERROR_RATIO": 0.5,
+            "MAX_RUNTIME": {
+              "DAYS": 0,
+              "HOURS": 13,
+              "MINUTES": 0,
+              "SECONDS": 0,
+              "WEEKS": 0
+            },
+            "N_LAST_OBSERVATIONS": 10,
+            "PATHS": {
+              "DATA_PATH": "trade/datasets/comtrade",
+              "LAST_DOWNLOAD_PATH": "trade/datasets/last_downloads/comtrade.json",
+              "STRUCTURES_PATH": "trade/datasets/structures/comtrade.json"
+            },
+            "categorical_threshold": null
+          }
+        },
+        "eurostat": {
+          "catalog_alias": "eurostat",
+          "dataflow": "DS-045409",
+          "dbname": "eurostat",
+          "storage": {
+            "BUCKET": "<S3_BUCKET>",
+            "BUFFERING": {
+              "COMPACT_AFTER_UPDATE": false,
+              "DUCKLAKE_OPTIONS": null,
+              "REGISTRY_FLUSH_EVERY": 500,
+              "REGISTRY_FLUSH_SECONDS": 300,
+              "SHARD_REGISTRY": true,
+              "WRITE_BATCH_QUERIES": 200,
+              "WRITE_BATCH_ROWS": 500000
+            },
+            "MAX_ERROR_RATIO": 0.5,
+            "MAX_RUNTIME": {
+              "DAYS": 0,
+              "HOURS": 13,
+              "MINUTES": 0,
+              "SECONDS": 0,
+              "WEEKS": 0
+            },
+            "N_LAST_OBSERVATIONS": 10,
+            "PATHS": {
+              "DATA_PATH": "trade/datasets/comext",
+              "LAST_DOWNLOAD_PATH": "trade/datasets/last_downloads/comext.json",
+              "STRUCTURES_PATH": "trade/datasets/structures/comext.json"
+            }
+          }
+        }
+      },
+      "maintained_catalogs": [
+        {
+          "bucket": "<S3_BUCKET>",
+          "catalog_alias": "eurostat",
+          "data_path": "trade/datasets/comext",
+          "dbname": "eurostat"
+        },
+        {
+          "bucket": "<S3_BUCKET>",
+          "catalog_alias": "comtrade",
+          "data_path": "trade/datasets/comtrade",
+          "dbname": "comtrade"
+        },
+        {
+          "bucket": "<S3_BUCKET>",
+          "catalog_alias": "vulnerabilities",
+          "data_path": "trade/datasets/vulnerabilities/",
+          "dbname": "vulnerabilities"
+        },
+        {
+          "bucket": "<S3_BUCKET>",
+          "catalog_alias": "serving",
+          "data_path": "trade/datasets/serving/",
+          "dbname": "serving"
+        }
+      ]
+    }
+  },
+  "tracking": {
+    "description_tag": "mlflow.note.content",
+    "experiment_tag": {
+      "mlflow.experimentKind": "custom_model_development"
+    },
+    "experiments_by_node": {
+      "compute_network_vulnerabilities": [
+        "trade-03-vulnerabilities"
+      ],
+      "compute_partner_vulnerabilities": [
+        "trade-03-vulnerabilities"
+      ],
+      "compute_synthesis_coherence": [
+        "trade-03-vulnerabilities"
+      ],
+      "compute_synthetic_scores": [
+        "trade-03-vulnerabilities"
+      ],
+      "download_comtrade": [
+        "trade-01-downloads"
+      ],
+      "download_eurostat": [
+        "trade-01-downloads"
+      ],
+      "maintain_ducklake": [
+        "trade-00-maintenance"
+      ],
+      "prepare_baci": [
+        "trade-02-baci"
+      ],
+      "process_baci_hs1992": [
+        "trade-02-baci"
+      ],
+      "process_baci_hs1996": [
+        "trade-02-baci"
+      ],
+      "process_baci_hs2002": [
+        "trade-02-baci"
+      ],
+      "process_baci_hs2007": [
+        "trade-02-baci"
+      ],
+      "process_baci_hs2012": [
+        "trade-02-baci"
+      ],
+      "process_baci_hs2017": [
+        "trade-02-baci"
+      ],
+      "process_baci_hs2022": [
+        "trade-02-baci"
+      ],
+      "publish_serving": [
+        "trade-04-serving"
+      ]
+    },
+    "failure_tags": [
+      "health",
+      "mlflow.note.content",
+      "node",
+      "workflow_id"
+    ],
+    "report": {
+      "metrics": [
+        "checks/n_failed",
+        "checks/n_passed",
+        "checks/n_skipped",
+        "checks/n_warnings"
+      ],
+      "tables": [
+        "failures.csv",
+        "report/checks.csv",
+        "tables/_table_.csv"
+      ],
+      "tags": [
+        "health",
+        "mlflow.note.content",
+        "node",
+        "workflow_id"
+      ],
+      "texts": [
+        "report/report.html",
+        "report/summary.md"
+      ]
+    },
+    "run_tags": {
+      "forced": "none",
+      "git_sha": "<git_sha>",
+      "image_tag": "<image_tag>",
+      "kedro_env": "cloud",
+      "mlflow.runName": "<node>-<workflow_id>",
+      "node": "<node>",
+      "workflow_id": "<workflow_id>"
+    }
+  }
+}
