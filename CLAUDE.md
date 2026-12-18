@@ -49,11 +49,11 @@ local et n'est jamais commitée.
 | `trade_analysis/reporting/` | chiffres clés et sections du rapport de run de chaque étape |
 | `trade_analysis/io/` | datasets propres au projet (cache des correspondances SH), vues des registres |
 | `config/` | configuration Kedro : `base`, `cloud`, `demo`, `local`, `test` |
-| `helm/trade-analysis-pipeline/` | chart backend (dépendance OCI `armature-pipeline`) ; règle de version des deux charts : `helm/README.md` |
+| `helm/trade-analysis-pipeline/` | chart backend (dépendance OCI `armature-pipeline`) ; version des charts : `helm/README.md` |
 | `helm/trade-analysis-dashboard/` | chart frontend (Superset, import du tableau de bord) |
 | `superset/` | export versionné du tableau de bord |
-| `deploy/platform/` | fragment à reporter dans le dépôt plateforme |
-| `tests/golden/split/` | références de non-régression du contrat externe de la production |
+| `deploy/platform/` | déclaration au dépôt plateforme, copiée sans modification (`armature platform check`) |
+| `tests/data/` | empreintes de fraîcheur (`cloud`, `demo`) et noms du contrat externe (`cloud`) épinglés |
 
 ## Règles
 
@@ -90,7 +90,9 @@ local et n'est jamais commitée.
   - `helm/trade-analysis-pipeline/files/` (`render-argo`, `armature chart sync`) ;
   - `helm/trade-analysis-pipeline/values.schema.json` (`armature chart sync`) ;
   - `trade_analysis/methodology.lock` ;
-  - `helm/trade-analysis-dashboard/files/` (`tools/sync_chart_files.py`).
+  - `helm/trade-analysis-dashboard/files/dashboard/` et `files/superset_bundle.py`
+    (`tools/sync_chart_files.py`) ; `import_dashboard.py` et `superset_serving.py` du même
+    dossier sont propres au chart et se modifient à la main.
 - **Contrat externe.** La production ne doit rien voir changer :
   - catalogues, schémas et chemins S3 ;
   - empreintes de fraîcheur ;
@@ -98,8 +100,19 @@ local et n'est jamais commitée.
   - ressources Argo ;
   - secrets.
 
-  Les références `tests/golden/split/` le vérifient. Une différence n'est admise que si
-  elle figure, justifiée, dans `tests/golden/split/allowed_changes.yml`.
+  `tests/test_fingerprints.py` (empreintes de `cloud` et `demo`) et
+  `tests/test_external_contract.py` (noms de `cloud`) le vérifient contre `tests/data/`.
+  Une différence voulue se régénère (`uv run python -m tests.fingerprints --write`,
+  `uv run python -m tests.contract --write`) et se justifie dans le message de commit.
+- **Instance.** Ni le namespace, ni le bucket, ni le point d'accès S3 ne sont dans l'image :
+  bucket et point d'accès sont lus par `${trade.env:S3_BUCKET,…}` et
+  `${trade.env:AWS_S3_ENDPOINT,…}`, dont les valeurs par défaut sont celles du chart.
+  `deploy/platform/` ne porte aucune valeur d'instance : seulement des variables `${…}`
+  dans `instanceValues`.
+- **Recette `demo`.** Environnement permanent, sur un périmètre réduit de données réelles :
+  ses bases (`demo_*`, `demo_serving`), ses registres et ses fichiers (`trade/demo/`) ne sont
+  jamais partagés avec `cloud` (`tests/test_environment_isolation.py`). Toute release y
+  passe avant la production.
 
 ## Conventions de code
 
@@ -114,29 +127,34 @@ local et n'est jamais commitée.
 
 ## Déploiement
 
-Le backend et le frontend sont déployés par deux Applications ArgoCD du dépôt plateforme.
-`deploy/platform/` est le fragment à y reporter :
+Le dépôt plateforme déploie le backend et le frontend par ArgoCD, dans deux environnements
+qui partagent le namespace : `cloud` (production) et `demo` (recette). `deploy/platform/`
+déclare le projet selon le contrat de ce dépôt :
 
-- Applications ;
-- valeurs `cloud` et `demo` ;
-- secrets externes ;
-- bases et rôles PostgreSQL.
+- `project.yaml` : composants, environnements, bases, rôles `trade_writer` et
+  `trade_reader`, secrets ;
+- `values/` : valeurs des charts par composant et par environnement.
 
-Son `README.md` décrit les secrets attendus et la promotion d'une version.
+Son `README.md` décrit les secrets attendus, la publication d'une version (release-please,
+étiquette `v*`, une release = une PR dans le dépôt plateforme) et le changement de
+namespace.
 
 Les charts se rendent sans cluster :
 
 ```bash
-uv run python refactoring/update_golden.py --helm-deps   # dépendances des charts, une fois (réseau)
-helm template trade helm/trade-analysis-pipeline -f deploy/platform/values-pipeline-cloud.yaml
+helm repo add inseefrlab-datavisualization https://inseefrlab.github.io/helm-charts-datavisualization
+helm dependency build helm/trade-analysis-pipeline && helm dependency build helm/trade-analysis-dashboard
+helm template trade helm/trade-analysis-pipeline -f deploy/platform/values/pipeline.yaml -f deploy/platform/values/pipeline-cloud.yaml
+uv run pytest -rs tests/deploy tests/test_chart_files.py
 ```
 
-Sous Windows, Helm s'exécute par WSL (`HELM_BIN="wsl -e helm"`).
+Sous Windows, Helm s'exécute par WSL (`wsl -e helm`, `HELM_BIN="wsl -e helm"` pour les
+tests).
 
 Les tâches marquées 🔌 ont besoin du cluster (`kubectl`, `helm`, `argo`, accès aux
-secrets) : bascule, adoption par ArgoCD, vérifications en production. Elles se font depuis
-un service VSCode Onyxia du namespace `user-qbollietdgddi`, où `kubectl` et `helm` sont
-configurés. Toutes les autres se font hors ligne, sur l'environnement `test`.
+secrets) : vérifications sur `demo` puis en production. Elles se font depuis un service
+VSCode Onyxia du namespace de l'instance, où `kubectl` et `helm` sont configurés. Toutes
+les autres se font hors ligne, sur l'environnement `test`.
 
 ## Contrôles avant de rendre la main
 
@@ -147,4 +165,5 @@ uv run kedro trade config-check -e cloud        # puis base, demo, test
 uv run kedro trade render-argo --check
 uv run kedro trade methodology check
 uv run armature chart sync --check helm/trade-analysis-pipeline
+uv run armature platform check deploy/platform
 ```
