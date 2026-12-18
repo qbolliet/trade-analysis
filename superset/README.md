@@ -3,7 +3,7 @@
 Tableau de bord versionné « as code » : ce dossier est le contenu décompressé d'un export
 Superset (`metadata.yaml`, `databases/`, `datasets/`, `charts/`, `dashboards/`). Il est
 réimporté par une archive construite avec `tools/superset_bundle.py`. C'est aussi cette
-archive que construit le Job d'import du chart Helm `trade-dashboard` (`helm/`), à partir
+archive que construit le Job d'import du chart Helm `trade-analysis-dashboard` (`helm/`), à partir
 d'une copie de ce dossier (`python tools/sync_chart_files.py`). Ce document décrit le
 parcours, le mécanisme de connexion, le mécanisme du « top N », celui du produit détaillé et
 des diagrammes des partenaires, et les pièges rencontrés.
@@ -182,7 +182,7 @@ Le mécanisme requiert, dans `superset_config.py` :
 FEATURE_FLAGS = {**globals().get("FEATURE_FLAGS", {}), "ENABLE_TEMPLATE_PROCESSING": True}
 ```
 
-Cette ligne est portée par le chart Helm `trade-dashboard`
+Cette ligne est portée par le chart Helm `trade-analysis-dashboard`
 (`helm/trade-analysis-dashboard/files/superset_serving.py`, réglage `catalog.templateProcessing`).
 
 ## Produit détaillé et diagrammes des partenaires
@@ -238,11 +238,12 @@ toucher aux connexions PostgreSQL et Redis. L'écouteur :
 - attache le catalogue `serving` en lecture seule (`ATTACH … (READ_ONLY)`). `DATA_PATH` est
   lu dans les métadonnées du catalogue.
 
-Les identifiants sont dans l'environnement des pods : le chart `trade-dashboard` y expose
-en entier les secrets `global.dashboard.readerSecret` (`PGHOST`, `PGPORT`, `PGUSER`,
-`PGPASSWORD` ; défaut `trade-postgres-credentials`, un rôle en lecture seule
-`superset_reader` est préférable) et `global.dashboard.s3Secret` (`S3_ACCESS_KEY`,
-`S3_SECRET_KEY` ; défaut `trade-s3-credentials`). L'écouteur est le fichier
+Les identifiants sont dans l'environnement des pods. Le chart `trade-analysis-dashboard` lit
+le catalogue avec le rôle en lecture seule `trade_reader` : `PGUSER` et `PGPASSWORD` viennent
+du secret `trade-reader-password` (clés `username`, `password`), `PGHOST` et `PGPORT` du
+secret `trade-postgres-credentials` (`superset.superset.extraEnvRaw`). Il expose en entier
+le secret `global.dashboard.s3Secret` (`S3_ACCESS_KEY`, `S3_SECRET_KEY` ; défaut
+`trade-s3-credentials`). L'écouteur est le fichier
 `helm/trade-analysis-dashboard/files/superset_serving.py`, monté dans les pods et exécuté à la fin
 de `superset_config.py`.
 
@@ -466,7 +467,7 @@ qu'après un nouvel export : à faire aussitôt, sinon l'export versionné diver
 - **Configuration portée par Helm** : l'ancien service Onyxia `superset-899573` avait été
   configuré en modifiant directement ses Secrets (`superset-899573-env`,
   `superset-899573-config`), modification perdue à tout redéploiement depuis Onyxia. Le
-  Superset du chart `trade-dashboard` porte l'écouteur, `FEATURE_FLAGS` et les variables
+  Superset du chart `trade-analysis-dashboard` porte l'écouteur, `FEATURE_FLAGS` et les variables
   dans sa propre release : un redéploiement les conserve.
 - **Compatibilité DuckDB** : DuckDB 1.5.5 (Superset) lisait le catalogue écrit par DuckDB
   1.5.3 (pipeline). Le pipeline est passé à DuckDB 2.0.0, qui exige Python ≥ 3.11 ; l'image
