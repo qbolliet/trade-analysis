@@ -75,7 +75,7 @@ source_dir = "."
 override-dependencies = ["dt-ducklake-manager", "statflows"]
 
 [tool.uv.sources]
-armature = { git = "https://github.com/qbolliet/armature", tag = "v0.3.0" }
+armature = { git = "https://github.com/qbolliet/armature", tag = "v0.4.0" }
 tradestat = { git = "https://github.com/qbolliet/tradestat", tag = "v0.3.0" }
 statflows = { git = "https://github.com/qbolliet/statflows", tag = "v0.6.0" }
 dt-ducklake-manager = { git = "https://github.com/qbolliet/dt-ducklake-manager", tag = "v0.7.1" }
@@ -85,7 +85,6 @@ testpaths = ["tests"]
 addopts = "-ra"
 markers = [
     "slow: end-to-end test on a temporary DuckLake catalog (excluded by default with `-m \"not slow\"`)",
-    "split: non-regression references of the repository split (run by default)",
 ]
 filterwarnings = [
     "ignore::DeprecationWarning",

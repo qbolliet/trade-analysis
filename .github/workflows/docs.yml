@@ -34,7 +34,7 @@ concurrency:
 
 jobs:
   site:
-    uses: qbolliet/armature/.github/workflows/reusable-docs.yml@v0.3.0
+    uses: qbolliet/armature/.github/workflows/reusable-docs.yml@v0.4.0
     with:
       uv-args: --extra docs
       deploy: ${{ github.ref == 'refs/heads/main' }}
