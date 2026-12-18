@@ -10,6 +10,9 @@
       "package-name": "trade-analysis",
       "changelog-path": "CHANGELOG.md",
       "extra-files": [
+        { "type": "generic", "path": "helm/trade-analysis-pipeline/Chart.yaml" },
+        { "type": "generic", "path": "helm/trade-analysis-dashboard/Chart.yaml" },
+        { "type": "generic", "path": "deploy/platform/project.yaml" },
         { "type": "toml", "path": "uv.lock", "jsonpath": "$.package[?(@.name.value=='trade-analysis')].version" }
       ]
     }

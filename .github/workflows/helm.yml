@@ -2,9 +2,10 @@ name: helm
 
 # Les deux charts du projet (backend et frontend) : dépendances, lint, rendu sans cluster
 # des préréglages, validation des manifestes contre les schémas Kubernetes et ceux des CRD
-# Argo ; publication OCI sur ghcr.io à chaque étiquette `charts-v*` (version commune aux deux
-# charts, égale à celle de l'étiquette, indépendante de celle de l'image). La bibliothèque
-# armature-pipeline, dépendance OCI du chart backend, est publiée par le dépôt armature.
+# Argo ; publication OCI sur ghcr.io à chaque étiquette `v*` de release, comme l'image : les
+# deux charts portent la version du projet, que release-please monte avec elle. La
+# bibliothèque armature-pipeline, dépendance OCI du chart backend, est publiée par le dépôt
+# armature.
 on:
   push:
     # Filtre de branche explicite : avec le seul filtre d'étiquettes, aucun push de branche
@@ -14,7 +15,7 @@ on:
       - "helm/**"
       - ".github/workflows/helm.yml"
     tags:
-      - "charts-v*"
+      - "v*"
   pull_request:
     paths:
       - "helm/**"
@@ -27,7 +28,7 @@ permissions:
 
 jobs:
   charts:
-    uses: qbolliet/armature/.github/workflows/reusable-helm.yml@v0.3.0
+    uses: qbolliet/armature/.github/workflows/reusable-helm.yml@v0.4.0
     with:
       charts: helm/trade-analysis-pipeline helm/trade-analysis-dashboard
       # Valeurs `--set` requises au rendu, sans effet sur la validation
@@ -55,8 +56,8 @@ jobs:
       # 3.6, `argo.version`) : depuis le 2026-11-01, la branche principale suit Argo 4, qui
       # refuse `synchronization.mutex`
       crd-schema-location: "https://raw.githubusercontent.com/datreeio/CRDs-catalog/835b0c1e8d4112dd59617930f078aceb64003adf/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
-      publish: ${{ startsWith(github.ref, 'refs/tags/charts-v') }}
-      # Étiquette `charts-vX.Y.Z` : version X.Y.Z exigée de chaque chart, sinon rien n'est publié
-      tag-prefix: charts-v
+      publish: ${{ startsWith(github.ref, 'refs/tags/v') }}
+      # Étiquette `vX.Y.Z` : version X.Y.Z exigée de chaque chart, sinon rien n'est publié
+      tag-prefix: v
       oci-repository: oci://ghcr.io/qbolliet/charts
     secrets: inherit

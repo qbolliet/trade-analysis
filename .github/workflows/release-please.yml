@@ -1,9 +1,9 @@
 name: release-please
 
-# Release du paquet : release-please tient à jour une PR de release (version du
-# pyproject et CHANGELOG.md) ; sa fusion crée l'étiquette `vX.Y.Z` et la release GitHub,
-# et l'étiquette publie l'image versionnée. Les charts ont leur propre version, publiée par
-# les étiquettes `charts-v*`.
+# Release du projet : release-please tient à jour une PR de release (version du pyproject,
+# des deux charts et de leurs versions dans deploy/platform/project.yaml, CHANGELOG.md) ;
+# sa fusion crée l'étiquette `vX.Y.Z` et la release GitHub, et l'étiquette publie l'image et
+# les deux charts à cette version. Chaque release se déploie par une PR du dépôt plateforme.
 on:
   push:
     branches: [main]
