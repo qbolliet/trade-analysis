@@ -1,0 +1,14 @@
+# Surcharges de l'environnement `demo` (recette permanente)
+
+# Environnement Kedro, qui choisit aussi le DAG `files/dag-demo.yaml` du chart
+kedroEnv: demo
+
+# Noms distincts de ceux de `cloud` : les deux environnements partagent le namespace. Avec son
+# propre mutex, une recette n'attend jamais une exécution de production, et inversement
+workflow:
+  name: trade-pipeline-demo
+  runMutex: trade-pipeline-demo-run
+
+# Au repos, aucune exécution planifiée : la recette se lance à la main
+schedules:
+  suspend: true

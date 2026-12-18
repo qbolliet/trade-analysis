@@ -1,0 +1,19 @@
+# Valeurs du chart `trade-analysis-dashboard` communes à tous les environnements. Le nom
+# d'hôte, la classe d'Ingress et le point d'accès S3 sont dans `instanceValues` de
+# `project.yaml`.
+
+# Secrets existants, placés sous `global` pour être lus aussi par les sous-charts Superset. Le
+# chart n'en crée aucun : une clé de Superset tirée au hasard au rendu changerait à chaque
+# synchronisation. Superset lit le catalogue avec le rôle `trade_reader` (secret
+# `trade-reader-password`, valeur par défaut du chart) ; du secret du pipeline, il ne reçoit
+# que PGHOST et PGPORT
+global:
+  dashboard:
+    s3Secret: trade-s3-credentials
+    credentialsSecret: trade-superset-credentials
+
+# Superset installé par ce chart et exposé par l'Ingress de l'instance
+superset:
+  enabled: true
+  ingress:
+    enabled: true

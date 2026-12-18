@@ -1,0 +1,4 @@
+# Surcharges de l'environnement `cloud` (production)
+
+# Environnement Kedro, qui choisit aussi le DAG `files/dag-cloud.yaml` du chart
+kedroEnv: cloud

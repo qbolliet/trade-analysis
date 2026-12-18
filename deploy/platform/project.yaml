@@ -1,0 +1,117 @@
+# Déclaration de trade-analysis à un dépôt plateforme (contrat de projet, version 1). Ce
+# dossier se copie sans modification dans `projects/trade-analysis/` du dépôt plateforme : il
+# ne porte aucune valeur d'instance (namespace, domaine, bucket, registres), seulement des
+# variables `${...}`, remplacées dans `instanceValues`. L'étiquette d'image et les
+# environnements déployés se choisissent dans le fichier d'instance. Contrôle :
+# `armature platform check`. Les versions des charts suivent celle du projet (release-please).
+contractVersion: 1
+name: trade-analysis
+description: Détection des importations vulnérables
+
+components:
+  pipeline:
+    description: Pipeline Kedro ordonnancé par Argo Workflows (WorkflowTemplate, CronWorkflow, pré-vol)
+    chart: {name: trade-analysis-pipeline, version: 0.1.1} # x-release-please-version
+    requires: [postgresql, mlflow, argo-workflows]
+    instanceValues:
+      image:
+        repository: "${registries.images.default}/trade-analysis"
+        tag: "${image.tag}"
+      argo:
+        version: "${services.argo-workflows.version}"
+      serviceAccount:
+        name: "${services.argo-workflows.serviceAccount}"
+      # Stockage de l'instance, lu par la configuration du projet : l'image n'en contient aucun
+      env:
+        S3_BUCKET: "${s3.bucket}"
+        AWS_S3_ENDPOINT: "${s3.endpoint}"
+        AWS_DEFAULT_REGION: "${s3.region}"
+        MLFLOW_S3_ENDPOINT_URL: "https://${s3.endpoint}"
+      preflight:
+        s3Path: "s3://${s3.bucket}/trade"
+  dashboard:
+    description: Superset, sa lecture seule du catalogue de service et l'import du tableau de bord
+    chart: {name: trade-analysis-dashboard, version: 0.1.1} # x-release-please-version
+    requires: [postgresql]
+    instanceValues:
+      catalog:
+        s3Endpoint: "${s3.endpoint}"
+        s3Region: "${s3.region}"
+      superset:
+        ingress:
+          ingressClassName: "${ingress.className}"
+          hostname: "${host}"
+
+environments:
+  cloud:
+    description: Production
+    sync: manual
+    components:
+      pipeline:
+        release: trade
+        valueFiles: [values/pipeline.yaml, values/pipeline-cloud.yaml]
+      dashboard:
+        # Release distincte de celle du pipeline : le frontend se déploie et se supprime seul
+        release: trade-dashboard
+        host: trade
+        valueFiles: [values/dashboard.yaml]
+    # Une base par catalogue DuckLake. Noms sans préfixe `trade_` : les métadonnées des
+    # catalogues existants y sont déjà
+    databases:
+      - {name: comtrade, owner: trade_writer}
+      - {name: eurostat, owner: trade_writer}
+      - {name: vulnerabilities, owner: trade_writer}
+      - {name: serving, owner: trade_writer}
+  demo:
+    description: Recette permanente, sur un périmètre réduit, planifications suspendues au repos
+    sync: manual
+    components:
+      pipeline:
+        release: trade-demo
+        valueFiles: [values/pipeline.yaml, values/pipeline-demo.yaml]
+        instanceValues:
+          preflight:
+            s3Path: "s3://${s3.bucket}/trade/demo"
+      dashboard:
+        release: trade-demo-dashboard
+        host: trade-demo
+        valueFiles: [values/dashboard.yaml, values/dashboard-demo.yaml]
+    # Bases propres à la recette, dont son catalogue de service (`demo_serving`) : elle ne
+    # partage aucune base, aucun registre ni aucun préfixe S3 avec la production
+    databases:
+      - {name: demo_comtrade, owner: trade_writer}
+      - {name: demo_eurostat, owner: trade_writer}
+      - {name: demo_vulnerabilities, owner: trade_writer}
+      - {name: demo_serving, owner: trade_writer}
+
+roles:
+  - name: trade_writer
+    description: Écriture par le pipeline, propriétaire des bases des catalogues
+    access: owner
+    connectionLimit: 20
+    passwordSecret: trade-writer-password
+  - name: trade_reader
+    description: Lecture seule des catalogues de service (serving, demo_serving) par le tableau de bord
+    access: read
+    connectionLimit: 10
+    passwordSecret: trade-reader-password
+
+secrets:
+  - name: trade-postgres-credentials
+    description: Compte d'écriture des catalogues DuckLake (pipeline). Le tableau de bord n'en lit que PGHOST et PGPORT
+    keys: [PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE, PGADMINUSER]
+  - name: trade-s3-credentials
+    description: Clés permanentes d'accès au bucket de l'instance
+    keys: [S3_ACCESS_KEY, S3_SECRET_KEY]
+  - name: trade-mlflow-credentials
+    description: Adresse interne au cluster et identifiants du serveur de suivi
+    keys: [MLFLOW_TRACKING_URI, MLFLOW_TRACKING_USERNAME, MLFLOW_TRACKING_PASSWORD]
+    components: [pipeline]
+  - name: comtrade-api-credentials
+    description: Clés du portail développeur UN Comtrade. Nom hors préfixe `trade-`, celui du secret existant
+    keys: [COMTRADE_FREE_SUBSCRIPTION_KEY, COMTRADE_PREMIUM_INSTITUTIONNAL_SUBSCRIPTION_KEY]
+    components: [pipeline]
+  - name: trade-superset-credentials
+    description: Compte administrateur, clé de chiffrement et base de métadonnées de Superset, tirés au hasard une fois
+    keys: [SUPERSET_SECRET_KEY, ADMIN_USERNAME, ADMIN_PASSWORD, DB_PASS]
+    components: [dashboard]
