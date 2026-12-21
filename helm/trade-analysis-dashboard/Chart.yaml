@@ -8,7 +8,7 @@ description: >-
 type: application
 # Version du projet, commune à l'image et aux deux charts : release-please la monte à chaque
 # release, et l'étiquette `v<version>` publie l'image et les charts
-version: 0.1.1 # x-release-please-version
+version: 0.2.0 # x-release-please-version
 # Version de Superset de l'image du chart Superset verrouillé (Chart.lock)
 appVersion: "4.1.1"
 keywords: [superset, ducklake, duckdb, dashboard]

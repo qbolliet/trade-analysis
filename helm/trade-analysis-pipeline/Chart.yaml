@@ -8,9 +8,9 @@ description: >-
 type: application
 # Version du projet, commune à l'image et aux deux charts : release-please la monte à chaque
 # release, et l'étiquette `v<version>` publie l'image et les charts
-version: 0.1.1 # x-release-please-version
+version: 0.2.0 # x-release-please-version
 # Étiquette d'image par défaut (valeur image.tag vide) : l'image de la même release
-appVersion: "0.1.1" # x-release-please-version
+appVersion: "0.2.0" # x-release-please-version
 keywords: [kedro, argo-workflows, pipeline]
 home: https://github.com/qbolliet/trade-analysis
 sources:

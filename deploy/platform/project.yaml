@@ -11,7 +11,7 @@ description: Détection des importations vulnérables
 components:
   pipeline:
     description: Pipeline Kedro ordonnancé par Argo Workflows (WorkflowTemplate, CronWorkflow, pré-vol)
-    chart: {name: trade-analysis-pipeline, version: 0.1.1} # x-release-please-version
+    chart: {name: trade-analysis-pipeline, version: 0.2.0} # x-release-please-version
     requires: [postgresql, mlflow, argo-workflows]
     instanceValues:
       image:
@@ -31,7 +31,7 @@ components:
         s3Path: "s3://${s3.bucket}/trade"
   dashboard:
     description: Superset, sa lecture seule du catalogue de service et l'import du tableau de bord
-    chart: {name: trade-analysis-dashboard, version: 0.1.1} # x-release-please-version
+    chart: {name: trade-analysis-dashboard, version: 0.2.0} # x-release-please-version
     requires: [postgresql]
     instanceValues:
       catalog:
