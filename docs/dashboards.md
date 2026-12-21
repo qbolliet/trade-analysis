@@ -156,6 +156,54 @@ l'indicateur choisi n'apparaît pas dans la légende (par exemple un code NC8 no
 L'année doit toujours avoir une valeur, ce qui est le cas par défaut : elle permet
 l'élagage des partitions DuckLake.
 
+## API
+
+Les résultats sont aussi publiés **au contrat de données**, à côté des tables de service de
+Superset, qui ne changent pas. Une API de lecture partagée par la plateforme les sert sans code
+propre au projet : chaque jeu est un schéma du catalogue de service, avec ses lignes
+(`fact_table`) et leurs métadonnées (`metadata`, `dataset_metadata`) : libellé, type, clé,
+hiérarchie, lien code → libellé, unité, format, famille, description et agrégation par défaut.
+
+| Jeu | Clé | Contenu |
+|---|---|---|
+| `vulnerability_scores` | année, flux, déclarant, produit | score, rang, effectif classé et dispersion des rangs de la méthode principale (`PRIMARY_METHOD`), aux trois niveaux de comparaison (`by_reporter`, `by_product`, `by_reporter_level`) ; échanges totaux avec le monde. Seules les lignes classées sont publiées |
+| `partner_indicators` | année, flux, déclarant, produit | concentration des partenaires (HHI), part hors UE (CDI2), rapport au flux de sens inverse (CDI3) et leurs alertes |
+| `network_indicators` | nomenclature, année, flux, produit | indicateurs du réseau mondial BACI (concentration mondiale, poids des pays pivots, cloisonnement, point de défaillance unique) et leurs alertes ; sans déclarant, car ils décrivent le marché mondial du produit |
+| `method_scores` | année, flux, déclarant, produit, méthode | score et rang de chaque méthode de `METHODS` aux trois niveaux : la forme longue des colonnes par méthode |
+| `partner_flows` | année, flux, déclarant, produit, partenaire | valeur, quantité, part et rang des principaux partenaires, plus les agrégats (monde, hors UE) |
+| `product_reference`, `country_reference` | source, (nomenclature,) code | codes et noms des listes de codes Eurostat et Comtrade, niveau et code parent des produits, rôles des pays |
+
+**Libellés.** Les noms de colonnes de `metadata` sont en français, leurs descriptions en
+anglais. Les noms des pays, des partenaires et des produits sont ceux des référentiels Eurostat
+(en anglais) : la source n'en donne pas d'autre. Ils sont liés à leur code (`LABEL_FOR`) ; sans
+référentiel publié, le libellé est le code. Les flux ont leurs libellés de `FLOW_LABELS`. Les
+unités sont l'euro et le quintal (`100 kg`). La hiérarchie des produits est portée par les colonnes
+`hs2`, `hs4` et `product` (SH2 → SH4 → SH6) ; aucune hiérarchie de pays n'existe, les référentiels
+n'ayant ni région ni continent.
+
+**Périmètre.** Chaque jeu est lu en mémoire puis réécrit en entier à chaque publication : le bloc
+`DATASET_SCOPE` des paramètres de service borne sa taille. Il fixe le niveau de nomenclature
+exposé (`PRODUCT_LEVEL`, SH6 : le niveau des rangs et du réseau), le nombre d'années récentes
+des jeux par cellule (`RECENT_YEARS`) et celui de `partner_flows` (`FLOW_YEARS`), le plus
+volumineux. Les lignes historiques (flux convertis vers un millésime antérieur) ne sont pas
+publiées. Les tables de Superset gardent tous leurs niveaux et toutes leurs années.
+
+**Publication.** Les jeux sont écrits par l'étape `publish_serving`, dans la même transaction
+que les tables de Superset et à la même cadence (`daily` et `weekly`), dans `cloud` comme dans
+`demo`. Ils sont audités avant le `COMMIT` (clé unique, lien code → libellé, métadonnées
+cohérentes avec la table) : un jeu non conforme annule toute la publication, tables de Superset
+comprises, qui gardent l'état précédent. La date `updated_at` de `dataset_metadata` n'avance
+qu'avec une publication réussie ; l'API recharge alors d'elle-même.
+
+**Déclaration et droits.** Les jeux sont déclarés sous `serving.DATASETS` (requête, clé, colonnes
+et métadonnées) : leurs colonnes se modifient par `config/base/parameters_serving.yml`, jamais
+dans le code. Le catalogue exposé porte le nom de sa base : `serving` en production,
+`demo_serving` en recette, chacun dans son environnement du fichier `deploy/platform/project.yaml`.
+Ces blocs `api` sont écrits par `kedro trade api-fragment` (contrôlés en CI par `--check`) ; l'API
+lit avec le rôle `trade_reader`, en lecture seule, jamais avec le compte d'écriture du pipeline.
+Un schéma DuckLake est une ligne de métadonnées, non un schéma PostgreSQL : `trade_reader`, qui
+lit déjà les bases `serving` et `demo_serving`, lit les jeux sans droit supplémentaire.
+
 ## Connexion DuckDB au catalogue `serving`
 
 Superset se connecte par `duckdb-engine`, avec une connexion nommée `serving` en **lecture

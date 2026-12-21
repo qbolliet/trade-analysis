@@ -42,11 +42,26 @@ ne partage avec elle aucune base, aucun registre ni aucun préfixe S3. Son table
 propre catalogue de service, `demo_serving`. Les fichiers CEPII d'entrée y sont une copie de
 ceux de la production, déposée une fois sous `trade/demo/datasets/cepii/`.
 
+## Exposition à l'API de lecture
+
+Chaque environnement expose son catalogue de service à l'API de lecture de la plateforme, dans
+son propre bloc `api` de `project.yaml` : `serving` pour `cloud`, `demo_serving` pour `demo`. Les
+blocs sont générés, entre des marqueurs nommés d'après l'environnement, et se contrôlent en CI :
+
+```bash
+uv run kedro trade api-fragment            # réécrit les blocs de cloud et de demo
+uv run kedro trade api-fragment --check    # échoue si un bloc est périmé
+```
+
+Chaque bloc liste les jeux de `serving.DATASETS` et nomme `trade-reader-password`, le mot de passe
+du rôle `trade_reader` : l'API ne reçoit jamais le compte d'écriture. Après un nouveau jeu,
+relancer la commande, puis recopier ce dossier dans le dépôt plateforme.
+
 ## Bases et rôles
 
 Une base PostgreSQL par catalogue DuckLake, propriété du rôle `trade_writer`. Le rôle
 `trade_reader` lit les catalogues de service (`serving`, `demo_serving`) : c'est le compte de
-Superset. Quand la plateforme ne déploie pas PostgreSQL elle-même, elle ne crée ni les bases ni
+Superset et de l'API de lecture. Quand la plateforme ne déploie pas PostgreSQL elle-même, elle ne crée ni les bases ni
 les rôles : la liste de `project.yaml` dit ce qu'il faut créer à la main, droits de lecture de
 `trade_reader` sur les deux bases de service compris.
 

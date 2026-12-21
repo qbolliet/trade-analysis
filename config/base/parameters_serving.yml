@@ -216,6 +216,18 @@ serving:
   # Suivi d'exécution MLflow : un run par publication (URI du serveur : variable
   # MLFLOW_TRACKING_URI, sinon aucun suivi ; expérience : tag `experiment.*` du nœud).
 
+  # Périmètre des jeux au contrat (DATASETS). Chaque jeu est lu en mémoire, puis réécrit en
+  # entier à chaque publication : le périmètre borne sa taille. PRODUCT_LEVEL : niveau de
+  # nomenclature exposé (nombre de chiffres du code ; 6 = SH6, où existent les métriques
+  # réseau et les rangs). RECENT_YEARS : nombre d'années récentes des jeux par cellule
+  # (vulnerability_scores, partner_indicators). FLOW_YEARS : nombre d'années récentes de
+  # partner_flows, le jeu le plus volumineux (TOP_PARTNERS partenaires et leurs agrégats par
+  # déclarant, produit et flux).
+  DATASET_SCOPE:
+    PRODUCT_LEVEL: 6
+    RECENT_YEARS: 5
+    FLOW_YEARS: 1
+
   # Tables de service, publiées dans cet ordre. PARTITIONED : partition DuckLake par year
   # (élagage des fichiers lus par les filtres du tableau de bord) ; SORT_BY : ordre
   # d'insertion (statistiques min/max efficaces sur les filtres reporter / product).
@@ -573,3 +585,266 @@ serving:
       SQL: SELECT * FROM $hs_concordance
     hs_vintages:
       SQL: SELECT * FROM $hs_vintages
+
+  # Jeux de données au contrat : publiés dans le catalogue de service, dans la même
+  # transaction que les tables ci-dessus, et lus par l'API de lecture de la plateforme. Chaque
+  # jeu est un schéma `fact_table` + `metadata` + `dataset_metadata` ; les tables de Superset
+  # restent publiées à l'identique. Les requêtes lisent les tables plates déjà écrites
+  # ($served_<table>) : un jeu dérive des mêmes lignes que le tableau de bord, sans second calcul.
+  # Libellés de colonnes en français ; descriptions en anglais. Les noms de pays et de produits
+  # sont ceux des référentiels Eurostat (anglais) : aucun libellé français n'existe à la source.
+  # Périmètre : lignes en vigueur au niveau DATASET_SCOPE.PRODUCT_LEVEL ; chaque jeu est lu en
+  # mémoire puis réécrit en entier à chaque publication (voir DATASET_SCOPE).
+  DATASETS:
+    vulnerability_scores:
+      LABEL: "Scores de vulnérabilité"
+      DESCRIPTION: "Vulnerability score, rank and rank dispersion of each product of each reporting country, per year and flow, for the main synthesis method (PRIMARY_METHOD), at three comparison levels. Rows with no score are left out. Rank 1 is the most vulnerable."
+      SOURCE_LABEL: "Eurostat Comext, BACI ; synthèse multicritère de tradestat"
+      PRIMARY_KEY: [year, flow, reporter, product]
+      SQL: |
+        SELECT
+          CAST(c."year" AS INTEGER) AS year, c.flow, c.flow_label,
+          c.reporter, coalesce(c.reporter_label, c.reporter) AS reporter_label,
+          c.product, coalesce(c.product_label, c.product) AS product_label,
+          substr(c.product, 1, 2) AS hs2, substr(c.product, 1, 4) AS hs4,
+          c.classification, c.hs_vintage
+          , c.trade_value_eur, c.trade_quantity_100kg
+          , CAST(c.primary_score_by_reporter AS DOUBLE) AS primary_score_by_reporter
+          , CAST(c.primary_rank_by_reporter AS DOUBLE) AS primary_rank_by_reporter
+          , CAST(c.primary_n_by_reporter AS INTEGER) AS primary_n_by_reporter
+          , CAST(c.rank_q25_by_reporter AS DOUBLE) AS rank_q25_by_reporter
+          , CAST(c.rank_q75_by_reporter AS DOUBLE) AS rank_q75_by_reporter
+          , CAST(c.rank_spread_by_reporter AS DOUBLE) AS rank_spread_by_reporter
+          , CAST(c.n_methods_by_reporter AS INTEGER) AS n_methods_by_reporter
+          , CAST(c.primary_score_by_product AS DOUBLE) AS primary_score_by_product
+          , CAST(c.primary_rank_by_product AS DOUBLE) AS primary_rank_by_product
+          , CAST(c.primary_n_by_product AS INTEGER) AS primary_n_by_product
+          , CAST(c.rank_q25_by_product AS DOUBLE) AS rank_q25_by_product
+          , CAST(c.rank_q75_by_product AS DOUBLE) AS rank_q75_by_product
+          , CAST(c.rank_spread_by_product AS DOUBLE) AS rank_spread_by_product
+          , CAST(c.n_methods_by_product AS INTEGER) AS n_methods_by_product
+          , CAST(c.primary_score_by_reporter_level AS DOUBLE) AS primary_score_by_reporter_level
+          , CAST(c.primary_rank_by_reporter_level AS DOUBLE) AS primary_rank_by_reporter_level
+          , CAST(c.primary_n_by_reporter_level AS INTEGER) AS primary_n_by_reporter_level
+          , CAST(c.rank_q25_by_reporter_level AS DOUBLE) AS rank_q25_by_reporter_level
+          , CAST(c.rank_q75_by_reporter_level AS DOUBLE) AS rank_q75_by_reporter_level
+          , CAST(c.rank_spread_by_reporter_level AS DOUBLE) AS rank_spread_by_reporter_level
+          , CAST(c.n_methods_by_reporter_level AS INTEGER) AS n_methods_by_reporter_level
+        FROM $served_cell_scores AS c
+        WHERE c.in_force AND c.product_level = $exposed_product_level
+          AND c.year > (SELECT max(year) FROM $served_cell_scores) - $exposed_recent_years
+          AND (c.primary_score_by_reporter IS NOT NULL OR c.primary_score_by_product IS NOT NULL
+               OR c.primary_score_by_reporter_level IS NOT NULL)
+      COLUMNS:
+          year: {LABEL: "Année", TYPE: "INTEGER", FAMILY: "clé", CATEGORICAL: true, DESCRIPTION: "Calendar year of the flow"}
+          flow: {LABEL: "Flux", FAMILY: "clé", CATEGORICAL: true, DESCRIPTION: "Trade flow code: 1 import, 2 export"}
+          flow_label: {LABEL: "Flux (libellé)", LABEL_FOR: "flow", FAMILY: "libellé", DESCRIPTION: "Label of the flow code"}
+          reporter: {LABEL: "Pays déclarant", FAMILY: "clé", CATEGORICAL: true, DESCRIPTION: "Code of the reporting country as published by Eurostat"}
+          reporter_label: {LABEL: "Pays déclarant (libellé)", LABEL_FOR: "reporter", FAMILY: "libellé", DESCRIPTION: "Name of the reporting country, as published by Eurostat (English); the code itself when the reference names none"}
+          product: {LABEL: "Produit", PARENT: "hs4", FAMILY: "clé", CATEGORICAL: true, DESCRIPTION: "Product code at the exposed nomenclature level (HS6 by default)"}
+          product_label: {LABEL: "Produit (libellé)", LABEL_FOR: "product", FAMILY: "libellé", DESCRIPTION: "Name of the product, as published by Eurostat (English); the code itself when the reference names none"}
+          hs2: {LABEL: "Chapitre SH2", FAMILY: "hiérarchie", CATEGORICAL: true, DESCRIPTION: "Two-digit Harmonized System chapter of the product"}
+          hs4: {LABEL: "Position SH4", PARENT: "hs2", FAMILY: "hiérarchie", CATEGORICAL: true, DESCRIPTION: "Four-digit Harmonized System heading of the product"}
+          classification: {LABEL: "Nomenclature", FAMILY: "nomenclature", CATEGORICAL: true, DESCRIPTION: "Classification the product code belongs to (HS vintage, or CN of the year)"}
+          hs_vintage: {LABEL: "Millésime SH", FAMILY: "nomenclature", CATEGORICAL: true, DESCRIPTION: "Harmonized System vintage the row is attached to"}
+          trade_value_eur: {LABEL: "Échanges avec le monde (valeur)", TYPE: "DOUBLE", UNIT: "EUR", FORMAT: ",.0f", FAMILY: "échanges", AGGREGATION: "SUM", DESCRIPTION: "Total trade of the reporter in the product with the world (Comext)"}
+          trade_quantity_100kg: {LABEL: "Échanges avec le monde (quantité)", TYPE: "DOUBLE", UNIT: "100 kg", FORMAT: ",.0f", FAMILY: "échanges", AGGREGATION: "SUM", DESCRIPTION: "Quantity of the same trade; empty when Comext publishes no quantity for a positive value"}
+          primary_score_by_reporter: {LABEL: "Score de vulnérabilité (classement des produits d'un pays, tous niveaux de nomenclature)", TYPE: "DOUBLE", FORMAT: ".3f", FAMILY: "score by_reporter", AGGREGATION: "AVG", DESCRIPTION: "Score in [0, 1] of the main method, ranking of the products of a reporter, all nomenclature levels together; 1 is the most vulnerable"}
+          primary_rank_by_reporter: {LABEL: "Rang de vulnérabilité (classement des produits d'un pays, tous niveaux de nomenclature)", TYPE: "DOUBLE", FORMAT: ".1f", FAMILY: "score by_reporter", DESCRIPTION: "Rank of the main method, ranking of the products of a reporter, all nomenclature levels together; 1 is the most vulnerable, ties take the mean rank"}
+          primary_n_by_reporter: {LABEL: "Effectif classé (classement des produits d'un pays, tous niveaux de nomenclature)", TYPE: "INTEGER", FORMAT: ",.0f", FAMILY: "score by_reporter", DESCRIPTION: "Number of rows ranked in the same comparison group, ranking of the products of a reporter, all nomenclature levels together"}
+          rank_q25_by_reporter: {LABEL: "Rang, premier quartile (classement des produits d'un pays, tous niveaux de nomenclature)", TYPE: "DOUBLE", FORMAT: ".1f", FAMILY: "incertitude by_reporter", DESCRIPTION: "First quartile of the ranks given by the synthesis methods of UNCERTAINTY_METHODS, ranking of the products of a reporter, all nomenclature levels together; empty under two methods"}
+          rank_q75_by_reporter: {LABEL: "Rang, troisième quartile (classement des produits d'un pays, tous niveaux de nomenclature)", TYPE: "DOUBLE", FORMAT: ".1f", FAMILY: "incertitude by_reporter", DESCRIPTION: "Third quartile of the same ranks, ranking of the products of a reporter, all nomenclature levels together; empty under two methods"}
+          rank_spread_by_reporter: {LABEL: "Largeur de la fourchette du rang (classement des produits d'un pays, tous niveaux de nomenclature)", TYPE: "DOUBLE", FORMAT: ".1f", FAMILY: "incertitude by_reporter", DESCRIPTION: "Third minus first quartile of the same ranks, ranking of the products of a reporter, all nomenclature levels together: disagreement between methods, not a sampling uncertainty"}
+          n_methods_by_reporter: {LABEL: "Nombre de méthodes (classement des produits d'un pays, tous niveaux de nomenclature)", TYPE: "INTEGER", FORMAT: ",.0f", FAMILY: "incertitude by_reporter", DESCRIPTION: "Number of methods that ranked the row, ranking of the products of a reporter, all nomenclature levels together"}
+          primary_score_by_product: {LABEL: "Score de vulnérabilité (classement des pays pour un produit)", TYPE: "DOUBLE", FORMAT: ".3f", FAMILY: "score by_product", AGGREGATION: "AVG", DESCRIPTION: "Score in [0, 1] of the main method, ranking of the reporters for a product; 1 is the most vulnerable"}
+          primary_rank_by_product: {LABEL: "Rang de vulnérabilité (classement des pays pour un produit)", TYPE: "DOUBLE", FORMAT: ".1f", FAMILY: "score by_product", DESCRIPTION: "Rank of the main method, ranking of the reporters for a product; 1 is the most vulnerable, ties take the mean rank"}
+          primary_n_by_product: {LABEL: "Effectif classé (classement des pays pour un produit)", TYPE: "INTEGER", FORMAT: ",.0f", FAMILY: "score by_product", DESCRIPTION: "Number of rows ranked in the same comparison group, ranking of the reporters for a product"}
+          rank_q25_by_product: {LABEL: "Rang, premier quartile (classement des pays pour un produit)", TYPE: "DOUBLE", FORMAT: ".1f", FAMILY: "incertitude by_product", DESCRIPTION: "First quartile of the ranks given by the synthesis methods of UNCERTAINTY_METHODS, ranking of the reporters for a product; empty under two methods"}
+          rank_q75_by_product: {LABEL: "Rang, troisième quartile (classement des pays pour un produit)", TYPE: "DOUBLE", FORMAT: ".1f", FAMILY: "incertitude by_product", DESCRIPTION: "Third quartile of the same ranks, ranking of the reporters for a product; empty under two methods"}
+          rank_spread_by_product: {LABEL: "Largeur de la fourchette du rang (classement des pays pour un produit)", TYPE: "DOUBLE", FORMAT: ".1f", FAMILY: "incertitude by_product", DESCRIPTION: "Third minus first quartile of the same ranks, ranking of the reporters for a product: disagreement between methods, not a sampling uncertainty"}
+          n_methods_by_product: {LABEL: "Nombre de méthodes (classement des pays pour un produit)", TYPE: "INTEGER", FORMAT: ",.0f", FAMILY: "incertitude by_product", DESCRIPTION: "Number of methods that ranked the row, ranking of the reporters for a product"}
+          primary_score_by_reporter_level: {LABEL: "Score de vulnérabilité (classement des produits d'un pays au sein de leur niveau de nomenclature)", TYPE: "DOUBLE", FORMAT: ".3f", FAMILY: "score by_reporter_level", AGGREGATION: "AVG", DESCRIPTION: "Score in [0, 1] of the main method, ranking of the products of a reporter within their nomenclature level; 1 is the most vulnerable"}
+          primary_rank_by_reporter_level: {LABEL: "Rang de vulnérabilité (classement des produits d'un pays au sein de leur niveau de nomenclature)", TYPE: "DOUBLE", FORMAT: ".1f", FAMILY: "score by_reporter_level", DESCRIPTION: "Rank of the main method, ranking of the products of a reporter within their nomenclature level; 1 is the most vulnerable, ties take the mean rank"}
+          primary_n_by_reporter_level: {LABEL: "Effectif classé (classement des produits d'un pays au sein de leur niveau de nomenclature)", TYPE: "INTEGER", FORMAT: ",.0f", FAMILY: "score by_reporter_level", DESCRIPTION: "Number of rows ranked in the same comparison group, ranking of the products of a reporter within their nomenclature level"}
+          rank_q25_by_reporter_level: {LABEL: "Rang, premier quartile (classement des produits d'un pays au sein de leur niveau de nomenclature)", TYPE: "DOUBLE", FORMAT: ".1f", FAMILY: "incertitude by_reporter_level", DESCRIPTION: "First quartile of the ranks given by the synthesis methods of UNCERTAINTY_METHODS, ranking of the products of a reporter within their nomenclature level; empty under two methods"}
+          rank_q75_by_reporter_level: {LABEL: "Rang, troisième quartile (classement des produits d'un pays au sein de leur niveau de nomenclature)", TYPE: "DOUBLE", FORMAT: ".1f", FAMILY: "incertitude by_reporter_level", DESCRIPTION: "Third quartile of the same ranks, ranking of the products of a reporter within their nomenclature level; empty under two methods"}
+          rank_spread_by_reporter_level: {LABEL: "Largeur de la fourchette du rang (classement des produits d'un pays au sein de leur niveau de nomenclature)", TYPE: "DOUBLE", FORMAT: ".1f", FAMILY: "incertitude by_reporter_level", DESCRIPTION: "Third minus first quartile of the same ranks, ranking of the products of a reporter within their nomenclature level: disagreement between methods, not a sampling uncertainty"}
+          n_methods_by_reporter_level: {LABEL: "Nombre de méthodes (classement des produits d'un pays au sein de leur niveau de nomenclature)", TYPE: "INTEGER", FORMAT: ",.0f", FAMILY: "incertitude by_reporter_level", DESCRIPTION: "Number of methods that ranked the row, ranking of the products of a reporter within their nomenclature level"}
+    partner_indicators:
+      LABEL: "Indicateurs de concentration des partenaires"
+      DESCRIPTION: "Partner concentration indicators of each product of each reporting country, per year and flow: Herfindahl-Hirschman index of the partners (HHI), share of trade outside the Union (CDI2), outside-Union trade relative to the opposite flow (CDI3), and the alert flags set by their thresholds."
+      SOURCE_LABEL: "Eurostat Comext ; indicateurs partenaires de tradestat"
+      PRIMARY_KEY: [year, flow, reporter, product]
+      SQL: |
+        SELECT
+          CAST(c."year" AS INTEGER) AS year, c.flow, c.flow_label,
+          c.reporter, coalesce(c.reporter_label, c.reporter) AS reporter_label,
+          c.product, coalesce(c.product_label, c.product) AS product_label,
+          substr(c.product, 1, 2) AS hs2, substr(c.product, 1, 4) AS hs4,
+          c.classification, c.hs_vintage
+          , CAST(c."HHI" AS DOUBLE) AS "HHI"
+          , CAST(c."CDI2" AS DOUBLE) AS "CDI2"
+          , CAST(c."CDI3" AS DOUBLE) AS "CDI3"
+          , CAST(c."HHI_ALERT" AS BOOLEAN) AS "HHI_ALERT"
+          , CAST(c."CDI2_ALERT" AS BOOLEAN) AS "CDI2_ALERT"
+          , CAST(c."CDI3_ALERT" AS BOOLEAN) AS "CDI3_ALERT"
+        FROM $served_cell_scores AS c
+        WHERE c.in_force AND c.product_level = $exposed_product_level
+          AND c.year > (SELECT max(year) FROM $served_cell_scores) - $exposed_recent_years
+      COLUMNS:
+          year: {LABEL: "Année", TYPE: "INTEGER", FAMILY: "clé", CATEGORICAL: true, DESCRIPTION: "Calendar year of the flow"}
+          flow: {LABEL: "Flux", FAMILY: "clé", CATEGORICAL: true, DESCRIPTION: "Trade flow code: 1 import, 2 export"}
+          flow_label: {LABEL: "Flux (libellé)", LABEL_FOR: "flow", FAMILY: "libellé", DESCRIPTION: "Label of the flow code"}
+          reporter: {LABEL: "Pays déclarant", FAMILY: "clé", CATEGORICAL: true, DESCRIPTION: "Code of the reporting country as published by Eurostat"}
+          reporter_label: {LABEL: "Pays déclarant (libellé)", LABEL_FOR: "reporter", FAMILY: "libellé", DESCRIPTION: "Name of the reporting country, as published by Eurostat (English); the code itself when the reference names none"}
+          product: {LABEL: "Produit", PARENT: "hs4", FAMILY: "clé", CATEGORICAL: true, DESCRIPTION: "Product code at the exposed nomenclature level (HS6 by default)"}
+          product_label: {LABEL: "Produit (libellé)", LABEL_FOR: "product", FAMILY: "libellé", DESCRIPTION: "Name of the product, as published by Eurostat (English); the code itself when the reference names none"}
+          hs2: {LABEL: "Chapitre SH2", FAMILY: "hiérarchie", CATEGORICAL: true, DESCRIPTION: "Two-digit Harmonized System chapter of the product"}
+          hs4: {LABEL: "Position SH4", PARENT: "hs2", FAMILY: "hiérarchie", CATEGORICAL: true, DESCRIPTION: "Four-digit Harmonized System heading of the product"}
+          classification: {LABEL: "Nomenclature", FAMILY: "nomenclature", CATEGORICAL: true, DESCRIPTION: "Classification the product code belongs to (HS vintage, or CN of the year)"}
+          hs_vintage: {LABEL: "Millésime SH", FAMILY: "nomenclature", CATEGORICAL: true, DESCRIPTION: "Harmonized System vintage the row is attached to"}
+          HHI: {LABEL: "Concentration des partenaires (HHI)", TYPE: "DOUBLE", FORMAT: ".3f", FAMILY: "indicateur partenaires", AGGREGATION: "AVG", DESCRIPTION: "Herfindahl-Hirschman index of the shares of the individual partners in the trade of the reporter in the product; 1 is a single partner"}
+          CDI2: {LABEL: "Part des échanges hors UE (CDI2)", TYPE: "DOUBLE", FORMAT: ".3f", FAMILY: "indicateur partenaires", AGGREGATION: "AVG", DESCRIPTION: "Trade with countries outside the Union over total trade of the reporter in the product"}
+          CDI3: {LABEL: "Hors UE / flux de sens inverse (CDI3)", TYPE: "DOUBLE", FORMAT: ".3f", FAMILY: "indicateur partenaires", AGGREGATION: "AVG", DESCRIPTION: "Outside-Union trade over the total trade of the opposite flow; infinite when the opposite flow is nil"}
+          HHI_ALERT: {LABEL: "Seuil d'alerte dépassé (HHI)", TYPE: "BOOLEAN", FAMILY: "alerte", DESCRIPTION: "True when HHI exceeds its alert threshold (vulnerabilities parameters)"}
+          CDI2_ALERT: {LABEL: "Seuil d'alerte dépassé (CDI2)", TYPE: "BOOLEAN", FAMILY: "alerte", DESCRIPTION: "True when CDI2 exceeds its alert threshold (vulnerabilities parameters)"}
+          CDI3_ALERT: {LABEL: "Seuil d'alerte dépassé (CDI3)", TYPE: "BOOLEAN", FAMILY: "alerte", DESCRIPTION: "True when CDI3 exceeds its alert threshold (vulnerabilities parameters)"}
+    network_indicators:
+      LABEL: "Indicateurs du réseau mondial par produit"
+      DESCRIPTION: "Indicators of the world trade network of each HS6 product, per year and flow (BACI): they describe the world market of the product and do not depend on the reporting country. For an import row they describe the supply side, for an export row the demand side."
+      SOURCE_LABEL: "BACI (CEPII) ; indicateurs de réseau de tradestat"
+      PRIMARY_KEY: [classification, year, flow, product]
+      SQL: |
+        WITH g AS (
+          SELECT
+            CAST(n."classification" AS VARCHAR) AS classification,
+            lpad(CAST(n."product" AS VARCHAR), 6, '0') AS product,
+            CAST(n."year" AS INTEGER) AS year,
+            CAST(n."flow" AS VARCHAR) AS flow,
+            CAST(n."WORLD_HHI" AS DOUBLE) AS "WORLD_HHI",
+            CAST(n."CENTRALITY_RISK" AS DOUBLE) AS "CENTRALITY_RISK",
+            CAST(n."CLUSTERING_W" AS DOUBLE) AS "CLUSTERING_W",
+            CAST(n."SPOF" AS DOUBLE) AS "SPOF",
+            CAST(n."WORLD_HHI_ALERT" AS BOOLEAN) AS "WORLD_HHI_ALERT",
+            CAST(n."CENTRALITY_RISK_ALERT" AS BOOLEAN) AS "CENTRALITY_RISK_ALERT",
+            CAST(n."CLUSTERING_W_ALERT" AS BOOLEAN) AS "CLUSTERING_W_ALERT",
+            CAST(n."SPOF_ALERT" AS BOOLEAN) AS "SPOF_ALERT"
+          FROM $network AS n
+        ),
+        product_labels AS (
+          SELECT code, arg_max(label, classification) AS label
+          FROM $ref_eurostat_products
+          GROUP BY code
+        )
+        SELECT
+          g.classification, g.year, g.flow, $flow_label AS flow_label,
+          g.product, coalesce(pl.label, g.product) AS product_label,
+          substr(g.product, 1, 2) AS hs2, substr(g.product, 1, 4) AS hs4,
+          g."WORLD_HHI", g."CENTRALITY_RISK", g."CLUSTERING_W", g."SPOF",
+          g."WORLD_HHI_ALERT", g."CENTRALITY_RISK_ALERT", g."CLUSTERING_W_ALERT", g."SPOF_ALERT"
+        FROM g
+        LEFT JOIN product_labels AS pl ON pl.code = g.product
+      COLUMNS:
+          classification: {LABEL: "Nomenclature", FAMILY: "clé", CATEGORICAL: true, DESCRIPTION: "Harmonized System vintage the network was computed on"}
+          year: {LABEL: "Année", TYPE: "INTEGER", FAMILY: "clé", CATEGORICAL: true, DESCRIPTION: "Calendar year of the network"}
+          flow: {LABEL: "Flux", FAMILY: "clé", CATEGORICAL: true, DESCRIPTION: "Trade flow code: 1 import (supply side), 2 export (demand side)"}
+          flow_label: {LABEL: "Flux (libellé)", LABEL_FOR: "flow", FAMILY: "libellé", DESCRIPTION: "Label of the flow code"}
+          product: {LABEL: "Produit", PARENT: "hs4", FAMILY: "clé", CATEGORICAL: true, DESCRIPTION: "Six-digit Harmonized System code"}
+          product_label: {LABEL: "Produit (libellé)", LABEL_FOR: "product", FAMILY: "libellé", DESCRIPTION: "Name of the product, as published by Eurostat (English); the code itself when the reference names none"}
+          hs2: {LABEL: "Chapitre SH2", FAMILY: "hiérarchie", CATEGORICAL: true, DESCRIPTION: "Two-digit Harmonized System chapter of the product"}
+          hs4: {LABEL: "Position SH4", PARENT: "hs2", FAMILY: "hiérarchie", CATEGORICAL: true, DESCRIPTION: "Four-digit Harmonized System heading of the product"}
+          WORLD_HHI: {LABEL: "Concentration mondiale (WORLD_HHI)", TYPE: "DOUBLE", FORMAT: ".3f", FAMILY: "indicateur réseau", AGGREGATION: "AVG", DESCRIPTION: "Herfindahl-Hirschman index of the shares of the countries in world exports (import rows) or world imports (export rows) of the product"}
+          CENTRALITY_RISK: {LABEL: "Poids des pays pivots (CENTRALITY_RISK)", TYPE: "DOUBLE", FORMAT: ".3f", FAMILY: "indicateur réseau", AGGREGATION: "AVG", DESCRIPTION: "Standard deviation of the weighted centrality of the suppliers (import rows) or buyers (export rows) in the world network of the product"}
+          CLUSTERING_W: {LABEL: "Cloisonnement du réseau (CLUSTERING_W)", TYPE: "DOUBLE", FORMAT: ".3f", FAMILY: "indicateur réseau", AGGREGATION: "AVG", DESCRIPTION: "Mean weighted clustering coefficient of Barrat over the countries of the network of the product"}
+          SPOF: {LABEL: "Point de défaillance unique (SPOF)", TYPE: "DOUBLE", FORMAT: ".3f", FAMILY: "indicateur réseau", AGGREGATION: "AVG", DESCRIPTION: "Mean of the percentiles of the product in central-country weight and world concentration, among the products of the same nomenclature and year; in ]0, 1], 1 is the most exposed"}
+          WORLD_HHI_ALERT: {LABEL: "Seuil d'alerte dépassé (WORLD_HHI)", TYPE: "BOOLEAN", FAMILY: "alerte", DESCRIPTION: "True when WORLD_HHI exceeds its alert threshold (vulnerabilities parameters)"}
+          CENTRALITY_RISK_ALERT: {LABEL: "Seuil d'alerte dépassé (CENTRALITY_RISK)", TYPE: "BOOLEAN", FAMILY: "alerte", DESCRIPTION: "True when CENTRALITY_RISK exceeds its alert threshold (vulnerabilities parameters)"}
+          CLUSTERING_W_ALERT: {LABEL: "Seuil d'alerte dépassé (CLUSTERING_W)", TYPE: "BOOLEAN", FAMILY: "alerte", DESCRIPTION: "True when CLUSTERING_W exceeds its alert threshold (vulnerabilities parameters)"}
+          SPOF_ALERT: {LABEL: "Seuil d'alerte dépassé (SPOF)", TYPE: "BOOLEAN", FAMILY: "alerte", DESCRIPTION: "True when SPOF exceeds its alert threshold (vulnerabilities parameters)"}
+    method_scores:
+      LABEL: "Scores de vulnérabilité par méthode de synthèse"
+      DESCRIPTION: "Score and rank given by each synthesis method of METHODS to each product of each reporting country, per year and flow, at three comparison levels: the long form of the per-method columns of the scores. Rank 1 is the most vulnerable."
+      SOURCE_LABEL: "Eurostat Comext, BACI ; synthèse multicritère de tradestat"
+      PRIMARY_KEY: [year, flow, reporter, product, method]
+      SQL: |
+        $method_rows
+      COLUMNS:
+          year: {LABEL: "Année", TYPE: "INTEGER", FAMILY: "clé", CATEGORICAL: true, DESCRIPTION: "Calendar year of the flow"}
+          flow: {LABEL: "Flux", FAMILY: "clé", CATEGORICAL: true, DESCRIPTION: "Trade flow code: 1 import, 2 export"}
+          reporter: {LABEL: "Pays déclarant", FAMILY: "clé", CATEGORICAL: true, DESCRIPTION: "Code of the reporting country as published by Eurostat"}
+          product: {LABEL: "Produit", FAMILY: "clé", CATEGORICAL: true, DESCRIPTION: "Product code at the exposed nomenclature level"}
+          method: {LABEL: "Méthode de synthèse", FAMILY: "clé", CATEGORICAL: true, DESCRIPTION: "Synthesis method (consensus rules are prefixed consensus_)"}
+          score_by_reporter: {LABEL: "Score (classement des produits d'un pays, tous niveaux de nomenclature)", FORMAT: ".3f", FAMILY: "score by_reporter", AGGREGATION: "AVG", DESCRIPTION: "Score of the method in [0, 1], ranking of the products of a reporter, all nomenclature levels together; 1 is the most vulnerable"}
+          rank_by_reporter: {LABEL: "Rang (classement des produits d'un pays, tous niveaux de nomenclature)", FORMAT: ".1f", FAMILY: "score by_reporter", DESCRIPTION: "Rank of the method, ranking of the products of a reporter, all nomenclature levels together; 1 is the most vulnerable"}
+          score_by_product: {LABEL: "Score (classement des pays pour un produit)", FORMAT: ".3f", FAMILY: "score by_product", AGGREGATION: "AVG", DESCRIPTION: "Score of the method in [0, 1], ranking of the reporters for a product; 1 is the most vulnerable"}
+          rank_by_product: {LABEL: "Rang (classement des pays pour un produit)", FORMAT: ".1f", FAMILY: "score by_product", DESCRIPTION: "Rank of the method, ranking of the reporters for a product; 1 is the most vulnerable"}
+          score_by_reporter_level: {LABEL: "Score (classement des produits d'un pays au sein de leur niveau de nomenclature)", FORMAT: ".3f", FAMILY: "score by_reporter_level", AGGREGATION: "AVG", DESCRIPTION: "Score of the method in [0, 1], ranking of the products of a reporter within their nomenclature level; 1 is the most vulnerable"}
+          rank_by_reporter_level: {LABEL: "Rang (classement des produits d'un pays au sein de leur niveau de nomenclature)", FORMAT: ".1f", FAMILY: "score by_reporter_level", DESCRIPTION: "Rank of the method, ranking of the products of a reporter within their nomenclature level; 1 is the most vulnerable"}
+    partner_flows:
+      LABEL: "Principaux partenaires commerciaux"
+      DESCRIPTION: "Value, quantity and share of the main partners of each reporting country, per product and flow, plus the aggregate partners (world, extra-Union). Only the most recent years of the exposed nomenclature level are kept (DATASET_SCOPE)."
+      SOURCE_LABEL: "Eurostat Comext"
+      PRIMARY_KEY: [year, flow, reporter, product, partner]
+      SQL: |
+        SELECT
+          g.year, g.flow, $flow_label AS flow_label,
+          g.reporter, coalesce(g.reporter_label, g.reporter) AS reporter_label,
+          g.product, coalesce(g.product_label, g.product) AS product_label,
+          substr(g.product, 1, 2) AS hs2, substr(g.product, 1, 4) AS hs4,
+          g.classification, g.hs_vintage,
+          g.partner, coalesce(g.partner_label, g.partner) AS partner_label, g.is_aggregate, g.rank,
+          g.value_eur, g.quantity_100kg, g.share
+        FROM $served_flows AS g
+        WHERE g.product_level = $exposed_product_level
+          AND g.year > (SELECT max(year) FROM $served_flows) - $exposed_flow_years
+      COLUMNS:
+          year: {LABEL: "Année", TYPE: "INTEGER", FAMILY: "clé", CATEGORICAL: true, DESCRIPTION: "Calendar year of the flow"}
+          flow: {LABEL: "Flux", FAMILY: "clé", CATEGORICAL: true, DESCRIPTION: "Trade flow code: 1 import, 2 export"}
+          flow_label: {LABEL: "Flux (libellé)", LABEL_FOR: "flow", FAMILY: "libellé", DESCRIPTION: "Label of the flow code"}
+          reporter: {LABEL: "Pays déclarant", FAMILY: "clé", CATEGORICAL: true, DESCRIPTION: "Code of the reporting country as published by Eurostat"}
+          reporter_label: {LABEL: "Pays déclarant (libellé)", LABEL_FOR: "reporter", FAMILY: "libellé", DESCRIPTION: "Name of the reporting country, as published by Eurostat (English); the code itself when the reference names none"}
+          product: {LABEL: "Produit", PARENT: "hs4", FAMILY: "clé", CATEGORICAL: true, DESCRIPTION: "Product code at the exposed nomenclature level (HS6 by default)"}
+          product_label: {LABEL: "Produit (libellé)", LABEL_FOR: "product", FAMILY: "libellé", DESCRIPTION: "Name of the product, as published by Eurostat (English); the code itself when the reference names none"}
+          hs2: {LABEL: "Chapitre SH2", FAMILY: "hiérarchie", CATEGORICAL: true, DESCRIPTION: "Two-digit Harmonized System chapter of the product"}
+          hs4: {LABEL: "Position SH4", PARENT: "hs2", FAMILY: "hiérarchie", CATEGORICAL: true, DESCRIPTION: "Four-digit Harmonized System heading of the product"}
+          classification: {LABEL: "Nomenclature", FAMILY: "nomenclature", CATEGORICAL: true, DESCRIPTION: "Classification the product code belongs to (HS vintage, or CN of the year)"}
+          hs_vintage: {LABEL: "Millésime SH", FAMILY: "nomenclature", CATEGORICAL: true, DESCRIPTION: "Harmonized System vintage the row is attached to"}
+          partner: {LABEL: "Partenaire", FAMILY: "clé", CATEGORICAL: true, DESCRIPTION: "Code of the partner, an individual country or an aggregate (world, extra-Union)"}
+          partner_label: {LABEL: "Partenaire (libellé)", LABEL_FOR: "partner", FAMILY: "libellé", DESCRIPTION: "Name of the partner, as published by Eurostat (English); the code itself when the reference names none"}
+          is_aggregate: {LABEL: "Agrégat", TYPE: "BOOLEAN", FAMILY: "partenaire", DESCRIPTION: "True for an aggregate partner (world, extra-Union), false for an individual country"}
+          rank: {LABEL: "Rang du partenaire", TYPE: "INTEGER", FORMAT: ",.0f", FAMILY: "partenaire", DESCRIPTION: "Rank of the partner by value among the individual partners (1 is the first supplier or client); empty for an aggregate"}
+          value_eur: {LABEL: "Valeur des échanges", TYPE: "DOUBLE", UNIT: "EUR", FORMAT: ",.0f", FAMILY: "échanges", AGGREGATION: "SUM", DESCRIPTION: "Trade value with the partner"}
+          quantity_100kg: {LABEL: "Quantité échangée", TYPE: "DOUBLE", UNIT: "100 kg", FORMAT: ",.0f", FAMILY: "échanges", AGGREGATION: "SUM", DESCRIPTION: "Trade quantity with the partner; empty when Comext publishes no quantity for a positive value"}
+          share: {LABEL: "Part du partenaire", TYPE: "DOUBLE", FORMAT: ".3f", FAMILY: "échanges", AGGREGATION: "AVG", DESCRIPTION: "Value over the first total aggregate of PARTNERS.TOTAL (world; extra-Union for the Union)"}
+    product_reference:
+      LABEL: "Référentiel des produits"
+      DESCRIPTION: "Product codes and names of the Eurostat and Comtrade codelists, with their nomenclature level and parent code."
+      SOURCE_LABEL: "Eurostat, UN Comtrade"
+      PRIMARY_KEY: [source, classification, code]
+      SQL: |
+        SELECT source, classification, code, label, CAST(level AS INTEGER) AS level, parent_code
+        FROM $served_products
+      COLUMNS:
+          source: {LABEL: "Source", FAMILY: "clé", CATEGORICAL: true, DESCRIPTION: "Provider of the codelist"}
+          classification: {LABEL: "Nomenclature", FAMILY: "clé", CATEGORICAL: true, DESCRIPTION: "Classification the code is attached to (codelists are not vintaged: the one in force the year of the download)"}
+          code: {LABEL: "Code", FAMILY: "clé", CATEGORICAL: true, DESCRIPTION: "Product code"}
+          label: {LABEL: "Libellé", FAMILY: "libellé", DESCRIPTION: "Name of the product in the provider codelist; a code may be named differently by two providers or classifications, hence no code to label link"}
+          level: {LABEL: "Niveau", TYPE: "INTEGER", FAMILY: "hiérarchie", DESCRIPTION: "Number of digits of the code; empty for a non-numeric code"}
+          parent_code: {LABEL: "Code parent", FAMILY: "hiérarchie", DESCRIPTION: "Code of the parent product in the codelist"}
+    country_reference:
+      LABEL: "Référentiel des pays et agrégats"
+      DESCRIPTION: "Countries and aggregates of the Eurostat and Comtrade codelists, with the roles they play as reporter and as partner."
+      SOURCE_LABEL: "Eurostat, UN Comtrade"
+      PRIMARY_KEY: [source, code]
+      SQL: |
+        SELECT source, code, label, iso3, m49, is_aggregate, is_reporter, is_partner
+        FROM $served_countries
+      COLUMNS:
+          source: {LABEL: "Source", FAMILY: "clé", CATEGORICAL: true, DESCRIPTION: "Provider of the codelist"}
+          code: {LABEL: "Code", FAMILY: "clé", CATEGORICAL: true, DESCRIPTION: "Country or aggregate code of the provider"}
+          label: {LABEL: "Libellé", FAMILY: "libellé", DESCRIPTION: "Name of the country or aggregate in the provider codelist; a code may be named differently by two providers, hence no code to label link"}
+          iso3: {LABEL: "Code ISO 3", FAMILY: "identifiant", DESCRIPTION: "ISO 3166-1 alpha-3 code, when the provider gives one"}
+          m49: {LABEL: "Code M49", FAMILY: "identifiant", DESCRIPTION: "United Nations M49 code, when the provider gives one"}
+          is_aggregate: {LABEL: "Agrégat", TYPE: "BOOLEAN", FAMILY: "rôle", DESCRIPTION: "True for an aggregate of countries"}
+          is_reporter: {LABEL: "Déclarant", TYPE: "BOOLEAN", FAMILY: "rôle", DESCRIPTION: "True when the code reports its trade"}
+          is_partner: {LABEL: "Partenaire", TYPE: "BOOLEAN", FAMILY: "rôle", DESCRIPTION: "True when the code appears as a partner"}

@@ -55,6 +55,27 @@ environments:
         release: trade-dashboard
         host: trade
         valueFiles: [values/dashboard.yaml]
+    # Catalogue de service exposé à l'API de lecture de la plateforme, avec le rôle de lecture
+    # seule `trade_reader` : bloc écrit par `kedro trade api-fragment`
+    # >>> api-fragment cloud : bloc généré, à ne pas modifier à la main
+    api:
+      catalogs:
+        serving:
+          database: serving
+          dataPath: s3://${s3.bucket}/trade/datasets/serving/
+          schemas:
+          - vulnerability_scores
+          - partner_indicators
+          - network_indicators
+          - method_scores
+          - partner_flows
+          - product_reference
+          - country_reference
+          postgres:
+            existingSecret: trade-reader-password
+            userKey: username
+            passwordKey: password
+    # <<< api-fragment cloud
     # Une base par catalogue DuckLake. Noms sans préfixe `trade_` : les métadonnées des
     # catalogues existants y sont déjà
     databases:
@@ -76,6 +97,26 @@ environments:
         release: trade-demo-dashboard
         host: trade-demo
         valueFiles: [values/dashboard.yaml, values/dashboard-demo.yaml]
+    # Catalogue de service de la recette, exposé de même
+    # >>> api-fragment demo : bloc généré, à ne pas modifier à la main
+    api:
+      catalogs:
+        demo_serving:
+          database: demo_serving
+          dataPath: s3://${s3.bucket}/trade/demo/datasets/serving/
+          schemas:
+          - vulnerability_scores
+          - partner_indicators
+          - network_indicators
+          - method_scores
+          - partner_flows
+          - product_reference
+          - country_reference
+          postgres:
+            existingSecret: trade-reader-password
+            userKey: username
+            passwordKey: password
+    # <<< api-fragment demo
     # Bases propres à la recette, dont son catalogue de service (`demo_serving`) : elle ne
     # partage aucune base, aucun registre ni aucun préfixe S3 avec la production
     databases:

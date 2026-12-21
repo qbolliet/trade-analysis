@@ -1,6 +1,6 @@
 dependencies:
 - name: armature-pipeline
   repository: oci://ghcr.io/qbolliet/charts
-  version: 0.4.0
-digest: sha256:d147048de6b4105c41f5928be1bef4ae5eb30f2dfd5915720e76ef25b357a4f8
-generated: "2026-12-18T17:19:26.495624609+01:00"
+  version: 0.5.0
+digest: sha256:39e856c7602e5733aa76fd120f7b6097272bfeca86a47d0b7406ad2a4e0b4dee
+generated: "2026-12-21T11:39:51.860241897+01:00"

@@ -7,7 +7,8 @@ dataset must designate, compared to the instantiated catalog by the generic
 mechanism :func:`armature.kedro.config_check.catalog_mismatches`.
 :func:`weekly_schedule_mismatches` checks that the cron of the ``weekly``
 entry point of ``argo.yml`` runs on ``runtime.WEEKLY_DAY``, the reference of
-the weekly day. Both are run by ``kedro trade config-check`` and by the tests,
+the weekly day. :func:`serving_dataset_errors` checks the datasets at the data
+contract of ``serving.DATASETS``. All are run by ``kedro trade config-check`` and by the tests,
 on every environment.
 """
 # Importation des modules
@@ -190,3 +191,58 @@ def weekly_schedule_mismatches(parameters: Mapping[str, Any], config: Mapping[st
         )
         return [message]
     return []
+
+
+# Fonction de contrôle des jeux au contrat de données
+def serving_dataset_errors(parameters: Mapping[str, Any], config: Mapping[str, Any]) -> List[str]:
+    """Check the datasets of ``serving.DATASETS`` and their scope, without connection.
+
+    The declarations are checked as the publication does (names, key, columns,
+    hierarchy and code to label links, no clash with a served table), and every
+    variable of the queries must be one the publication provides: a source table
+    or a generated fragment (:func:`trade_analysis.steps.serving.serving_context`).
+
+    Args:
+        parameters: Merged parameters of one environment.
+        config: Configuration sections of the same environment (unused).
+
+    Returns:
+        One readable message per error, empty when the datasets are well declared.
+
+    Examples:
+        >>> from armature.kedro.config import load_parameters
+        >>> serving_dataset_errors(load_parameters("base"), {})
+        []
+    """
+    from string import Template
+
+    from armature.serving.dataset import dataset_declaration_errors
+    from trade_analysis.steps.serving import serving_context, source_tables
+
+    serving = parameters["serving"]
+    datasets = serving.get("DATASETS") or {}
+    errors = list(dataset_declaration_errors(
+        datasets, tables=serving["TABLES"], reserved_schemas=[serving["SCHEMA"]]
+    ))
+    scope = serving.get("DATASET_SCOPE") or {}
+    if datasets:
+        errors.extend(
+            f"DATASET_SCOPE.{key}: a positive integer is expected"
+            for key in ("PRODUCT_LEVEL", "RECENT_YEARS", "FLOW_YEARS")
+            if not isinstance(scope.get(key), int) or isinstance(scope.get(key), bool) or scope[key] < 1
+        )
+    if errors:
+        return errors
+
+    # Variables des requêtes : tables sources et fragments générés, comme à la publication
+    _, tables = source_tables(
+        eurostat=parameters["eurostat"], comtrade=parameters["comtrade"],
+        vulnerabilities=parameters["vulnerabilities"], synthesis=parameters["synthesis"],
+    )
+    context = serving_context(tables, params=serving, runtime=parameters["runtime"])
+    known = set(context.sources) | set(context.fragments)
+    for name, declaration in datasets.items():
+        if "SQL" in declaration:
+            unknown = sorted(set(Template(str(declaration["SQL"])).get_identifiers()) - known)
+            errors.extend(f"DATASETS.{name}.SQL: unknown variable ${variable}" for variable in unknown)
+    return errors

@@ -11,7 +11,8 @@ tout le parcours :
 2. redressement BACI ;
 3. indicateurs de vulnérabilité (partenaires, réseau) ;
 4. synthèse multicritère et ses diagnostics de cohérence ;
-5. publication d'un catalogue de service lu par un tableau de bord Superset.
+5. publication d'un catalogue de service lu par un tableau de bord Superset, et d'une
+   API de lecture de la plateforme (jeux au contrat de données, `serving.DATASETS`).
 
 C'est un projet Kedro ordonnancé par Argo Workflows, suivi dans MLflow. Ses données vivent
 dans des catalogues DuckLake : métadonnées dans PostgreSQL, fichiers Parquet sur S3.
@@ -52,7 +53,8 @@ local et n'est jamais commitée.
 | `helm/trade-analysis-pipeline/` | chart backend (dépendance OCI `armature-pipeline`) ; version des charts : `helm/README.md` |
 | `helm/trade-analysis-dashboard/` | chart frontend (Superset, import du tableau de bord) |
 | `superset/` | export versionné du tableau de bord |
-| `deploy/platform/` | déclaration au dépôt plateforme, copiée sans modification (`armature platform check`) |
+| `deploy/platform/` | déclaration au dépôt plateforme, copiée sans modification (`armature platform check`) ; blocs `api` des deux environnements écrits par `kedro trade api-fragment` |
+| `trade_analysis/exposure.py` | catalogues exposés à l'API de lecture, un par environnement (`cloud`, `demo`) |
 | `tests/data/` | empreintes de fraîcheur (`cloud`, `demo`) et noms du contrat externe (`cloud`) épinglés |
 
 ## Règles
@@ -81,12 +83,20 @@ local et n'est jamais commitée.
   - à la soumission d'un workflow, le paramètre `force-steps` force des étapes.
 - **Colonnes de restitution** : elles se modifient par `config/base/parameters_serving.yml`
   (requêtes et colonnes des tables de service), jamais dans le code.
+- **Jeux au contrat de données** (`serving.DATASETS`) : déclarés dans le même fichier, avec leur
+  périmètre (`DATASET_SCOPE`), qui borne leur taille : chaque jeu est lu en mémoire puis réécrit à
+  chaque publication. Ils lisent les tables plates déjà écrites (`$served_<table>`), jamais un
+  second calcul. Un jeu non conforme annule toute la publication, tables de Superset comprises.
+  Après une modification de `DATASETS` ou de `exposure.py` : `uv run kedro trade api-fragment`,
+  puis on commite `deploy/platform/project.yaml`. Les blocs `api` entre les marqueurs
+  `api-fragment` ne se modifient jamais à la main.
 - **Contrôles des rapports de run** : ils se modifient par
   `config/base/parameters_tracking.yml`. Une métrique visée doit être réellement émise par
   son nœud, ce que vérifie `tests/tracking/test_checks_target_emitted_metrics.py`.
 - **Tableau de bord** : après une modification de `superset/` ou de
   `tools/superset_bundle.py`, lancer `uv run python tools/sync_chart_files.py`.
 - **Fichiers rendus, jamais modifiés à la main** :
+  - blocs `api` de `deploy/platform/project.yaml` (`kedro trade api-fragment`) ;
   - `helm/trade-analysis-pipeline/files/` (`render-argo`, `armature chart sync`) ;
   - `helm/trade-analysis-pipeline/values.schema.json` (`armature chart sync`) ;
   - `trade_analysis/methodology.lock` ;
@@ -165,5 +175,6 @@ uv run kedro trade config-check -e cloud        # puis base, demo, test
 uv run kedro trade render-argo --check
 uv run kedro trade methodology check
 uv run armature chart sync --check helm/trade-analysis-pipeline
+uv run kedro trade api-fragment --check
 uv run armature platform check deploy/platform
 ```

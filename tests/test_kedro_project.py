@@ -54,11 +54,12 @@ def test_python_m_trade_analysis_finds_the_project_run_command() -> None:
 
 
 def test_the_trade_group_holds_the_project_commands() -> None:
-    """Commandes ``kedro trade …`` : celles du socle et les deux commandes d'administration."""
+    """Commandes ``kedro trade …`` : celles du socle, l'administration et l'exposition à l'API."""
     from trade_analysis.cli import cli
 
     assert sorted(cli.commands["trade"].commands) == [
-        "config-check", "docs-config", "invalidate-freshness", "methodology", "render-argo", "run",
+        "api-fragment", "config-check", "docs-config", "invalidate-freshness", "methodology",
+        "render-argo", "run",
     ]
 
 
