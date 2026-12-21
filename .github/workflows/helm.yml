@@ -28,7 +28,7 @@ permissions:
 
 jobs:
   charts:
-    uses: qbolliet/armature/.github/workflows/reusable-helm.yml@v0.4.0
+    uses: qbolliet/armature/.github/workflows/reusable-helm.yml@v0.5.0
     with:
       charts: helm/trade-analysis-pipeline helm/trade-analysis-dashboard
       # Valeurs `--set` requises au rendu, sans effet sur la validation
