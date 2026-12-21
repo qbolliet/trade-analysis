@@ -342,6 +342,62 @@ def product_level_label_sql(labels: Mapping[Any, str], column: str = "g.product"
     return f"CASE {length} {cases} ELSE {fallback} END" if cases else fallback
 
 
+# Fonction de génération des lignes par méthode de synthèse
+def method_rows_sql(
+    methods: Sequence[str],
+    levels: Sequence[str],
+    table: str,
+    *,
+    keys: Sequence[str],
+    where: str = "TRUE",
+) -> str:
+    """Generate the long form of the per-method score and rank columns of a served table.
+
+    The served ``cell_scores`` table pivots every method of ``METHODS`` into
+    ``<method>_score_<level>`` and ``<method>_rank_<level>`` columns
+    (:func:`synthesis_pivot_sql`). The data contract wants one row per method,
+    with ``score_<level>`` and ``rank_<level>`` columns: this query reads the
+    same columns back, so the two forms cannot disagree.
+
+    Args:
+        methods: Values of the ``method`` column to expose (``METHODS``).
+        levels: Comparison levels to expose (``LEVELS``).
+        table: Qualified name of the served table the columns are read from.
+        keys: Key columns copied as they are.
+        where: Row predicate applied to each method (a SQL expression).
+
+    Returns:
+        A ``UNION ALL BY NAME`` of one ``SELECT`` per method, without trailing
+        semicolon. A row is kept when the method gave a score or a rank at one
+        level at least.
+
+    Raises:
+        ValueError: If a method, level or key is not a plain identifier.
+
+    Examples:
+        >>> sql = method_rows_sql(["auto_sum"], ["by_product"], "t", keys=["year"])
+        >>> print(sql.splitlines()[0])
+        SELECT "year", 'auto_sum' AS "method", "auto_sum_score_by_product" AS "score_by_product", "auto_sum_rank_by_product" AS "rank_by_product"
+    """
+    key_list = ", ".join(f'"{checked_identifier(key, "key")}"' for key in keys)
+    selects = []
+    for method in methods:
+        method = checked_identifier(method, "method")
+        columns = [
+            f'"{method}_{kind}_{checked_identifier(level, "level")}" AS "{kind}_{level}"'
+            for level in levels
+            for kind in ("score", "rank")
+        ]
+        present = " OR ".join(
+            f'"{method}_{kind}_{level}" IS NOT NULL' for level in levels for kind in ("score", "rank")
+        )
+        selects.append(
+            f"SELECT {key_list}, '{method}' AS \"method\", {', '.join(columns)}\n"
+            f"FROM {table}\nWHERE ({where}) AND ({present})"
+        )
+    return "\nUNION ALL BY NAME\n".join(selects)
+
+
 # Fonction de génération des colonnes normalisées min-max
 def norm_columns_sql(metrics: Sequence[str], partition: Sequence[str]) -> str:
     """Generate the ``<metric>_norm`` min-max columns, per normalisation context.
@@ -455,14 +511,17 @@ def serving_context(
             ``CELL_FILTER``, ``COMEXT_FILTER``, ``METHODS``, ``LEVELS``,
             ``PRIMARY_METHOD``, ``UNCERTAINTY_METHODS``, ``FLOW_LABELS``,
             ``PRODUCT_LEVEL_LABELS``, ``NORM_METRICS``, ``NORM_PARTITION``,
-            ``TOP_PARTNERS``).
+            ``TOP_PARTNERS``, ``TABLES``, ``DATASET_SCOPE``).
         runtime: ``runtime`` parameters (``NOMENCLATURES.HS``, for the
             nomenclature macros of the prelude).
 
     Returns:
-        The sources, the generated fragments, the columns of the stand-in
-        table of each optional source (``"reference"`` designates the columns
-        of the reference table of the variable) and the nomenclature macros.
+        The sources, the generated fragments (among them ``served_<table>``,
+        the qualified name of each served table, which the datasets at the data
+        contract read, and ``method_rows``, the per-method long form of the
+        scores), the columns of the stand-in table of each optional source
+        (``"reference"`` designates the columns of the reference table of the
+        variable) and the nomenclature macros.
 
     Raises:
         KeyError: If a parameter is missing.
@@ -479,7 +538,31 @@ def serving_context(
     total_partners, total_priority = total_partner_sql(
         partners.get("TOTAL") or [partners.get("WORLD", "WORLD")]
     )
+    # Tables plates de la publication, lisibles par les jeux au contrat : elles sont écrites
+    # avant eux dans la même transaction, donc les jeux dérivent des mêmes lignes que
+    # celles de Superset, sans second calcul
+    served = {
+        f"served_{name}": (
+            f'{checked_identifier(params["CATALOG_ALIAS"], "catalog alias")}'
+            f'."{checked_identifier(params["SCHEMA"], "schema")}"."{checked_identifier(name, "table")}"'
+        )
+        for name in params["TABLES"]
+    }
+    # Périmètre des jeux (niveau de nomenclature, années récentes) : lu, sans repli
+    scope = params["DATASET_SCOPE"]
+    product_level = int(scope["PRODUCT_LEVEL"])
     fragments = {
+        **served,
+        "exposed_product_level": str(product_level),
+        "exposed_recent_years": str(int(scope["RECENT_YEARS"])),
+        "exposed_flow_years": str(int(scope["FLOW_YEARS"])),
+        "method_rows": method_rows_sql(
+            params["METHODS"],
+            params["LEVELS"],
+            served["served_cell_scores"],
+            keys=("year", "flow", "reporter", "product"),
+            where=f"in_force AND product_level = {product_level}",
+        ),
         "cell_filter": str(params["CELL_FILTER"]),
         "comext_filter": str(params["COMEXT_FILTER"]),
         "synthesis_pivot": synthesis_pivot_sql(
@@ -598,4 +681,5 @@ def publish_dashboard(
         years=years,
         quality_queries=params.get("METRICS") or {},
         tracker=tracker,
+        datasets=params.get("DATASETS") or None,
     )

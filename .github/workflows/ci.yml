@@ -2,7 +2,8 @@ name: ci
 
 # Tests du projet par le workflow réutilisable d'armature : suite pytest, contrats
 # d'import, DAG rendus à jour, catalogue cohérent avec les paramètres, copies du socle
-# dans le chart à jour, fragment du dépôt plateforme conforme au contrat. Puis tests de
+# dans le chart à jour, fragment du dépôt plateforme conforme au contrat et blocs
+# d'exposition à jour des paramètres. Puis tests de
 # rendu des deux charts, qui exigent Helm et les charts amont, absents du job réutilisable.
 on:
   push:
@@ -15,7 +16,7 @@ permissions:
 
 jobs:
   tests:
-    uses: qbolliet/armature/.github/workflows/reusable-tests.yml@v0.4.0
+    uses: qbolliet/armature/.github/workflows/reusable-tests.yml@v0.5.0
     with:
       # Version de l'image Docker
       python-version: "3.13"
@@ -34,6 +35,8 @@ jobs:
       chart-sync: helm/trade-analysis-pipeline
       # Fragment copiable tel quel dans un dépôt plateforme
       platform-fragment: deploy/platform
+      # Blocs d'exposition de `project.yaml` (cloud et demo) à jour des paramètres
+      api-fragment: true
     secrets: inherit
 
   # Sans ce job, les tests de rendu des charts seraient seulement ignorés (Helm absent)

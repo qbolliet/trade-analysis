@@ -6,7 +6,7 @@ le permet : catalogues DuckLake, registres, empreintes de fraîcheur, expérienc
 ressources Argo et Kubernetes, secrets.
 
 `.copier-answers.yml` enregistre les réponses au template (`gh:qbolliet/armature`,
-version `v0.4.0`). `copier update` peut donc proposer les évolutions du template ;
+version `v0.5.0`). `copier update` peut donc proposer les évolutions du template ;
 chacune est relue au regard des écarts ci-dessous. Pour relire une mise à jour sans
 toucher au dépôt, on la lance sur une copie, puis on compare les rendus du template aux
 deux versions avec les réponses du projet (`copier copy --vcs-ref <version> --data-file
@@ -35,7 +35,7 @@ deux versions avec les réponses du projet (`copier copy --vcs-ref <version> --d
   (`project.yaml`, `values/`), sans valeur d'instance, contrôlée par
   `armature platform check` en CI (`platform-fragment` du workflow de tests).
 - **Workflows** : `reusable-tests`, `reusable-image`, `reusable-helm` et `reusable-docs`
-  d'armature, épinglés sur `v0.4.0` ; publication des charts sur les étiquettes `v*`
+  d'armature, épinglés sur `v0.5.0` ; publication des charts sur les étiquettes `v*`
   (`tag-prefix: v`), à la version de l'image.
 - **Déclaration des registres** : `armature.kedro.datasets.FreshnessRegistryDataset`,
   nom que le socle accepte aussi dans un projet DuckLake (le template écrit
@@ -52,8 +52,9 @@ deux versions avec les réponses du projet (`copier copy --vcs-ref <version> --d
 | Filtres de périmètre | `SCOPE_FILTERS` (séries) | `FORCE_SCOPE_FILTERS` (déclarants, produits, périodes, millésimes) | nom public et filtres figés |
 | Rapport de run | module `reporting.py` | paquet `reporting/` (`figures.py`, `metrics.py`) | sections du rapport propres à chaque étape |
 | Verrou méthodologique | `LOCK` seul | `LOCK`, plus `load_lock` et `revised` | lecture du verrou par les empreintes de fraîcheur de BACI |
-| Contrôle de configuration | catalogue ↔ paramètres, et `serving_checks` (jeux de `serving.DATASETS` au contrat de données) | catalogue ↔ paramètres, plus `weekly_schedule_mismatches` : le cron hebdomadaire de `argo.yml` tombe le jour `runtime.WEEKLY_DAY` ; pas de `serving_checks` | cadence hebdomadaire de la production ; le projet ne publie aucun jeu au contrat de données (`api_exposure: false`, aucun `serving.DATASETS`) |
-| Publication de service | `publish_serving(…, datasets=serving.get("DATASETS"))` | tables de `serving.TABLES` seulement | même motif : sans `DATASETS`, l'appel du template publie exactement les mêmes tables |
+| Contrôle de configuration | catalogue ↔ paramètres, et `serving_checks` (jeux de `serving.DATASETS` au contrat de données) | catalogue ↔ paramètres, plus `weekly_schedule_mismatches` (le cron hebdomadaire de `argo.yml` tombe le jour `runtime.WEEKLY_DAY`) et `serving_dataset_errors` (déclarations des jeux, périmètre `DATASET_SCOPE`, variables des requêtes) | cadence hebdomadaire de la production ; les requêtes des jeux lisent des variables de la publication (tables sources, fragments générés), à vérifier sans connexion |
+| Publication de service | `publish_serving(…, datasets=serving.get("DATASETS"))` | `publish_dashboard` passe `serving.DATASETS` à `publish_serving` ; les requêtes des jeux lisent les tables plates déjà écrites (`$served_<table>`), au périmètre `DATASET_SCOPE` | les jeux dérivent des mêmes lignes que Superset, sans second calcul, et leur taille est bornée (chaque jeu est lu en mémoire) |
+| Exposition à l'API | `exposure.py` : un catalogue, `serving.LOCATION`, un seul bloc `api` (environnement `cloud`) | `trade_analysis/exposure.py` : `serving.DBNAME` et `serving.DATA_PATH` (paramètres à plat), `ApiExposure(…, environments=("cloud", "demo"))`, un bloc `api` par environnement, secret `trade-reader-password` | la recette a son propre catalogue de service (`demo_serving`), dans sa propre base ; la plateforme refuse un catalogue dont la base n'est pas déclarée dans le même environnement |
 | Modules propres | — | `config.py` (cibles BACI actives), `io/` (cache des correspondances SH, vues de registres) | données du domaine |
 | Préréglages du chart backend | `values-standalone.yaml` | `values-onyxia.yaml`, `values-generic.yaml`, `values-demo.yaml` | installations hors plateforme (Onyxia, cluster quelconque) et surcouche de la recette |
 | Fichiers du chart | `Chart.lock` ignoré, pas de `NOTES.txt` | `Chart.lock` versionné, `NOTES.txt` | rendu reproductible des charts en CI ; aide après installation |

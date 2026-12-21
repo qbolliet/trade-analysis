@@ -1,9 +1,9 @@
 # Réponses du template armature : ne pas modifier à la main (`copier update` les relit)
-_commit: v0.4.0
+_commit: v0.5.0
 _src_path: gh:qbolliet/armature
-api_exposure: false
+api_exposure: true
 armature_path: ''
-armature_version: 0.4.0
+armature_version: 0.5.0
 downloads: true
 entry_points:
 -   cron: 0 1 * * *
